@@ -1039,7 +1039,7 @@ class MigrateLearnDashContent extends Command
                 }
             }
             // 2. Bare Google Drive / PDF / Telegram URLs
-            if (preg_match_all('/https?:\/\/(?:drive\.google\.com|docs\.google\.com|t\.me)\/[^\s"\'<>\\]+|https?:\/\/[^\s"\'<>\\]+\.pdf(?:\?[^\s"\'<>\\]*)?/i', $src, $urlMatches)) {
+            if (preg_match_all('/https?:\/\/(?:drive\.google\.com|docs\.google\.com|t\.me)\/[^\s"\'<>]+|https?:\/\/[^\s"\'<>]+\.pdf(?:\?[^\s"\'<>]*)?/i', $src, $urlMatches)) {
                 foreach ($urlMatches[0] as $u) {
                     $addLink($u, '');
                 }
