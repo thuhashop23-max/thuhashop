@@ -16,6 +16,7 @@ class MigrateLearnDashEnrollments extends Command
     protected $signature = 'migrate:learndash-enrollments
                             {--wp-config= : Path to WordPress wp-config.php (read-only)}
                             {--wp-root=/home/u825551938/domains/thuhashop.com/public_html : Source WordPress root path for local read-only thumbnail copy}
+                            {--thumbnails-only : Only copy and update course/bundle thumbnails (including linked WooCommerce product thumbnails)}
                             {--chunk=500 : Number of WP users to scan per batch (indexed by user_id)}
                             {--sleep-ms=20 : Milliseconds to pause between batches to protect live site}';
 
@@ -61,12 +62,25 @@ class MigrateLearnDashEnrollments extends Command
         };
         $log('--- Starting LearnDash Enrollments & Local Thumbnails Migration (read-only on source) ---');
 
-        // 1. Copy all Course and Bundle thumbnails locally from WP uploads to storage/app/public/course-media/
-        $thumbStats = $this->migrateThumbnailsLocally(rtrim((string) $this->option('wp-root'), '/'));
-        $log("Thumbnails copied: {$thumbStats['copied']}, reused: {$thumbStats['reused']}, updated courses: {$thumbStats['courses_updated']}, updated bundles: {$thumbStats['bundles_updated']}, missing: {$thumbStats['missing']}");
-
-        // 2. Build WP Course ID -> Laravel Course ID map
+        // 1. Copy all Course and Bundle thumbnails locally (including linked WooCommerce product thumbnails!)
         $wpToLaravelCourse = $this->buildCourseMap($pdo, $postsT);
+        $wpToLaravelBundle = $this->buildBundleMap($pdo, $postsT);
+        $thumbStats = $this->migrateThumbnailsLocally(
+            rtrim((string) $this->option('wp-root'), '/'),
+            $pdo,
+            $postsT,
+            $postmetaT,
+            $wpToLaravelCourse,
+            $wpToLaravelBundle
+        );
+        $msg = "Thumbnails copied: {$thumbStats['copied']}, reused: {$thumbStats['reused']}, updated courses: {$thumbStats['courses_updated']}, updated bundles: {$thumbStats['bundles_updated']}, missing: {$thumbStats['missing']}";
+        $this->line($msg);
+        $log($msg);
+
+        if ($this->option('thumbnails-only')) {
+            return Command::SUCCESS;
+        }
+
         $log('Mapped WP courses to Laravel courses: ' . count($wpToLaravelCourse));
 
         // 3. Build WP Group ID -> [WP Course IDs] map (from learndash_group_enrolled_{gid} on courses)
@@ -281,10 +295,18 @@ class MigrateLearnDashEnrollments extends Command
     }
 
     /**
+     * @param array<int, int> $wpToLaravelCourse
+     * @param array<int, int> $wpToLaravelBundle
      * @return array{copied:int,reused:int,missing:int,courses_updated:int,bundles_updated:int}
      */
-    protected function migrateThumbnailsLocally(string $wpRoot): array
-    {
+    protected function migrateThumbnailsLocally(
+        string $wpRoot,
+        PDO $pdo,
+        string $postsT,
+        string $postmetaT,
+        array $wpToLaravelCourse,
+        array $wpToLaravelBundle
+    ): array {
         $destRoot = storage_path('app/public/course-media');
         if (! is_dir($destRoot)) {
             @mkdir($destRoot, 0755, true);
@@ -292,12 +314,16 @@ class MigrateLearnDashEnrollments extends Command
 
         $stats = ['copied' => 0, 'reused' => 0, 'missing' => 0, 'courses_updated' => 0, 'bundles_updated' => 0];
 
-        $copyOne = static function (?string $url) use ($wpRoot, $destRoot, &$stats): ?string {
-            if (! $url || ! preg_match('#(?:https?://(?:www\.)?thuhashop\.com)?/wp-content/uploads/([^\s"\'?\#]+)#i', $url, $m)) {
+        $copyRelPath = static function (?string $relRaw) use ($wpRoot, $destRoot, &$stats): ?string {
+            if (! $relRaw) {
                 return null;
             }
-            $relPath = ltrim(rawurldecode($m[1]), '/');
-            if (str_contains($relPath, '..')) {
+            $relPath = $relRaw;
+            if (preg_match('#(?:https?://(?:www\.)?thuhashop\.com)?/wp-content/uploads/([^\s"\'?\#]+)#i', $relRaw, $m)) {
+                $relPath = rawurldecode($m[1]);
+            }
+            $relPath = ltrim($relPath, '/');
+            if ($relPath === '' || str_contains($relPath, '..')) {
                 return null;
             }
 
@@ -329,23 +355,136 @@ class MigrateLearnDashEnrollments extends Command
             return null;
         };
 
+        // A) Copy any existing thuhashop.com thumbnails on courses & bundles
         foreach (Course::withTrashed()->whereNotNull('thumbnail')->cursor() as $course) {
-            $localUrl = $copyOne($course->getRawOriginal('thumbnail'));
-            if ($localUrl) {
-                DB::table('courses')->where('id', $course->id)->update(['thumbnail' => $localUrl]);
-                $stats['courses_updated']++;
+            $raw = $course->getRawOriginal('thumbnail');
+            if ($raw && str_contains($raw, 'wp-content/uploads/')) {
+                $localUrl = $copyRelPath($raw);
+                if ($localUrl) {
+                    DB::table('courses')->where('id', $course->id)->update(['thumbnail' => $localUrl]);
+                    $stats['courses_updated']++;
+                }
             }
         }
 
         foreach (CourseBundle::withTrashed()->whereNotNull('thumbnail')->cursor() as $bundle) {
-            $localUrl = $copyOne($bundle->getRawOriginal('thumbnail'));
-            if ($localUrl) {
-                DB::table('course_bundles')->where('id', $bundle->id)->update(['thumbnail' => $localUrl]);
-                $stats['bundles_updated']++;
+            $raw = $bundle->getRawOriginal('thumbnail');
+            if ($raw && str_contains($raw, 'wp-content/uploads/')) {
+                $localUrl = $copyRelPath($raw);
+                if ($localUrl) {
+                    DB::table('course_bundles')->where('id', $bundle->id)->update(['thumbnail' => $localUrl]);
+                    $stats['bundles_updated']++;
+                }
+            }
+        }
+
+        // B) Pull thumbnails from linked WooCommerce products (_related_course / _related_group + _thumbnail_id)
+        $prodRows = $pdo->query(
+            "SELECT pm.post_id, pm.meta_key, pm.meta_value
+             FROM {$postmetaT} pm
+             INNER JOIN {$postsT} p ON p.ID = pm.post_id
+             WHERE p.post_type = 'product'
+               AND p.post_status IN ('publish', 'private', 'draft')
+               AND pm.meta_key IN ('_related_course', '_related_group', '_thumbnail_id')"
+        )->fetchAll();
+
+        $byProduct = [];
+        $thumbIds = [];
+        foreach ($prodRows as $r) {
+            $pid = (int) $r['post_id'];
+            $byProduct[$pid][$r['meta_key']] = (string) $r['meta_value'];
+            if ($r['meta_key'] === '_thumbnail_id' && ctype_digit((string) $r['meta_value'])) {
+                $thumbIds[] = (int) $r['meta_value'];
+            }
+        }
+
+        if (! empty($thumbIds)) {
+            $tCsv = implode(',', array_values(array_unique($thumbIds)));
+            $fileRows = $pdo->query(
+                "SELECT post_id, meta_value FROM {$postmetaT}
+                 WHERE post_id IN ({$tCsv}) AND meta_key = '_wp_attached_file'"
+            )->fetchAll();
+            $fileByThumbId = [];
+            foreach ($fileRows as $fr) {
+                $fileByThumbId[(int) $fr['post_id']] = trim((string) $fr['meta_value']);
+            }
+
+            foreach ($byProduct as $pm) {
+                $tid = isset($pm['_thumbnail_id']) && ctype_digit($pm['_thumbnail_id']) ? (int) $pm['_thumbnail_id'] : 0;
+                if (! $tid || empty($fileByThumbId[$tid])) {
+                    continue;
+                }
+                $relFile = $fileByThumbId[$tid];
+
+                if (! empty($pm['_related_course'])) {
+                    $relCourses = @unserialize($pm['_related_course'], ['allowed_classes' => false]);
+                    if (is_array($relCourses) && count($relCourses) === 1) {
+                        $wcid = (int) reset($relCourses);
+                        if (isset($wpToLaravelCourse[$wcid])) {
+                            $lcid = $wpToLaravelCourse[$wcid];
+                            $cur = DB::table('courses')->where('id', $lcid)->value('thumbnail');
+                            if (empty($cur)) {
+                                $localUrl = $copyRelPath($relFile);
+                                if ($localUrl) {
+                                    DB::table('courses')->where('id', $lcid)->update(['thumbnail' => $localUrl]);
+                                    $stats['courses_updated']++;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (! empty($pm['_related_group'])) {
+                    $relGroups = @unserialize($pm['_related_group'], ['allowed_classes' => false]);
+                    if (is_array($relGroups)) {
+                        foreach ($relGroups as $wgidRaw) {
+                            $wgid = (int) $wgidRaw;
+                            if (isset($wpToLaravelBundle[$wgid])) {
+                                $lbid = $wpToLaravelBundle[$wgid];
+                                $cur = DB::table('course_bundles')->where('id', $lbid)->value('thumbnail');
+                                if (empty($cur)) {
+                                    $localUrl = $copyRelPath($relFile);
+                                    if ($localUrl) {
+                                        DB::table('course_bundles')->where('id', $lbid)->update(['thumbnail' => $localUrl]);
+                                        $stats['bundles_updated']++;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
         return $stats;
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    protected function buildBundleMap(PDO $pdo, string $postsT): array
+    {
+        $laravelByTitle = [];
+        $laravelBySlug = [];
+        foreach (CourseBundle::withTrashed()->select('id', 'title', 'slug')->cursor() as $b) {
+            $laravelByTitle[mb_strtolower(trim($b->title))] = (int) $b->id;
+            $laravelBySlug[mb_strtolower(trim($b->slug))] = (int) $b->id;
+        }
+
+        $map = [];
+        $wpGroups = $pdo->query("SELECT ID, post_title, post_name FROM {$postsT} WHERE post_type = 'groups' AND post_status IN ('publish','draft','private')")->fetchAll();
+        foreach ($wpGroups as $wg) {
+            $wid = (int) $wg['ID'];
+            $title = mb_strtolower(trim(html_entity_decode((string) $wg['post_title'], ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+            $slug = mb_strtolower(Str::slug(urldecode((string) $wg['post_name'])));
+
+            if (isset($laravelByTitle[$title])) {
+                $map[$wid] = $laravelByTitle[$title];
+            } elseif ($slug !== '' && isset($laravelBySlug[$slug])) {
+                $map[$wid] = $laravelBySlug[$slug];
+            }
+        }
+        return $map;
     }
 
     /**
