@@ -150,13 +150,6 @@ class AuthController extends Controller
 
         $normalizedPhone = User::normalizePhone($validated['phone']);
 
-        if (! $normalizedPhone) {
-            return response()->json([
-                'message' => 'সঠিক বাংলাদেশি মোবাইল নম্বর প্রদান করুন (যেমন: 017xxxxxxxx)।',
-                'errors' => ['phone' => ['সঠিক বাংলাদেশি মোবাইল নম্বর দিন।']],
-            ], 422);
-        }
-
         $user = null;
         if (! $normalizedPhone) {
             if (filter_var($validated['phone'], FILTER_VALIDATE_EMAIL)) {
@@ -179,7 +172,12 @@ class AuthController extends Controller
         }
 
         $passwordMatches = false;
-        if (str_starts_with($user->password, '$wp$') || str_starts_with($user->password, '$P$') || str_starts_with($user->password, '$H$')) {
+        if (
+            str_starts_with($user->password, '$wp$')
+            || str_starts_with($user->password, '$P$')
+            || str_starts_with($user->password, '$H$')
+            || strlen($user->password) === 32
+        ) {
             $wpHasher = new \App\Services\WordPressHasher();
             if ($wpHasher->checkPassword($validated['password'], $user->password)) {
                 $passwordMatches = true;

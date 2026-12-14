@@ -187,7 +187,7 @@ class User extends Authenticatable
         }
 
         if (strlen($digits) === 10 && str_starts_with($digits, '1')) {
-            return '+88'.$digits;
+            return '+880'.$digits;
         }
 
         return null;
