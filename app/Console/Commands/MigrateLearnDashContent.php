@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\CourseBundle;
 use App\Models\CourseSection;
 use App\Models\Lesson;
+use App\Models\LessonAttachment;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,7 @@ class MigrateLearnDashContent extends Command
                             {--site-url=https://thuhashop.com : Source WordPress site URL for resolving attachment paths}
                             {--inspect : Read-only inspection of LearnDash courses, groups, lessons, topics, and pricing without importing}
                             {--audit-lectures : Read-only audit of how lectures, videos, and study materials are stored on source and target}
+                            {--sync-lectures : Re-sync all LearnDash course sections, lessons, topics, video URLs, and PDF/Drive study materials}
                             {--include-drafts : Also import draft/private courses and groups as draft status}
                             {--sleep-ms=30 : Milliseconds to pause between read queries to protect live site}';
 
@@ -141,6 +143,7 @@ class MigrateLearnDashContent extends Command
         $coursesUpdated = 0;
         $sectionsImported = 0;
         $lessonsImported = 0;
+        $attachmentsImported = 0;
 
         foreach ($wpCourses as $c) {
             $wpCourseId = (int) $c['ID'];
@@ -228,11 +231,20 @@ class MigrateLearnDashContent extends Command
                 }
             }
 
-            // Import course sections & lessons/topics (only if course has no lessons yet, to stay idempotent)
-            if ($course->lessons()->count() === 0) {
-                [$secCount, $lesCount] = $this->importCourseCurriculum($pdo, $postsT, $metaT, $wpCourseId, $meta, $course);
+            // Import/sync course sections, lessons/topics, videos, and study material attachments
+            if ($this->option('sync-lectures') || $course->lessons()->count() === 0) {
+                if ($this->option('sync-lectures')) {
+                    $oldLessonIds = $course->lessons()->pluck('id')->all();
+                    if (! empty($oldLessonIds)) {
+                        LessonAttachment::whereIn('lesson_id', $oldLessonIds)->delete();
+                    }
+                    $course->lessons()->delete();
+                    $course->sections()->delete();
+                }
+                [$secCount, $lesCount, $attCount] = $this->importCourseCurriculum($pdo, $postsT, $metaT, $wpCourseId, $meta, $course);
                 $sectionsImported += $secCount;
                 $lessonsImported += $lesCount;
+                $attachmentsImported += $attCount;
             }
 
             if ($sleepUs > 0) {
@@ -339,10 +351,12 @@ class MigrateLearnDashContent extends Command
         $this->newLine();
         $this->info('LearnDash migration completed safely (read-only on source)!');
         $this->line("Courses created: {$coursesCreated}, updated: {$coursesUpdated}");
-        $this->line("Sections imported: {$sectionsImported}, lessons/topics imported: {$lessonsImported}");
+        $this->line("Sections imported: {$sectionsImported}, lessons/topics imported: {$lessonsImported}, study materials/PDFs attached: {$attachmentsImported}");
         $this->line("Bundles (from LearnDash Groups) created: {$bundlesCreated}, updated: {$bundlesUpdated}");
         $this->line("Total bundle-to-course links synced: {$totalBundleCourseLinks}");
         $this->line('Total courses now in main.thuhashop.com: ' . Course::count());
+        $this->line('Total lessons now in main.thuhashop.com: ' . Lesson::count() . ' (with video: ' . Lesson::whereNotNull('video_url')->where('video_url', '!=', '')->count() . ')');
+        $this->line('Total study material attachments now in main.thuhashop.com: ' . LessonAttachment::count());
         $this->line('Total bundles now in main.thuhashop.com: ' . CourseBundle::count());
 
         return Command::SUCCESS;
@@ -585,7 +599,7 @@ class MigrateLearnDashContent extends Command
 
     /**
      * @param array<string, string> $meta
-     * @return array{0:int,1:int} [sectionsCount, lessonsCount]
+     * @return array{0:int,1:int,2:int} [sectionsCount, lessonsCount, attachmentsCount]
      */
     protected function importCourseCurriculum(PDO $pdo, string $postsT, string $metaT, int $wpCourseId, array $meta, Course $course): array
     {
@@ -616,23 +630,47 @@ class MigrateLearnDashContent extends Command
             }
         }
 
-        // Fallback: query lessons attached to this course via course_id or ld_course_{id} postmeta
-        if (empty($orderedLessonIds)) {
-            $stmt = $pdo->prepare(
-                "SELECT DISTINCT p.ID
-                 FROM {$postsT} p
-                 INNER JOIN {$metaT} pm ON pm.post_id = p.ID
-                 WHERE p.post_type = 'sfwd-lessons'
-                   AND p.post_status = 'publish'
-                   AND ((pm.meta_key = 'course_id' AND pm.meta_value = ?) OR pm.meta_key = ?)
-                 ORDER BY p.menu_order ASC, p.ID ASC"
-            );
-            $stmt->execute([(string) $wpCourseId, "ld_course_{$wpCourseId}"]);
-            $orderedLessonIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+        // Also check lessons attached via course_id or ld_course_{id} postmeta (catches any lessons not in ld_course_steps)
+        $stmt = $pdo->prepare(
+            "SELECT DISTINCT p.ID
+             FROM {$postsT} p
+             INNER JOIN {$metaT} pm ON pm.post_id = p.ID
+             WHERE p.post_type = 'sfwd-lessons'
+               AND p.post_status = 'publish'
+               AND ((pm.meta_key = 'course_id' AND pm.meta_value = ?) OR pm.meta_key = ?)
+             ORDER BY p.menu_order ASC, p.ID ASC"
+        );
+        $stmt->execute([(string) $wpCourseId, "ld_course_{$wpCourseId}"]);
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $extraLid) {
+            $lidInt = (int) $extraLid;
+            if ($lidInt > 0 && ! in_array($lidInt, $orderedLessonIds, true)) {
+                $orderedLessonIds[] = $lidInt;
+                $topicsByLesson[$lidInt] = [];
+            }
         }
 
         if (empty($orderedLessonIds)) {
-            return [0, 0];
+            return [0, 0, 0];
+        }
+
+        // Also check any topics attached directly via lesson_id meta for lessons that had empty topicsByLesson
+        $lessonIdCsv = implode(',', $orderedLessonIds);
+        $extraTopicRows = $pdo->query(
+            "SELECT p.ID, pm.meta_value AS lesson_id
+             FROM {$postsT} p
+             INNER JOIN {$metaT} pm ON pm.post_id = p.ID
+             WHERE p.post_type = 'sfwd-topic'
+               AND p.post_status = 'publish'
+               AND pm.meta_key = 'lesson_id'
+               AND pm.meta_value IN ({$lessonIdCsv})
+             ORDER BY p.menu_order ASC, p.ID ASC"
+        )->fetchAll();
+        foreach ($extraTopicRows as $etr) {
+            $lidInt = (int) $etr['lesson_id'];
+            $tidInt = (int) $etr['ID'];
+            if (isset($topicsByLesson[$lidInt]) && ! in_array($tidInt, $topicsByLesson[$lidInt], true)) {
+                $topicsByLesson[$lidInt][] = $tidInt;
+            }
         }
 
         // Parse LearnDash section headings (course_sections JSON)
@@ -668,12 +706,12 @@ class MigrateLearnDashContent extends Command
             $itemsById[(int) $ir['ID']] = $ir;
         }
 
-        // Fetch video metadata for lessons/topics
+        // Fetch LearnDash & Elementor metadata for lessons/topics
         $itemMetaRows = $pdo->query(
             "SELECT post_id, meta_key, meta_value
              FROM {$metaT}
              WHERE post_id IN ({$idCsv})
-               AND meta_key IN ('_sfwd-lessons', '_sfwd-topic')"
+               AND meta_key IN ('_sfwd-lessons', '_sfwd-topic', '_elementor_data')"
         )->fetchAll();
         $itemMetaById = [];
         foreach ($itemMetaRows as $imr) {
@@ -682,12 +720,11 @@ class MigrateLearnDashContent extends Command
 
         $sectionsCreated = 0;
         $lessonsCreated = 0;
+        $attachmentsCreated = 0;
         $sectionSort = 0;
         $currentSection = null;
         $lessonSortInSection = 0;
 
-        // If LearnDash lessons have sub-topics, each LearnDash Lesson becomes a Section and its Topics become Lessons!
-        // Otherwise, LearnDash section headings (or a default section) become Sections and LearnDash Lessons become Lessons!
         $hasTopics = false;
         foreach ($topicsByLesson as $tids) {
             if (! empty($tids)) {
@@ -703,56 +740,62 @@ class MigrateLearnDashContent extends Command
                     continue;
                 }
                 $lTitle = html_entity_decode(trim((string) $lPost['post_title']), ENT_QUOTES | ENT_HTML5, 'UTF-8') ?: "Section #{$lid}";
+                $lMeta = $itemMetaById[$lid] ?? [];
+                $lVideo = $this->extractVideoUrl($lMeta['_sfwd-lessons'] ?? '', (string) $lPost['post_content'], 'sfwd-lessons_lesson_video_url', $lMeta['_elementor_data'] ?? '');
+                $lMaterials = $this->extractStudyMaterials($lMeta['_sfwd-lessons'] ?? '', (string) $lPost['post_content'], 'sfwd-lessons_lesson_materials', $lMeta['_elementor_data'] ?? '', $lVideo);
+                $lNotes = $this->cleanLessonNotes((string) $lPost['post_content'], $lVideo, $lMaterials);
+
                 $sectionSort++;
                 $section = CourseSection::create([
                     'course_id' => $course->id,
                     'title' => mb_substr($lTitle, 0, 250),
-                    'description' => trim(strip_tags((string) $lPost['post_content'])) ?: null,
+                    'description' => $lNotes ? Str::limit($lNotes, 280) : null,
                     'sort_order' => $sectionSort,
                 ]);
                 $sectionsCreated++;
 
                 $topicIds = $topicsByLesson[$lid] ?? [];
-                if (empty($topicIds)) {
-                    // Lesson itself has no sub-topics -> create 1 lesson item inside this section
-                    $videoUrl = $this->extractVideoUrl($itemMetaById[$lid]['_sfwd-lessons'] ?? '', (string) $lPost['post_content'], 'sfwd-lessons_lesson_video_url');
-                    Lesson::create([
-                        'course_id' => $course->id,
-                        'section_id' => $section->id,
-                        'title' => mb_substr($lTitle, 0, 250),
-                        'slug' => Str::slug($lPost['post_name'] ?: $lTitle) ?: "lesson-{$lid}",
-                        'content' => (string) $lPost['post_content'],
-                        'video_url' => $videoUrl,
-                        'duration_minutes' => 0,
-                        'is_preview' => false,
-                        'status' => 'published',
-                        'sort_order' => 1,
-                    ]);
+                $tSort = 0;
+
+                // If the parent LearnDash Lesson has NO sub-topics, OR has its own video/PDF material, add it as the first lecture in this section!
+                if (empty($topicIds) || $lVideo !== null || ! empty($lMaterials)) {
+                    $tSort++;
+                    $attachmentsCreated += $this->createLessonWithMaterials(
+                        $course,
+                        $section,
+                        $lTitle,
+                        Str::slug($lPost['post_name'] ?: $lTitle) ?: "lesson-{$lid}",
+                        $lNotes,
+                        $lVideo,
+                        $lMaterials,
+                        $tSort
+                    );
                     $lessonsCreated++;
-                } else {
-                    $tSort = 0;
-                    foreach ($topicIds as $tid) {
-                        $tPost = $itemsById[$tid] ?? null;
-                        if (! $tPost || $tPost['post_status'] !== 'publish') {
-                            continue;
-                        }
-                        $tSort++;
-                        $tTitle = html_entity_decode(trim((string) $tPost['post_title']), ENT_QUOTES | ENT_HTML5, 'UTF-8') ?: "Lesson #{$tid}";
-                        $videoUrl = $this->extractVideoUrl($itemMetaById[$tid]['_sfwd-topic'] ?? '', (string) $tPost['post_content'], 'sfwd-topic_lesson_video_url');
-                        Lesson::create([
-                            'course_id' => $course->id,
-                            'section_id' => $section->id,
-                            'title' => mb_substr($tTitle, 0, 250),
-                            'slug' => Str::slug($tPost['post_name'] ?: $tTitle) ?: "topic-{$tid}",
-                            'content' => (string) $tPost['post_content'],
-                            'video_url' => $videoUrl,
-                            'duration_minutes' => 0,
-                            'is_preview' => false,
-                            'status' => 'published',
-                            'sort_order' => $tSort,
-                        ]);
-                        $lessonsCreated++;
+                }
+
+                foreach ($topicIds as $tid) {
+                    $tPost = $itemsById[$tid] ?? null;
+                    if (! $tPost || $tPost['post_status'] !== 'publish') {
+                        continue;
                     }
+                    $tSort++;
+                    $tTitle = html_entity_decode(trim((string) $tPost['post_title']), ENT_QUOTES | ENT_HTML5, 'UTF-8') ?: "Lesson #{$tid}";
+                    $tMeta = $itemMetaById[$tid] ?? [];
+                    $tVideo = $this->extractVideoUrl($tMeta['_sfwd-topic'] ?? '', (string) $tPost['post_content'], 'sfwd-topic_lesson_video_url', $tMeta['_elementor_data'] ?? '');
+                    $tMaterials = $this->extractStudyMaterials($tMeta['_sfwd-topic'] ?? '', (string) $tPost['post_content'], 'sfwd-topic_topic_materials', $tMeta['_elementor_data'] ?? '', $tVideo);
+                    $tNotes = $this->cleanLessonNotes((string) $tPost['post_content'], $tVideo, $tMaterials);
+
+                    $attachmentsCreated += $this->createLessonWithMaterials(
+                        $course,
+                        $section,
+                        $tTitle,
+                        Str::slug($tPost['post_name'] ?: $tTitle) ?: "topic-{$tid}",
+                        $tNotes,
+                        $tVideo,
+                        $tMaterials,
+                        $tSort
+                    );
+                    $lessonsCreated++;
                 }
             }
         } else {
@@ -789,44 +832,255 @@ class MigrateLearnDashContent extends Command
 
                 $lessonSortInSection++;
                 $lTitle = html_entity_decode(trim((string) $lPost['post_title']), ENT_QUOTES | ENT_HTML5, 'UTF-8') ?: "Lesson #{$lid}";
-                $videoUrl = $this->extractVideoUrl($itemMetaById[$lid]['_sfwd-lessons'] ?? '', (string) $lPost['post_content'], 'sfwd-lessons_lesson_video_url');
-                Lesson::create([
-                    'course_id' => $course->id,
-                    'section_id' => $currentSection->id,
-                    'title' => mb_substr($lTitle, 0, 250),
-                    'slug' => Str::slug($lPost['post_name'] ?: $lTitle) ?: "lesson-{$lid}",
-                    'content' => (string) $lPost['post_content'],
-                    'video_url' => $videoUrl,
-                    'duration_minutes' => 0,
-                    'is_preview' => false,
-                    'status' => 'published',
-                    'sort_order' => $lessonSortInSection,
-                ]);
+                $lMeta = $itemMetaById[$lid] ?? [];
+                $lVideo = $this->extractVideoUrl($lMeta['_sfwd-lessons'] ?? '', (string) $lPost['post_content'], 'sfwd-lessons_lesson_video_url', $lMeta['_elementor_data'] ?? '');
+                $lMaterials = $this->extractStudyMaterials($lMeta['_sfwd-lessons'] ?? '', (string) $lPost['post_content'], 'sfwd-lessons_lesson_materials', $lMeta['_elementor_data'] ?? '', $lVideo);
+                $lNotes = $this->cleanLessonNotes((string) $lPost['post_content'], $lVideo, $lMaterials);
+
+                $attachmentsCreated += $this->createLessonWithMaterials(
+                    $course,
+                    $currentSection,
+                    $lTitle,
+                    Str::slug($lPost['post_name'] ?: $lTitle) ?: "lesson-{$lid}",
+                    $lNotes,
+                    $lVideo,
+                    $lMaterials,
+                    $lessonSortInSection
+                );
                 $lessonsCreated++;
             }
         }
 
-        return [$sectionsCreated, $lessonsCreated];
+        return [$sectionsCreated, $lessonsCreated, $attachmentsCreated];
     }
 
-    protected function extractVideoUrl(string $serializedMeta, string $postContent, string $metaField): ?string
+    /**
+     * @param array<int, array{title:string,url:string,type:string}> $materials
+     */
+    protected function createLessonWithMaterials(
+        Course $course,
+        CourseSection $section,
+        string $title,
+        string $slug,
+        string $notes,
+        ?string $videoUrl,
+        array $materials,
+        int $sortOrder
+    ): int {
+        $lesson = Lesson::create([
+            'course_id' => $course->id,
+            'section_id' => $section->id,
+            'title' => mb_substr($title, 0, 250),
+            'slug' => mb_substr($slug, 0, 240),
+            'content' => $notes !== '' ? $notes : null,
+            'video_url' => $videoUrl,
+            'duration_minutes' => 0,
+            'is_preview' => false,
+            'status' => 'published',
+            'sort_order' => $sortOrder,
+        ]);
+
+        $count = 0;
+        foreach ($materials as $mat) {
+            LessonAttachment::create([
+                'lesson_id' => $lesson->id,
+                'file_name' => mb_substr($mat['title'], 0, 250),
+                'file_type' => $mat['type'],
+                'file_size' => 0,
+                'file_path' => mb_substr($mat['url'], 0, 2000),
+                'is_private' => false,
+            ]);
+            $count++;
+        }
+
+        return $count;
+    }
+
+    protected function extractVideoUrl(string $serializedMeta, string $postContent, string $metaField, string $elementorData = ''): ?string
     {
         if ($serializedMeta !== '') {
             $arr = $this->safeUnserialize($serializedMeta);
             if (is_array($arr) && ! empty($arr[$metaField]) && is_string($arr[$metaField])) {
-                $url = trim($arr[$metaField]);
-                if (filter_var($url, FILTER_VALIDATE_URL)) {
-                    return $url;
+                $normalized = $this->normalizeVideoUrl($arr[$metaField]);
+                if ($normalized) {
+                    return $normalized;
                 }
             }
         }
 
-        // Check for YouTube / Vimeo / iframe src inside post_content
-        if (preg_match('/https?:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/|player\.vimeo\.com\/video\/|vimeo\.com\/)[^\s"\'<>]+/i', $postContent, $m)) {
-            return $m[0];
+        $sources = [$postContent];
+        if ($elementorData !== '') {
+            $sources[] = str_replace('\/', '/', $elementorData);
+        }
+
+        $videoPattern = '/https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?[^\s"\'<>]*v=[A-Za-z0-9_-]{11}[^\s"\'<>]*|embed\/[A-Za-z0-9_-]{11}[^\s"\'<>]*|live\/[A-Za-z0-9_-]{11}[^\s"\'<>]*|shorts\/[A-Za-z0-9_-]{11}[^\s"\'<>]*)|youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}[^\s"\'<>]*|youtu\.be\/[A-Za-z0-9_-]{11}[^\s"\'<>]*|player\.vimeo\.com\/video\/\d+[^\s"\'<>]*|vimeo\.com\/\d+[^\s"\'<>]*|iframe\.mediadelivery\.net\/(?:embed|play)\/[^\s"\'<>]+)/i';
+
+        foreach ($sources as $src) {
+            $decoded = html_entity_decode($src, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if (preg_match($videoPattern, $decoded, $m)) {
+                $normalized = $this->normalizeVideoUrl($m[0]);
+                if ($normalized) {
+                    return $normalized;
+                }
+            }
         }
 
         return null;
+    }
+
+    protected function normalizeVideoUrl(string $rawUrl): ?string
+    {
+        $url = trim(html_entity_decode($rawUrl, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $url = rtrim($url, '.,;)\'"\\');
+        if ($url === '' || ! filter_var($url, FILTER_VALIDATE_URL)) {
+            return null;
+        }
+
+        // Normalize YouTube live / nocookie / embed to standard watch URL for PlyrVideoPlayer
+        if (preg_match('/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|live\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i', $url, $m)) {
+            return 'https://www.youtube.com/watch?v=' . $m[1];
+        }
+
+        // Normalize player.vimeo.com/video/123456 -> https://vimeo.com/123456 (preserving ?h= privacy hash if present)
+        if (preg_match('/player\.vimeo\.com\/video\/(\d+)/i', $url, $m)) {
+            $vimeoUrl = 'https://vimeo.com/' . $m[1];
+            $query = parse_url($url, PHP_URL_QUERY);
+            if (is_string($query)) {
+                parse_str($query, $qParams);
+                if (! empty($qParams['h']) && is_string($qParams['h'])) {
+                    $vimeoUrl .= '?h=' . $qParams['h'];
+                }
+            }
+            return $vimeoUrl;
+        }
+
+        return $url;
+    }
+
+    /**
+     * Extract Google Drive, PDF, Docs, and study material links from HTML content, LearnDash materials, and Elementor.
+     *
+     * @return array<int, array{title:string,url:string,type:string}>
+     */
+    protected function extractStudyMaterials(string $serializedMeta, string $postContent, string $materialsField, string $elementorData = '', ?string $videoUrl = null): array
+    {
+        $materials = [];
+        $seenUrls = [];
+
+        $sources = [$postContent];
+        if ($serializedMeta !== '') {
+            $arr = $this->safeUnserialize($serializedMeta);
+            if (is_array($arr) && ! empty($arr[$materialsField]) && is_string($arr[$materialsField])) {
+                $sources[] = $arr[$materialsField];
+            }
+        }
+        if ($elementorData !== '') {
+            $sources[] = str_replace('\/', '/', $elementorData);
+        }
+
+        $addLink = static function (string $rawUrl, string $rawTitle) use (&$materials, &$seenUrls, $videoUrl): void {
+            $url = trim(html_entity_decode($rawUrl, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            $url = rtrim($url, '.,;)\'"\\');
+            if ($url === '' || ! filter_var($url, FILTER_VALIDATE_URL)) {
+                return;
+            }
+            if ($videoUrl && $url === $videoUrl) {
+                return;
+            }
+            // Skip video embed URLs already handled by video player
+            if (preg_match('/(youtube\.com|youtu\.be|youtube-nocookie\.com|vimeo\.com)/i', $url)) {
+                return;
+            }
+            if (isset($seenUrls[$url])) {
+                return;
+            }
+
+            $type = 'link';
+            if (str_contains($url, 'drive.google.com') || str_contains($url, 'docs.google.com')) {
+                $type = 'google_drive';
+            } elseif (preg_match('/\.pdf(\?|$)/i', $url)) {
+                $type = 'pdf';
+            } elseif (! preg_match('/\.(docx?|pptx?|xlsx?|zip)(\?|$)/i', $url) && ! str_contains($url, 't.me/') && ! str_contains($url, 'telegram.me/') && ! str_contains($url, 'dropbox.com') && ! str_contains($url, 'onedrive')) {
+                // Only keep genuine study material links (Drive, Docs, PDF, Office, Telegram, Dropbox, OneDrive, or wp-content/uploads)
+                if (! str_contains($url, '/wp-content/uploads/')) {
+                    return;
+                }
+            }
+
+            $title = trim(preg_replace('/\s+/', ' ', strip_tags(html_entity_decode($rawTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8'))) ?? '');
+            if ($title === '' || mb_strtolower($title) === 'view' || mb_strtolower($title) === 'click here') {
+                if ($type === 'google_drive') {
+                    $title = str_contains($url, '/folders/') ? 'Lecture Sheet / PDF Folder (Google Drive)' : 'Lecture Sheet / PDF (Google Drive)';
+                } elseif ($type === 'pdf') {
+                    $title = basename((string) parse_url($url, PHP_URL_PATH)) ?: 'Lecture PDF';
+                } elseif (str_contains($url, 't.me/')) {
+                    $title = 'Telegram Resource / Poll';
+                } else {
+                    $title = 'Study Material';
+                }
+            }
+
+            $seenUrls[$url] = true;
+            $materials[] = [
+                'title' => $title,
+                'url' => $url,
+                'type' => $type,
+            ];
+        };
+
+        foreach ($sources as $src) {
+            if (trim($src) === '') {
+                continue;
+            }
+            // 1. Anchor tags with label text
+            if (preg_match_all('/<a\s[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)<\/a>/is', $src, $matches, PREG_SET_ORDER)) {
+                foreach ($matches as $m) {
+                    $addLink($m[1], $m[2]);
+                }
+            }
+            // 2. Bare Google Drive / PDF / Telegram URLs
+            if (preg_match_all('/https?:\/\/(?:drive\.google\.com|docs\.google\.com|t\.me)\/[^\s"\'<>\\]+|https?:\/\/[^\s"\'<>\\]+\.pdf(?:\?[^\s"\'<>\\]*)?/i', $src, $urlMatches)) {
+                foreach ($urlMatches[0] as $u) {
+                    $addLink($u, '');
+                }
+            }
+        }
+
+        return $materials;
+    }
+
+    /**
+     * Strip embedded iframes, button wrappers, raw HTML tags, and URLs already moved to video_url/attachments.
+     *
+     * @param array<int, array{title:string,url:string,type:string}> $materials
+     */
+    protected function cleanLessonNotes(string $postContent, ?string $videoUrl, array $materials): string
+    {
+        if (trim($postContent) === '') {
+            return '';
+        }
+
+        $text = html_entity_decode($postContent, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        // Remove scripts, styles, iframes, and tg-btn-wrap link buttons (already extracted as attachments)
+        $text = preg_replace('/<(script|style|iframe)\b[^>]*>.*?<\/\1>/is', '', $text) ?? $text;
+        $text = preg_replace('/<div[^>]*class=["\'][^"\']*tg-btn-wrap[^"\']*["\'][^>]*>.*?<\/div>/is', '', $text) ?? $text;
+        // Remove anchor tags whose hrefs were extracted as study materials
+        foreach ($materials as $mat) {
+            $quoted = preg_quote($mat['url'], '/');
+            $text = preg_replace('/<a\s[^>]*href=["\']' . $quoted . '["\'][^>]*>.*?<\/a>/is', '', $text) ?? $text;
+            $text = str_replace($mat['url'], '', $text);
+        }
+        // Remove bare YouTube/Vimeo video URLs already placed into video_url
+        if ($videoUrl) {
+            $text = preg_replace('/https?:\/\/(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?[^\s"\'<>]+|embed\/[^\s"\'<>]+|live\/[^\s"\'<>]+|shorts\/[^\s"\'<>]+)|youtu\.be\/[^\s"\'<>]+|player\.vimeo\.com\/video\/[^\s"\'<>]+|vimeo\.com\/\d+[^\s"\'<>]*)/i', '', $text) ?? $text;
+        }
+        // Convert <br> and </p> to newlines, then strip remaining HTML tags
+        $text = preg_replace('/<(?:br\s*\/?|\/p|\/div|\/li)>/i', "\n", $text) ?? $text;
+        $text = strip_tags($text);
+        $text = preg_replace('/[ \t]+/', ' ', $text) ?? $text;
+        $text = preg_replace('/\n{3,}/', "\n\n", $text) ?? $text;
+
+        return trim($text);
     }
 
     /**
