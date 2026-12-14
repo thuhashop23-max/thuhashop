@@ -19,6 +19,7 @@ class MigrateLearnDashContent extends Command
                             {--wp-config= : Path to WordPress wp-config.php (read-only)}
                             {--site-url=https://thuhashop.com : Source WordPress site URL for resolving attachment paths}
                             {--inspect : Read-only inspection of LearnDash courses, groups, lessons, topics, and pricing without importing}
+                            {--audit-lectures : Read-only audit of how lectures, videos, and study materials are stored on source and target}
                             {--include-drafts : Also import draft/private courses and groups as draft status}
                             {--sleep-ms=30 : Milliseconds to pause between read queries to protect live site}';
 
@@ -94,6 +95,10 @@ class MigrateLearnDashContent extends Command
 
         // Fetch WooCommerce product prices linked to LearnDash courses/groups (if WooCommerce + LearnDash integration is used)
         $wooPriceMap = $this->fetchWooCommerceLinkedPrices($pdo, $postsT, $metaT);
+
+        if ($this->option('audit-lectures')) {
+            return $this->auditLectures($pdo, $postsT, $metaT);
+        }
 
         if ($this->option('inspect')) {
             $this->newLine();
@@ -339,6 +344,92 @@ class MigrateLearnDashContent extends Command
         $this->line("Total bundle-to-course links synced: {$totalBundleCourseLinks}");
         $this->line('Total courses now in main.thuhashop.com: ' . Course::count());
         $this->line('Total bundles now in main.thuhashop.com: ' . CourseBundle::count());
+
+        return Command::SUCCESS;
+    }
+
+    protected function auditLectures(PDO $pdo, string $postsT, string $metaT): int
+    {
+        $totalCourses = Course::count();
+        $coursesWithLessons = Course::has('lessons')->count();
+        $totalLessons = Lesson::count();
+        $lessonsWithVideo = Lesson::whereNotNull('video_url')->where('video_url', '!=', '')->count();
+        $lessonsWithContent = Lesson::whereNotNull('content')->where('content', '!=', '')->count();
+
+        $this->info("=== TARGET (main.thuhashop.com) ===");
+        $this->line("Courses: {$totalCourses} (with lessons: {$coursesWithLessons}, with 0 lessons: " . ($totalCourses - $coursesWithLessons) . ")");
+        $this->line("Lessons: {$totalLessons} | with video_url: {$lessonsWithVideo} | with content: {$lessonsWithContent}");
+
+        // Sample courses with 0 lessons
+        $emptyCourses = Course::doesntHave('lessons')->select('id', 'title')->limit(15)->get();
+        $this->line('Sample courses with 0 lessons:');
+        foreach ($emptyCourses as $ec) {
+            $this->line(" - [{$ec->id}] {$ec->title}");
+        }
+
+        $this->newLine();
+        $this->info("=== SOURCE (thuhashop.com, read-only) ===");
+
+        // Check video/player post types
+        $ptRows = $pdo->query(
+            "SELECT post_type, COUNT(*) AS cnt FROM {$postsT}
+             WHERE post_status = 'publish' AND (post_type LIKE '%video%' OR post_type LIKE '%presto%' OR post_type LIKE '%sfwd%' OR post_type LIKE '%ld%' OR post_type LIKE '%lesson%' OR post_type LIKE '%topic%')
+             GROUP BY post_type ORDER BY cnt DESC"
+        )->fetchAll();
+        $this->line('Relevant WP post_types:');
+        foreach ($ptRows as $r) {
+            $this->line(" - {$r['post_type']}: {$r['cnt']}");
+        }
+
+        // Check meta_keys on sample 50 sfwd-lessons and 50 sfwd-topic
+        foreach (['sfwd-lessons', 'sfwd-topic'] as $pt) {
+            $sampleIds = $pdo->query("SELECT ID FROM {$postsT} WHERE post_type = '{$pt}' AND post_status = 'publish' ORDER BY ID DESC LIMIT 50")->fetchAll(PDO::FETCH_COLUMN);
+            if (! empty($sampleIds)) {
+                $in = implode(',', array_map('intval', $sampleIds));
+                $mkRows = $pdo->query("SELECT meta_key, COUNT(*) AS cnt FROM {$metaT} WHERE post_id IN ({$in}) GROUP BY meta_key ORDER BY cnt DESC LIMIT 20")->fetchAll();
+                $this->line("Top meta_keys on latest 50 {$pt}:");
+                foreach ($mkRows as $mk) {
+                    $this->line(" - {$mk['meta_key']}: {$mk['cnt']}");
+                }
+
+                // Sample 5 actual items (title, content snippet, video meta, materials meta)
+                $samples = $pdo->query("SELECT ID, post_title, LEFT(post_content, 400) AS snippet FROM {$postsT} WHERE post_type = '{$pt}' AND post_status = 'publish' AND post_content != '' ORDER BY ID DESC LIMIT 5")->fetchAll();
+                $this->line("Sample {$pt} with non-empty post_content:");
+                foreach ($samples as $s) {
+                    $clean = preg_replace('/\s+/', ' ', (string) $s['snippet']);
+                    $this->line(" [ID {$s['ID']}] {$s['post_title']} => {$clean}");
+                }
+
+                // Check _sfwd-lessons / _sfwd-topic keys populated
+                $sfwdKey = "_{$pt}";
+                $sfwdSamples = $pdo->query("SELECT post_id, meta_value FROM {$metaT} WHERE post_id IN ({$in}) AND meta_key = '{$sfwdKey}' LIMIT 10")->fetchAll();
+                $nonEmptyFields = [];
+                foreach ($sfwdSamples as $ss) {
+                    $arr = $this->safeUnserialize((string) $ss['meta_value']);
+                    if (is_array($arr)) {
+                        foreach ($arr as $k => $v) {
+                            if ($v !== '' && $v !== null && $v !== [] && $v !== '0' && $v !== 0) {
+                                $preview = is_scalar($v) ? mb_substr((string) $v, 0, 80) : gettype($v);
+                                $nonEmptyFields[$k] = $preview;
+                            }
+                        }
+                    }
+                }
+                $this->line("Sample non-empty {$sfwdKey} fields:");
+                foreach ($nonEmptyFields as $k => $v) {
+                    $this->line(" - {$k} = {$v}");
+                }
+            }
+        }
+
+        // Check how many sfwd-courses have ld_course_steps vs only course_id meta on lessons
+        $coursesWithSteps = (int) $pdo->query(
+            "SELECT COUNT(DISTINCT pm.post_id) FROM {$metaT} pm
+             INNER JOIN {$postsT} p ON p.ID = pm.post_id
+             WHERE p.post_type = 'sfwd-courses' AND p.post_status = 'publish'
+               AND pm.meta_key = 'ld_course_steps' AND pm.meta_value != ''"
+        )->fetchColumn();
+        $this->line("Published courses with ld_course_steps meta: {$coursesWithSteps}");
 
         return Command::SUCCESS;
     }
