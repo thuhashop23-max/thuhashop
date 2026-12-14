@@ -41,6 +41,7 @@ use App\Http\Controllers\Api\ShurjopayController;
 use App\Http\Controllers\Api\BkashController;
 use App\Http\Controllers\Api\AdminRoleController;
 use App\Http\Controllers\Api\AdminManualEnrollmentController;
+use App\Http\Controllers\Api\GitHubDeployWebhookController;
 use App\Http\Controllers\Api\MobileAppController;
 use App\Models\Course;
 use App\Models\LessonComment;
@@ -88,6 +89,7 @@ Route::get('student/routine/{routine}/access', [RoutineController::class, 'acces
 Route::get('admin/backups/google-drive/callback', [AdminBackupController::class, 'googleDriveCallback']);
 Route::get('admin/backups/{backup}/download-file', [AdminBackupController::class, 'downloadSigned'])->name('backups.download.signed');
 Route::get('cron/backup', [AdminBackupController::class, 'runCronWebhook']);
+Route::post('github-deploy-webhook', [GitHubDeployWebhookController::class, 'handle']);
 
 /*
 |--------------------------------------------------------------------------

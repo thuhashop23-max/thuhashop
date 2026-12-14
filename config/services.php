@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'github_deploy' => [
+        'secret' => env('DEPLOY_WEBHOOK_SECRET'),
+        'branch' => env('DEPLOY_WEBHOOK_BRANCH', 'main'),
+        'trigger_path' => env('DEPLOY_TRIGGER_PATH'),
+    ],
+
 ];
