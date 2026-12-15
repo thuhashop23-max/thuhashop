@@ -16,15 +16,20 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LessonAttachmentController extends Controller
 {
+    protected function canManageCourse($user, $course): bool
+    {
+        return $user->isAdmin()
+            || (method_exists($user, 'canAccessAdminDashboard') && $user->canAccessAdminDashboard())
+            || $course->isAssignedTeacher($user->id);
+    }
+
     /**
      * Upload a physical file attachment for a lesson.
      */
     public function upload(Request $request, Lesson $lesson): JsonResponse
     {
-        LessonAttachment::ensureScheduleColumnExists();
-
         $user = auth()->user();
-        if (! $user->isAdmin() && ! $lesson->course->isAssignedTeacher($user->id)) {
+        if (! $this->canManageCourse($user, $lesson->course)) {
             abort(403, 'এই লেসনে ম্যাটেরিয়াল আপলোডের অনুমতি নেই।');
         }
 
@@ -34,7 +39,12 @@ class LessonAttachmentController extends Controller
         }
 
         $request->validate([
-            'file' => ['required', 'file', 'max:51200'], // 50MB max
+            'file' => [
+                'required',
+                'file',
+                'max:51200', // 50MB max
+                'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip,jpg,jpeg,png,webp',
+            ],
             'available_at' => ['nullable', 'date'],
         ]);
 
@@ -66,10 +76,8 @@ class LessonAttachmentController extends Controller
      */
     public function storeLink(Request $request, Lesson $lesson): JsonResponse
     {
-        LessonAttachment::ensureScheduleColumnExists();
-
         $user = auth()->user();
-        if (! $user->isAdmin() && ! $lesson->course->isAssignedTeacher($user->id)) {
+        if (! $this->canManageCourse($user, $lesson->course)) {
             abort(403, 'এই লেসনে ম্যাটেরিয়াল যুক্ত করার অনুমতি নেই।');
         }
 
@@ -110,11 +118,9 @@ class LessonAttachmentController extends Controller
      */
     public function updateSchedule(Request $request, LessonAttachment $attachment): JsonResponse
     {
-        LessonAttachment::ensureScheduleColumnExists();
-
         $user = auth()->user();
         $course = $attachment->lesson->course;
-        if (! $user->isAdmin() && ! $course->isAssignedTeacher($user->id)) {
+        if (! $this->canManageCourse($user, $course)) {
             abort(403, 'এই ম্যাটেরিয়ালের সিডিউল পরিবর্তনের অনুমতি নেই।');
         }
 
@@ -141,7 +147,7 @@ class LessonAttachmentController extends Controller
     {
         $user = auth()->user();
         $course = $attachment->lesson->course;
-        if (! $user->isAdmin() && ! $course->isAssignedTeacher($user->id)) {
+        if (! $this->canManageCourse($user, $course)) {
             abort(403, 'এই ম্যাটেরিয়াল মুছে ফেলার অনুমতি নেই।');
         }
 
@@ -163,8 +169,6 @@ class LessonAttachmentController extends Controller
      */
     public function download(Request $request, LessonAttachment $attachment): StreamedResponse|BinaryFileResponse|RedirectResponse|JsonResponse
     {
-        LessonAttachment::ensureScheduleColumnExists();
-
         // 1. Resolve authenticated user from Bearer header or query token FIRST
         $user = auth('sanctum')->user() ?? auth()->user();
         if (! $user && $request->filled('token')) {
@@ -180,7 +184,7 @@ class LessonAttachmentController extends Controller
         $isAdminOrTeacher = false;
         $canAccess = false;
         if ($user) {
-            if ($user->isAdmin()) {
+            if ($user->isAdmin() || (method_exists($user, 'canAccessAdminDashboard') && $user->canAccessAdminDashboard())) {
                 $isAdminOrTeacher = true;
                 $canAccess = true;
             } elseif ($user->isTeacher() && $course->isAssignedTeacher($user->id)) {

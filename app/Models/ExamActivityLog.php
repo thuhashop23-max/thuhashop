@@ -54,7 +54,8 @@ class ExamActivityLog extends Model
      */
     public static function ensureAntiCheatingSchema(): void
     {
-        if (static::$schemaEnsured) {
+        if (static::$schemaEnsured || \Illuminate\Support\Facades\Cache::has('schema_checked_anticheat_v1')) {
+            static::$schemaEnsured = true;
             return;
         }
 
@@ -188,6 +189,7 @@ class ExamActivityLog extends Model
             }
 
             static::$schemaEnsured = true;
+            \Illuminate\Support\Facades\Cache::forever('schema_checked_anticheat_v1', true);
         } catch (\Throwable $e) {
             // Ignore in early boot / read-only contexts
         }

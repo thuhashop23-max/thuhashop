@@ -129,8 +129,6 @@ class ExamSubmission extends Model
      */
     public function scopeOrderByMerit(Builder $query): Builder
     {
-        ExamQuestion::ensureMeritSchema();
-
         return $query
             ->orderByDesc('obtained_marks')
             ->orderByDesc('total_correct')
@@ -195,40 +193,44 @@ class ExamSubmission extends Model
      */
     public static function getMeritRankMap(int $examId): array
     {
-        ExamQuestion::ensureMeritSchema();
-        ExamActivityLog::ensureAntiCheatingSchema();
+        return \Illuminate\Support\Facades\Cache::remember("exam_merit_map_{$examId}_v1", 15, function () use ($examId) {
+            $exam = Exam::select('id', 'exam_type')->find($examId);
+            $query = DB::table('exam_submissions')
+                ->where('exam_id', $examId)
+                ->whereIn('status', [self::STATUS_SUBMITTED, self::STATUS_EVALUATED])
+                ->where(function ($q) {
+                    $q->whereNull('verification_status')
+                      ->orWhere('verification_status', '!=', self::VERIFICATION_DISQUALIFIED);
+                });
 
-        $exam = Exam::find($examId);
-        $query = static::where('exam_id', $examId)
-            ->whereIn('status', [self::STATUS_SUBMITTED, self::STATUS_EVALUATED])
-            ->where(function ($q) {
-                $q->whereNull('verification_status')
-                  ->orWhere('verification_status', '!=', self::VERIFICATION_DISQUALIFIED);
-            });
+            if ($exam && $exam->isLiveExam()) {
+                $query->where('attempt_type', self::ATTEMPT_LIVE);
+            }
 
-        if ($exam && $exam->isLiveExam()) {
-            $query->where('attempt_type', self::ATTEMPT_LIVE);
-        }
+            $orderedIds = $query
+                ->orderByDesc('obtained_marks')
+                ->orderByDesc('total_correct')
+                ->orderByDesc('advanced_correct_count')
+                ->orderByRaw('COALESCE(completion_time_seconds, 2147483647) ASC')
+                ->orderBy('submitted_at', 'asc')
+                ->orderBy('id', 'asc')
+                ->pluck('id');
 
-        $orderedIds = $query->orderByMerit()->pluck('id');
+            $rankMap = [];
+            foreach ($orderedIds as $index => $submissionId) {
+                $rankMap[(int) $submissionId] = $index + 1;
+            }
 
-        $rankMap = [];
-        foreach ($orderedIds as $index => $submissionId) {
-            $rankMap[(int) $submissionId] = $index + 1;
-        }
-
-        return $rankMap;
+            return $rankMap;
+        });
     }
 
     /**
-     * Calculate student's merit position among all eligible submitted/evaluated submissions.
+     * Calculate student's merit position in O(1) memory using a single SQL COUNT(*) query.
      * Returns 0 if disqualified or if it is a practice-mode attempt on a live exam.
      */
     public function getMeritPosition(): int
     {
-        ExamQuestion::ensureMeritSchema();
-        ExamActivityLog::ensureAntiCheatingSchema();
-
         if ($this->verification_status === self::VERIFICATION_DISQUALIFIED) {
             return 0;
         }
@@ -237,12 +239,58 @@ class ExamSubmission extends Model
             return 0;
         }
 
-        $rankMap = static::getMeritRankMap((int) $this->exam_id);
-        if (isset($rankMap[(int) $this->id])) {
-            return $rankMap[(int) $this->id];
+        $marks = (float) $this->obtained_marks;
+        $correct = (int) $this->total_correct;
+        $adv = (int) ($this->advanced_correct_count ?? 0);
+        $time = (int) ($this->completion_time_seconds ?? 2147483647);
+        $submittedAt = $this->submitted_at ? $this->submitted_at->format('Y-m-d H:i:s') : '9999-12-31 23:59:59';
+        $id = (int) $this->id;
+
+        $query = DB::table('exam_submissions')
+            ->where('exam_id', $this->exam_id)
+            ->whereIn('status', [self::STATUS_SUBMITTED, self::STATUS_EVALUATED])
+            ->where(function ($q) {
+                $q->whereNull('verification_status')
+                  ->orWhere('verification_status', '!=', self::VERIFICATION_DISQUALIFIED);
+            });
+
+        if ($this->exam && $this->exam->isLiveExam()) {
+            $query->where('attempt_type', self::ATTEMPT_LIVE);
         }
 
-        return count($rankMap) + 1;
+        $aheadCount = $query->where(function ($q) use ($marks, $correct, $adv, $time, $submittedAt, $id) {
+            $q->where('obtained_marks', '>', $marks)
+              ->orWhere(function ($q2) use ($marks, $correct, $adv, $time, $submittedAt, $id) {
+                  $q2->where('obtained_marks', '=', $marks)
+                     ->where(function ($q3) use ($correct, $adv, $time, $submittedAt, $id) {
+                         $q3->where('total_correct', '>', $correct)
+                            ->orWhere(function ($q4) use ($correct, $adv, $time, $submittedAt, $id) {
+                                $q4->where('total_correct', '=', $correct)
+                                   ->where(function ($q5) use ($adv, $time, $submittedAt, $id) {
+                                       $q5->where('advanced_correct_count', '>', $adv)
+                                          ->orWhere(function ($q6) use ($adv, $time, $submittedAt, $id) {
+                                              $q6->where('advanced_correct_count', '=', $adv)
+                                                 ->where(function ($q7) use ($time, $submittedAt, $id) {
+                                                     $q7->whereRaw('COALESCE(completion_time_seconds, 2147483647) < ?', [$time])
+                                                        ->orWhere(function ($q8) use ($time, $submittedAt, $id) {
+                                                            $q8->whereRaw('COALESCE(completion_time_seconds, 2147483647) = ?', [$time])
+                                                               ->where(function ($q9) use ($submittedAt, $id) {
+                                                                   $q9->where('submitted_at', '<', $submittedAt)
+                                                                      ->orWhere(function ($q10) use ($submittedAt, $id) {
+                                                                          $q10->where('submitted_at', '=', $submittedAt)
+                                                                              ->where('id', '<', $id);
+                                                                      });
+                                                               });
+                                                        });
+                                                 });
+                                          });
+                                   });
+                            });
+                     });
+              });
+        })->count();
+
+        return $aheadCount + 1;
     }
 
     /**

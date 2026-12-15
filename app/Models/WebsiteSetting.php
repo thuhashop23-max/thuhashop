@@ -29,6 +29,12 @@ class WebsiteSetting extends Model
         'mobile_app_settings',
     ];
 
+    protected $hidden = [
+        'openai_settings',
+        'bkash_settings',
+        'shurjopay_settings',
+    ];
+
     protected $casts = [
         'header_settings' => 'array',
         'footer_settings' => 'array',
@@ -293,31 +299,60 @@ class WebsiteSetting extends Model
         ];
     }
 
+    /**
+     * Safe public representation: NEVER exposes payment gateway credentials or OpenAI API keys.
+     */
+    public function toPublicArray(): array
+    {
+        $shurjo = is_array($this->shurjopay_settings) ? $this->shurjopay_settings : [];
+        $bkash = is_array($this->bkash_settings) ? $this->bkash_settings : [];
+
+        return [
+            'id' => $this->id,
+            'site_name' => $this->site_name,
+            'site_tagline' => $this->site_tagline,
+            'default_language' => $this->default_language,
+            'logo_url' => $this->logo_url,
+            'favicon_url' => $this->favicon_url,
+            'contact_email' => $this->contact_email,
+            'contact_phone' => $this->contact_phone,
+            'primary_color' => $this->primary_color,
+            'secondary_color' => $this->secondary_color,
+            'copyright_text' => $this->copyright_text,
+            'header_settings' => $this->header_settings,
+            'footer_settings' => $this->footer_settings,
+            'manual_payment_settings' => $this->manual_payment_settings,
+            'plyr_settings' => $this->plyr_settings,
+            'mobile_app_settings' => $this->mobile_app_settings,
+            'shurjopay_settings' => [
+                'enabled' => (bool) ($shurjo['enabled'] ?? false),
+                'display_name' => $shurjo['display_name'] ?? 'Pay with shurjoPay',
+                'description' => $shurjo['description'] ?? 'bKash, Nagad, Rocket, Cards',
+            ],
+            'bkash_settings' => [
+                'enabled' => (bool) ($bkash['enabled'] ?? false),
+                'display_name' => $bkash['display_name'] ?? 'Pay with bKash (বিকাশ)',
+                'description' => $bkash['description'] ?? 'bKash Tokenized Checkout (বিকাশ দিয়ে সাথে সাথে পেমেন্ট করুন)',
+            ],
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(function (): void {
+            \Illuminate\Support\Facades\Cache::forget('website_setting_current_v1');
+        });
+    }
+
     public static function current(): self
     {
-        if (Schema::hasTable('website_settings')) {
-            if (!Schema::hasColumn('website_settings', 'shurjopay_settings')) {
-                try {
-                    Schema::table('website_settings', function (Blueprint $table) {
-                        $table->json('shurjopay_settings')->nullable()->after('manual_payment_settings');
-                    });
-                } catch (\Throwable $e) {}
-            }
-            if (!Schema::hasColumn('website_settings', 'bkash_settings')) {
-                try {
-                    Schema::table('website_settings', function (Blueprint $table) {
-                        $table->json('bkash_settings')->nullable()->after('shurjopay_settings');
-                    });
-                } catch (\Throwable $e) {}
-            }
-            if (!Schema::hasColumn('website_settings', 'plyr_settings')) {
-                try {
-                    Schema::table('website_settings', function (Blueprint $table) {
-                        $table->json('plyr_settings')->nullable()->after('openai_settings');
-                    });
-                } catch (\Throwable $e) {}
-            }
-        }
+        return \Illuminate\Support\Facades\Cache::remember('website_setting_current_v1', 300, function () {
+            return static::resolveCurrentFromDatabase();
+        });
+    }
+
+    protected static function resolveCurrentFromDatabase(): self
+    {
 
         $setting = static::first();
         if (! $setting) {

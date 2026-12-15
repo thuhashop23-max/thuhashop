@@ -1,96 +1,109 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { PublicLayout } from '../layouts/PublicLayout';
-import { DashboardLayout } from '../layouts/DashboardLayout';
-import { StudentDashboardLayout } from '../layouts/StudentDashboardLayout';
-
-// Public pages
 import { HomePage } from '../pages/public/HomePage';
-import { CoursesPage } from '../pages/public/CoursesPage';
-import { CourseDetailsPage } from '../pages/public/CourseDetailsPage';
-import { LoginPage } from '../pages/public/LoginPage';
-import { RegisterPage } from '../pages/public/RegisterPage';
-import { ForgotPasswordPage } from '../pages/public/ForgotPasswordPage';
-import { CheckoutPage } from '../pages/public/CheckoutPage';
-import { OrderStatusPage } from '../pages/public/OrderStatusPage';
-import { TeacherProfilePage } from '../pages/public/TeacherProfilePage';
-import { SuccessStoriesPage } from '../pages/public/SuccessStoriesPage';
+
+const lazyNamed = <T extends React.ComponentType<any>>(
+    loader: () => Promise<Record<string, any>>,
+    exportName: string
+) => lazy(() => loader().then((m) => ({ default: m[exportName] as T })));
+
+// Layouts (lazy-loaded only when entering dashboards)
+const DashboardLayout = lazyNamed(() => import('../layouts/DashboardLayout'), 'DashboardLayout');
+const StudentDashboardLayout = lazyNamed(() => import('../layouts/StudentDashboardLayout'), 'StudentDashboardLayout');
+
+// Public pages (secondary routes lazy-loaded)
+const CoursesPage = lazyNamed(() => import('../pages/public/CoursesPage'), 'CoursesPage');
+const CourseDetailsPage = lazyNamed(() => import('../pages/public/CourseDetailsPage'), 'CourseDetailsPage');
+const LoginPage = lazyNamed(() => import('../pages/public/LoginPage'), 'LoginPage');
+const RegisterPage = lazyNamed(() => import('../pages/public/RegisterPage'), 'RegisterPage');
+const ForgotPasswordPage = lazyNamed(() => import('../pages/public/ForgotPasswordPage'), 'ForgotPasswordPage');
+const CheckoutPage = lazyNamed(() => import('../pages/public/CheckoutPage'), 'CheckoutPage');
+const OrderStatusPage = lazyNamed(() => import('../pages/public/OrderStatusPage'), 'OrderStatusPage');
+const TeacherProfilePage = lazyNamed(() => import('../pages/public/TeacherProfilePage'), 'TeacherProfilePage');
+const SuccessStoriesPage = lazyNamed(() => import('../pages/public/SuccessStoriesPage'), 'SuccessStoriesPage');
+const CustomPageView = lazyNamed(() => import('../pages/public/CustomPageView'), 'CustomPageView');
 
 // Admin pages
-import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
-import { AdminCoursesPage } from '../pages/admin/AdminCoursesPage';
-import { AdminCourseEditPage } from '../pages/admin/AdminCourseEditPage';
-import { AdminCourseBuilderPage } from '../pages/admin/AdminCourseBuilderPage';
-import { AdminManualEnrollmentPage } from '../pages/admin/AdminManualEnrollmentPage';
-import { AdminCourseStudentsPage } from '../pages/admin/AdminCourseStudentsPage';
-import { AdminAccessKeysPage } from '../pages/admin/AdminAccessKeysPage';
-import { AdminUsersPage } from '../pages/admin/AdminUsersPage';
-import { AdminUserCreatePage } from '../pages/admin/AdminUserCreatePage';
-import { AdminRolesPage } from '../pages/admin/roles/AdminRolesPage';
-import { AdminOrdersPage } from '../pages/admin/AdminOrdersPage';
-import { AdminAnalyticsPage } from '../pages/admin/AdminAnalyticsPage';
-import { AdminSmsPage } from '../pages/admin/AdminSmsPage';
-import { AdminAutoSmsPushPage } from '../pages/admin/AdminAutoSmsPushPage';
-import { AdminSmsMarketingPage } from '../pages/admin/AdminSmsMarketingPage';
-import { AdminBundlesPage } from '../pages/admin/AdminBundlesPage';
-import { AdminBundleFormPage } from '../pages/admin/AdminBundleFormPage';
-import { AdminBundleBuilderPage } from '../pages/admin/AdminBundleBuilderPage';
-import { AdminSettingsPage } from '../pages/admin/AdminSettingsPage';
-import { AdminBackupPage } from '../pages/admin/AdminBackupPage';
-import { AdminMediaPage } from '../pages/admin/AdminMediaPage';
-import { AdminCourseCategoriesPage } from '../pages/admin/AdminCourseCategoriesPage';
-import { AdminPagesPage } from '../pages/admin/AdminPagesPage';
-import { AdminPageBuilderPage } from '../pages/admin/AdminPageBuilderPage';
-import { AdminHeaderBuilderPage } from '../pages/admin/AdminHeaderBuilderPage';
-import { AdminFooterBuilderPage } from '../pages/admin/AdminFooterBuilderPage';
-import { AdminAppearanceGeneralPage } from '../pages/admin/AdminAppearanceGeneralPage';
-import { AdminManualPaymentPage } from '../pages/admin/AdminManualPaymentPage';
-import { AdminBkashPage } from '../pages/admin/AdminBkashPage';
-import { AdminShurjopayPage } from '../pages/admin/AdminShurjopayPage';
-import { AdminNexPilotsPage } from '../pages/admin/AdminNexPilotsPage';
-import { AdminNexPilotEditPage } from '../pages/admin/AdminNexPilotEditPage';
-import { AdminNexPilotBuilderPage } from '../pages/admin/AdminNexPilotBuilderPage';
-import { AdminNexPilotAiConfigPage } from '../pages/admin/AdminNexPilotAiConfigPage';
-import { AdminCouponsPage } from '../pages/admin/AdminCouponsPage';
-import { AdminTrashPage } from '../pages/admin/AdminTrashPage';
-import { NotifyStudentPage } from '../pages/shared/NotifyStudentPage';
-import { CustomPageView } from '../pages/public/CustomPageView';
+const AdminDashboardPage = lazyNamed(() => import('../pages/admin/AdminDashboardPage'), 'AdminDashboardPage');
+const AdminCoursesPage = lazyNamed(() => import('../pages/admin/AdminCoursesPage'), 'AdminCoursesPage');
+const AdminCourseEditPage = lazyNamed(() => import('../pages/admin/AdminCourseEditPage'), 'AdminCourseEditPage');
+const AdminCourseBuilderPage = lazyNamed(() => import('../pages/admin/AdminCourseBuilderPage'), 'AdminCourseBuilderPage');
+const AdminManualEnrollmentPage = lazyNamed(() => import('../pages/admin/AdminManualEnrollmentPage'), 'AdminManualEnrollmentPage');
+const AdminCourseStudentsPage = lazyNamed(() => import('../pages/admin/AdminCourseStudentsPage'), 'AdminCourseStudentsPage');
+const AdminAccessKeysPage = lazyNamed(() => import('../pages/admin/AdminAccessKeysPage'), 'AdminAccessKeysPage');
+const AdminUsersPage = lazyNamed(() => import('../pages/admin/AdminUsersPage'), 'AdminUsersPage');
+const AdminUserCreatePage = lazyNamed(() => import('../pages/admin/AdminUserCreatePage'), 'AdminUserCreatePage');
+const AdminRolesPage = lazyNamed(() => import('../pages/admin/roles/AdminRolesPage'), 'AdminRolesPage');
+const AdminOrdersPage = lazyNamed(() => import('../pages/admin/AdminOrdersPage'), 'AdminOrdersPage');
+const AdminAnalyticsPage = lazyNamed(() => import('../pages/admin/AdminAnalyticsPage'), 'AdminAnalyticsPage');
+const AdminSmsPage = lazyNamed(() => import('../pages/admin/AdminSmsPage'), 'AdminSmsPage');
+const AdminAutoSmsPushPage = lazyNamed(() => import('../pages/admin/AdminAutoSmsPushPage'), 'AdminAutoSmsPushPage');
+const AdminSmsMarketingPage = lazyNamed(() => import('../pages/admin/AdminSmsMarketingPage'), 'AdminSmsMarketingPage');
+const AdminBundlesPage = lazyNamed(() => import('../pages/admin/AdminBundlesPage'), 'AdminBundlesPage');
+const AdminBundleFormPage = lazyNamed(() => import('../pages/admin/AdminBundleFormPage'), 'AdminBundleFormPage');
+const AdminBundleBuilderPage = lazyNamed(() => import('../pages/admin/AdminBundleBuilderPage'), 'AdminBundleBuilderPage');
+const AdminSettingsPage = lazyNamed(() => import('../pages/admin/AdminSettingsPage'), 'AdminSettingsPage');
+const AdminBackupPage = lazyNamed(() => import('../pages/admin/AdminBackupPage'), 'AdminBackupPage');
+const AdminMediaPage = lazyNamed(() => import('../pages/admin/AdminMediaPage'), 'AdminMediaPage');
+const AdminCourseCategoriesPage = lazyNamed(() => import('../pages/admin/AdminCourseCategoriesPage'), 'AdminCourseCategoriesPage');
+const AdminPagesPage = lazyNamed(() => import('../pages/admin/AdminPagesPage'), 'AdminPagesPage');
+const AdminPageBuilderPage = lazyNamed(() => import('../pages/admin/AdminPageBuilderPage'), 'AdminPageBuilderPage');
+const AdminHeaderBuilderPage = lazyNamed(() => import('../pages/admin/AdminHeaderBuilderPage'), 'AdminHeaderBuilderPage');
+const AdminFooterBuilderPage = lazyNamed(() => import('../pages/admin/AdminFooterBuilderPage'), 'AdminFooterBuilderPage');
+const AdminAppearanceGeneralPage = lazyNamed(() => import('../pages/admin/AdminAppearanceGeneralPage'), 'AdminAppearanceGeneralPage');
+const AdminManualPaymentPage = lazyNamed(() => import('../pages/admin/AdminManualPaymentPage'), 'AdminManualPaymentPage');
+const AdminBkashPage = lazyNamed(() => import('../pages/admin/AdminBkashPage'), 'AdminBkashPage');
+const AdminShurjopayPage = lazyNamed(() => import('../pages/admin/AdminShurjopayPage'), 'AdminShurjopayPage');
+const AdminNexPilotsPage = lazyNamed(() => import('../pages/admin/AdminNexPilotsPage'), 'AdminNexPilotsPage');
+const AdminNexPilotEditPage = lazyNamed(() => import('../pages/admin/AdminNexPilotEditPage'), 'AdminNexPilotEditPage');
+const AdminNexPilotBuilderPage = lazyNamed(() => import('../pages/admin/AdminNexPilotBuilderPage'), 'AdminNexPilotBuilderPage');
+const AdminNexPilotAiConfigPage = lazyNamed(() => import('../pages/admin/AdminNexPilotAiConfigPage'), 'AdminNexPilotAiConfigPage');
+const AdminCouponsPage = lazyNamed(() => import('../pages/admin/AdminCouponsPage'), 'AdminCouponsPage');
+const AdminTrashPage = lazyNamed(() => import('../pages/admin/AdminTrashPage'), 'AdminTrashPage');
+const NotifyStudentPage = lazyNamed(() => import('../pages/shared/NotifyStudentPage'), 'NotifyStudentPage');
 
 // Teacher pages
-import { TeacherDashboardPage } from '../pages/teacher/TeacherDashboardPage';
-import { TeacherCoursesPage } from '../pages/teacher/TeacherCoursesPage';
-import { TeacherQuestionsPage } from '../pages/teacher/TeacherQuestionsPage';
+const TeacherDashboardPage = lazyNamed(() => import('../pages/teacher/TeacherDashboardPage'), 'TeacherDashboardPage');
+const TeacherCoursesPage = lazyNamed(() => import('../pages/teacher/TeacherCoursesPage'), 'TeacherCoursesPage');
+const TeacherQuestionsPage = lazyNamed(() => import('../pages/teacher/TeacherQuestionsPage'), 'TeacherQuestionsPage');
 
 // Student pages
-import { StudentDashboardPage } from '../pages/student/StudentDashboardPage';
-import { StudentCoursesPage } from '../pages/student/StudentCoursesPage';
-import { StudentOrdersPage } from '../pages/student/StudentOrdersPage';
-import { StudentNexPilotPage } from '../pages/student/StudentNexPilotPage';
-import { StudentAffiliatePage } from '../pages/student/StudentAffiliatePage';
-import { StudentExamsPage } from '../pages/student/StudentExamsPage';
-import { StudentLeaderboardPage } from '../pages/student/StudentLeaderboardPage';
-import { StudentRoutinePage } from '../pages/student/StudentRoutinePage';
-import { StudentLiveClassesPage } from '../pages/student/StudentLiveClassesPage';
-import { StudentLiveClassRoomPage } from '../pages/student/StudentLiveClassRoomPage';
-import { StudentSettingsPage } from '../pages/student/StudentSettingsPage';
+const StudentDashboardPage = lazyNamed(() => import('../pages/student/StudentDashboardPage'), 'StudentDashboardPage');
+const StudentCoursesPage = lazyNamed(() => import('../pages/student/StudentCoursesPage'), 'StudentCoursesPage');
+const StudentOrdersPage = lazyNamed(() => import('../pages/student/StudentOrdersPage'), 'StudentOrdersPage');
+const StudentNexPilotPage = lazyNamed(() => import('../pages/student/StudentNexPilotPage'), 'StudentNexPilotPage');
+const StudentAffiliatePage = lazyNamed(() => import('../pages/student/StudentAffiliatePage'), 'StudentAffiliatePage');
+const StudentExamsPage = lazyNamed(() => import('../pages/student/StudentExamsPage'), 'StudentExamsPage');
+const StudentLeaderboardPage = lazyNamed(() => import('../pages/student/StudentLeaderboardPage'), 'StudentLeaderboardPage');
+const StudentRoutinePage = lazyNamed(() => import('../pages/student/StudentRoutinePage'), 'StudentRoutinePage');
+const StudentLiveClassesPage = lazyNamed(() => import('../pages/student/StudentLiveClassesPage'), 'StudentLiveClassesPage');
+const StudentLiveClassRoomPage = lazyNamed(() => import('../pages/student/StudentLiveClassRoomPage'), 'StudentLiveClassRoomPage');
+const StudentSettingsPage = lazyNamed(() => import('../pages/student/StudentSettingsPage'), 'StudentSettingsPage');
 
 // Affiliate Admin pages
-import { AdminAffiliateGeneralSettingsPage } from '../pages/admin/affiliate/AdminAffiliateGeneralSettingsPage';
-import { AdminAffiliateCourseSettingsPage } from '../pages/admin/affiliate/AdminAffiliateCourseSettingsPage';
-import { AdminAffiliateMembersPage } from '../pages/admin/affiliate/AdminAffiliateMembersPage';
+const AdminAffiliateGeneralSettingsPage = lazyNamed(() => import('../pages/admin/affiliate/AdminAffiliateGeneralSettingsPage'), 'AdminAffiliateGeneralSettingsPage');
+const AdminAffiliateCourseSettingsPage = lazyNamed(() => import('../pages/admin/affiliate/AdminAffiliateCourseSettingsPage'), 'AdminAffiliateCourseSettingsPage');
+const AdminAffiliateMembersPage = lazyNamed(() => import('../pages/admin/affiliate/AdminAffiliateMembersPage'), 'AdminAffiliateMembersPage');
 
-// Learning page
-import { LessonPlayerPage } from '../pages/learning/LessonPlayerPage';
+// Learning & Exam pages
+const LessonPlayerPage = lazyNamed(() => import('../pages/learning/LessonPlayerPage'), 'LessonPlayerPage');
+const ExamListPage = lazyNamed(() => import('../pages/exam/ExamListPage'), 'ExamListPage');
+const ExamFormPage = lazyNamed(() => import('../pages/exam/ExamFormPage'), 'ExamFormPage');
+const ExamBuilderPage = lazyNamed(() => import('../pages/exam/ExamBuilderPage'), 'ExamBuilderPage');
+const ExamSubmissionsPage = lazyNamed(() => import('../pages/exam/ExamSubmissionsPage'), 'ExamSubmissionsPage');
+const StudentExamRoomPage = lazyNamed(() => import('../pages/exam/StudentExamRoomPage'), 'StudentExamRoomPage');
 
-// Exam pages
-import { ExamListPage } from '../pages/exam/ExamListPage';
-import { ExamFormPage } from '../pages/exam/ExamFormPage';
-import { ExamBuilderPage } from '../pages/exam/ExamBuilderPage';
-import { ExamSubmissionsPage } from '../pages/exam/ExamSubmissionsPage';
-import { StudentExamRoomPage } from '../pages/exam/StudentExamRoomPage';
+const RouteFallback: React.FC = () => (
+    <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
+        <div className="w-7 h-7 rounded-full border-2 border-[#e81140]/20 border-t-[#e81140] animate-spin" />
+        <span className="text-xs font-medium tracking-wide">Loading...</span>
+    </div>
+);
 
 export const AppRoutes: React.FC = () => {
     return (
+        <Suspense fallback={<RouteFallback />}>
         <Routes>
             {/* Public Pages */}
             <Route element={<PublicLayout />}>
@@ -226,5 +239,6 @@ export const AppRoutes: React.FC = () => {
             {/* Fallback to Home */}
             <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
     );
 };

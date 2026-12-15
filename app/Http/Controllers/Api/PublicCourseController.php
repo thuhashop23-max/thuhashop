@@ -7,53 +7,66 @@ use App\Models\Category;
 use App\Models\Course;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class PublicCourseController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Course::query()
-            ->with(['instructors.teacherProfile', 'instructor.teacherProfile', 'categories:id,name,slug'])
-            ->withCount(['lessons', 'enrollments'])
-            ->published();
-
-        // Type filter: free, paid, or all
-        if ($request->filled('type')) {
-            if ($request->type === 'free') {
-                $query->free();
-            } elseif ($request->type === 'paid') {
-                $query->paid();
-            }
-        }
-
-        // Category filter
-        if ($request->filled('category')) {
-            $query->whereHas('categories', function ($q) use ($request) {
-                $q->where('slug', $request->category);
-            });
-        }
-
-        // Featured filter
-        if ($request->boolean('featured')) {
-            $query->featured();
-        }
-
-        // Search query
-        if ($request->filled('search')) {
-            $search = trim((string) $request->search);
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('short_description', 'like', "%{$search}%")
-                  ->orWhere('slug', 'like', "%{$search}%");
-            });
-        }
-
         $perPage = max(1, min(200, $request->integer('per_page', 12)));
-        $courses = $query->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->paginate($perPage);
+        $search = trim((string) $request->input('search', ''));
 
-        return response()->json($courses);
+        $runQuery = function () use ($request, $perPage, $search) {
+            $query = Course::query()
+                ->with(['instructors.teacherProfile', 'instructor.teacherProfile', 'categories:id,name,slug'])
+                ->withCount(['lessons', 'enrollments'])
+                ->published();
+
+            if ($request->filled('type')) {
+                if ($request->type === 'free') {
+                    $query->free();
+                } elseif ($request->type === 'paid') {
+                    $query->paid();
+                }
+            }
+
+            if ($request->filled('category')) {
+                $query->whereHas('categories', function ($q) use ($request) {
+                    $q->where('slug', $request->category);
+                });
+            }
+
+            if ($request->boolean('featured')) {
+                $query->featured();
+            }
+
+            if ($search !== '') {
+                $query->where(function ($q) use ($search) {
+                    $q->where('title', 'like', "%{$search}%")
+                      ->orWhere('short_description', 'like', "%{$search}%")
+                      ->orWhere('slug', 'like', "%{$search}%");
+                });
+            }
+
+            return $query->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->paginate($perPage);
+        };
+
+        // Cache non-search catalog pages briefly with O(1) versioned invalidation
+        if ($search === '') {
+            $ver = (int) Cache::get('public_courses_cache_version', 1);
+            $cacheKey = 'public_courses_v' . $ver . '_' . md5(json_encode([
+                'type' => $request->input('type', ''),
+                'category' => $request->input('category', ''),
+                'featured' => $request->boolean('featured'),
+                'per_page' => $perPage,
+                'page' => $request->integer('page', 1),
+            ]));
+            return response()->json(Cache::remember($cacheKey, 60, $runQuery));
+        }
+
+        return response()->json($runQuery());
     }
 
     public function show(string $slug): JsonResponse
@@ -100,9 +113,11 @@ class PublicCourseController extends Controller
 
     public function categories(): JsonResponse
     {
-        $categories = Category::withCount(['courses' => function ($q) {
-            $q->published();
-        }])->get();
+        $categories = Cache::remember('public_categories_with_counts_v1', 300, function () {
+            return Category::withCount(['courses' => function ($q) {
+                $q->published();
+            }])->get();
+        });
 
         return response()->json($categories);
     }

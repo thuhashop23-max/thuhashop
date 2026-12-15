@@ -10,22 +10,39 @@ use Illuminate\Support\Facades\Storage;
 | Ensures that any uploaded media or file in storage/app/public can always be
 | downloaded and displayed, even if symlink or static alias is missing on shared hosting.
 */
-Route::get('/storage/{path}', function ($path) {
-    // 1. Try public disk
-    if (Storage::disk('public')->exists($path)) {
-        return Storage::disk('public')->response($path);
+Route::get('/storage/{path}', function (string $path) {
+    // Block traversal, null bytes, and executable/active-HTML file types
+    if ($path === '' || str_contains($path, '..') || str_contains($path, "\0")) {
+        abort(403);
+    }
+    $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+    if (in_array($ext, ['php', 'phtml', 'phar', 'html', 'htm', 'js', 'sh', 'bat', 'exe'], true)) {
+        abort(403);
     }
 
-    // 2. Try raw storage/app/public path
-    $storagePath = storage_path('app/public/' . $path);
-    if (file_exists($storagePath)) {
-        return response()->file($storagePath);
-    }
+    $safeResolve = static function (string $baseDir, string $relPath): ?string {
+        $baseReal = realpath($baseDir);
+        if (! $baseReal) {
+            return null;
+        }
+        $targetReal = realpath($baseReal . DIRECTORY_SEPARATOR . ltrim($relPath, '/\\'));
+        if (! $targetReal || ! is_file($targetReal)) {
+            return null;
+        }
+        if (! str_starts_with($targetReal, $baseReal . DIRECTORY_SEPARATOR)) {
+            return null;
+        }
+        return $targetReal;
+    };
 
-    // 3. Try public_path
-    $publicPath = public_path('storage/' . $path);
-    if (file_exists($publicPath)) {
-        return response()->file($publicPath);
+    $resolved = $safeResolve(storage_path('app/public'), $path)
+        ?? $safeResolve(public_path('storage'), $path);
+
+    if ($resolved) {
+        return response()->file($resolved, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'public, max-age=2592000',
+        ]);
     }
 
     abort(404);

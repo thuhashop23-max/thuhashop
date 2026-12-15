@@ -17,7 +17,8 @@ class CourseBuilderController extends Controller
     protected function authorizeCourseAccess(Course $course): void
     {
         $user = auth()->user();
-        if (! $user->isAdmin() && ! $course->isAssignedTeacher($user->id)) {
+        $isAdmin = $user->isAdmin() || (method_exists($user, 'canAccessAdminDashboard') && $user->canAccessAdminDashboard());
+        if (! $isAdmin && ! $course->isAssignedTeacher($user->id)) {
             abort(403, 'এই কোর্সের কারিকুলাম পরিচালনার অনুমতি আপনার নেই।');
         }
     }

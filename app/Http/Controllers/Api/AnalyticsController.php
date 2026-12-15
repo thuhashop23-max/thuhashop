@@ -96,28 +96,25 @@ class AnalyticsController extends Controller
             $publishedCourses = Course::published()->count();
             $draftCourses = Course::where('status', Course::STATUS_DRAFT)->count();
 
-            // 3. Daily Revenue Trend for selected range
+            // 3. Daily Revenue Trend for selected range (single aggregated GROUP BY query)
+            $dailyAgg = Order::paid()
+                ->whereBetween('created_at', [$startDate, $endDate])
+                ->selectRaw('DATE(created_at) as day_key, COALESCE(SUM(final_amount), 0) as rev, COUNT(*) as cnt')
+                ->groupBy('day_key')
+                ->get()
+                ->keyBy('day_key');
+
             $dailyTrends = [];
             $currentCursor = $startDate->copy();
             while ($currentCursor->lte($endDate)) {
-                $dayStart = $currentCursor->copy()->startOfDay();
-                $dayEnd = $currentCursor->copy()->endOfDay();
                 $dateKey = $currentCursor->format('Y-m-d');
-                $displayDate = $currentCursor->format('M d');
-
-                $daySum = (float) Order::paid()
-                    ->whereBetween('created_at', [$dayStart, $dayEnd])
-                    ->sum('final_amount');
-
-                $dayOrdersCount = Order::paid()
-                    ->whereBetween('created_at', [$dayStart, $dayEnd])
-                    ->count();
+                $row = $dailyAgg->get($dateKey);
 
                 $dailyTrends[] = [
                     'date' => $dateKey,
-                    'label' => $displayDate,
-                    'revenue' => $daySum,
-                    'orders' => $dayOrdersCount,
+                    'label' => $currentCursor->format('M d'),
+                    'revenue' => $row ? (float) $row->rev : 0.0,
+                    'orders' => $row ? (int) $row->cnt : 0,
                 ];
 
                 $currentCursor->addDay();

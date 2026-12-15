@@ -17,3 +17,7 @@ Schedule::command('backup:run-scheduled')
 Schedule::command('exams:auto-submit-expired')
     ->everyMinute()
     ->withoutOverlapping();
+
+// Prune expired Sanctum personal access tokens daily to keep table lean at scale
+Schedule::command('sanctum:prune-expired --hours=24')
+    ->daily();

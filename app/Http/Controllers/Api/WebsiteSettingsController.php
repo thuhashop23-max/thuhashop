@@ -13,7 +13,7 @@ class WebsiteSettingsController extends Controller
     public function getSettings(): JsonResponse
     {
         $settings = WebsiteSetting::current();
-        return response()->json($settings->toArray());
+        return response()->json($settings->toPublicArray());
     }
 
     public function updateSettings(Request $request): JsonResponse

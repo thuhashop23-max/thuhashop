@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,27 +23,31 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if ($this->app->environment('production') || 
-            request()->server('HTTP_X_FORWARDED_PROTO') === 'https' ||
-            str_contains(request()->getHost(), 'thuhashop.com')) {
-            \Illuminate\Support\Facades\URL::forceScheme('https');
+        if ($this->app->environment('production')
+            || request()->server('HTTP_X_FORWARDED_PROTO') === 'https'
+            || str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
         }
 
-        try {
-            if (file_exists(base_path('bootstrap/cache/routes-v7.php'))) {
-                @unlink(base_path('bootstrap/cache/routes-v7.php'));
-            }
-            if (! \Illuminate\Support\Facades\Schema::hasTable('course_purchase_sms_settings') || 
-                ! \Illuminate\Support\Facades\Schema::hasTable('course_bundles') ||
-                ! \Illuminate\Support\Facades\Schema::hasTable('coupons') ||
-                ! \Illuminate\Support\Facades\Schema::hasColumn('courses', 'deleted_at') ||
-                ! \Illuminate\Support\Facades\Schema::hasColumn('courses', 'enrolled_action_buttons') ||
-                ! \Illuminate\Support\Facades\Schema::hasColumn('exam_questions', 'negative_marks') ||
-                ! \Illuminate\Support\Facades\Schema::hasColumn('enrollments', 'access_key')) {
-                \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
-            }
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('Auto-migration error: ' . $e->getMessage());
-        }
+        // Rate limiters to protect Auth, OTP/SMS credits, and public APIs at scale
+        RateLimiter::for('login', function (Request $request) {
+            $phone = strtolower(trim((string) $request->input('phone', '')));
+            return [
+                Limit::perMinute(10)->by($request->ip() . '|' . $phone),
+                Limit::perMinute(30)->by('ip|' . $request->ip()),
+            ];
+        });
+
+        RateLimiter::for('otp', function (Request $request) {
+            $phone = strtolower(trim((string) $request->input('phone', $request->user()?->id ?? '')));
+            return [
+                Limit::perMinute(3)->by('otp-phone|' . $phone),
+                Limit::perMinute(8)->by('otp-ip|' . $request->ip()),
+            ];
+        });
+
+        RateLimiter::for('api-public', function (Request $request) {
+            return Limit::perMinute(120)->by($request->ip());
+        });
     }
 }

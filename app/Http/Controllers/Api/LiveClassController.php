@@ -17,21 +17,6 @@ class LiveClassController extends Controller
 {
     public function __construct()
     {
-        $this->ensureTablesExist();
-    }
-
-    /**
-     * Auto-migrate helper for production
-     */
-    protected function ensureTablesExist(): void
-    {
-        if (!Schema::hasTable('live_classes') || !Schema::hasTable('live_class_comments')) {
-            try {
-                Artisan::call('migrate', ['--force' => true]);
-            } catch (\Throwable $e) {
-                // log or ignore
-            }
-        }
     }
 
     /**
@@ -40,7 +25,8 @@ class LiveClassController extends Controller
     protected function authorizeCourseAccess(Course $course): void
     {
         $user = auth()->user();
-        if (! $user->isAdmin() && ! $course->isAssignedTeacher($user->id)) {
+        $isAdmin = $user->isAdmin() || (method_exists($user, 'canAccessAdminDashboard') && $user->canAccessAdminDashboard());
+        if (! $isAdmin && ! $course->isAssignedTeacher($user->id)) {
             abort(403, 'এই কোর্সের লাইভ ক্লাস পরিচালনার অনুমতি আপনার নেই।');
         }
     }

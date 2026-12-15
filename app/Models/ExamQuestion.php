@@ -50,7 +50,8 @@ class ExamQuestion extends Model
      */
     public static function ensureMeritSchema(): void
     {
-        if (static::$meritSchemaChecked) {
+        if (static::$meritSchemaChecked || \Illuminate\Support\Facades\Cache::has('schema_checked_merit_v1')) {
+            static::$meritSchemaChecked = true;
             return;
         }
 
@@ -94,6 +95,7 @@ class ExamQuestion extends Model
             }
 
             static::$meritSchemaChecked = true;
+            \Illuminate\Support\Facades\Cache::forever('schema_checked_merit_v1', true);
         } catch (\Throwable $e) {
             // Ignore in read-only or early boot contexts
         }

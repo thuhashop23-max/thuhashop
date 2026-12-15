@@ -24,8 +24,6 @@ class RoutineController extends Controller
      */
     public function studentRoutine(Request $request): JsonResponse
     {
-        CourseRoutine::ensureTableExists();
-
         $user = $request->user();
 
         // 1. Get enrolled courses of the student
@@ -34,9 +32,20 @@ class RoutineController extends Controller
             ->pluck('course_id')
             ->toArray();
 
-        // If admin or teacher or user has no enrolled courses yet, preview published courses
-        if (empty($enrolledCourseIds)) {
+        // Only admins/teachers preview all published courses when they have no personal enrollments
+        if (empty($enrolledCourseIds) && ($user->isAdmin() || $user->isTeacher() || (method_exists($user, 'canAccessAdminDashboard') && $user->canAccessAdminDashboard()))) {
             $enrolledCourseIds = Course::where('status', Course::STATUS_PUBLISHED)->pluck('id')->toArray();
+        }
+
+        if (empty($enrolledCourseIds)) {
+            return response()->json([
+                'events' => [],
+                'dates_with_events' => [],
+                'enrolled_courses' => [],
+                'selected_course_id' => $request->input('course_id') ?: 'all',
+                'server_today' => now()->format('Y-m-d'),
+                'server_now' => now()->toISOString(),
+            ]);
         }
 
         // Fetch enrolled courses info for the course filter dropdown/pills
@@ -243,8 +252,6 @@ class RoutineController extends Controller
      */
     public function accessRoutineMaterial(Request $request, CourseRoutine $routine): JsonResponse|RedirectResponse
     {
-        CourseRoutine::ensureTableExists();
-
         $user = auth('sanctum')->user() ?? auth()->user();
         if (! $user && $request->filled('token')) {
             $personalToken = PersonalAccessToken::findToken((string) $request->query('token'));

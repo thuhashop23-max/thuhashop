@@ -64,17 +64,9 @@ class AuthController extends Controller
      */
     public static function issueDeviceToken(User $user, Request $request): string
     {
-        try {
-            if (! Schema::hasColumn('personal_access_tokens', 'ip_address')) {
-                Artisan::call('migrate', ['--force' => true]);
-            }
-        } catch (\Throwable $e) {
-        }
-
         // Check if user currently has an active in-progress exam enforcing single-device restriction
         $activeRestrictedSubmissions = collect();
         try {
-            \App\Models\ExamActivityLog::ensureAntiCheatingSchema();
             $activeRestrictedSubmissions = \App\Models\ExamSubmission::where('user_id', $user->id)
                 ->where('status', \App\Models\ExamSubmission::STATUS_IN_PROGRESS)
                 ->whereHas('exam', fn ($q) => $q->where('enforce_single_device', true))

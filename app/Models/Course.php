@@ -66,47 +66,14 @@ class Course extends Model
 
     public static function booted(): void
     {
-        if (Schema::hasTable('courses')) {
-            try {
-                Schema::table('courses', function (Blueprint $table) {
-                    if (!Schema::hasColumn('courses', 'enable_manual_payment')) {
-                        $table->boolean('enable_manual_payment')->default(true)->after('is_featured');
-                    }
-                    if (!Schema::hasColumn('courses', 'enable_shurjopay')) {
-                        $table->boolean('enable_shurjopay')->default(true)->after('enable_manual_payment');
-                    }
-                    if (!Schema::hasColumn('courses', 'features')) {
-                        $table->json('features')->nullable()->after('description');
-                    }
-                    if (!Schema::hasColumn('courses', 'fake_enrollment_count')) {
-                        $table->integer('fake_enrollment_count')->default(0)->after('price');
-                    }
-                    if (!Schema::hasColumn('courses', 'class_starts_at')) {
-                        $table->string('class_starts_at', 100)->nullable()->after('fake_enrollment_count');
-                    }
-                    if (!Schema::hasColumn('courses', 'action_buttons')) {
-                        $table->json('action_buttons')->nullable()->after('class_starts_at');
-                    }
-                    if (!Schema::hasColumn('courses', 'enable_discount_timer')) {
-                        $table->boolean('enable_discount_timer')->default(false)->after('action_buttons');
-                    }
-                    if (!Schema::hasColumn('courses', 'coupon_code')) {
-                        $table->string('coupon_code', 100)->nullable()->after('action_buttons');
-                    }
-                    if (!Schema::hasColumn('courses', 'coupon_discount_text')) {
-                        $table->string('coupon_discount_text', 100)->nullable()->after('coupon_code');
-                    }
-                    if (!Schema::hasColumn('courses', 'discount_deadline')) {
-                        $table->timestamp('discount_deadline')->nullable()->after('coupon_discount_text');
-                    }
-                    if (!Schema::hasColumn('courses', 'how_to_buy_url')) {
-                        $table->string('how_to_buy_url', 500)->nullable()->after('discount_deadline');
-                    }
-                });
-            } catch (\Throwable $e) {
-                // columns already exist
-            }
-        }
+        static::saved(function (): void {
+            \Illuminate\Support\Facades\Cache::increment('public_courses_cache_version');
+            \Illuminate\Support\Facades\Cache::forget('public_categories_with_counts_v1');
+        });
+        static::deleted(function (): void {
+            \Illuminate\Support\Facades\Cache::increment('public_courses_cache_version');
+            \Illuminate\Support\Facades\Cache::forget('public_categories_with_counts_v1');
+        });
 
         static::creating(function (self $course): void {
             if (empty($course->slug)) {

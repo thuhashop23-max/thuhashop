@@ -52,25 +52,27 @@ use Illuminate\Support\Facades\Route;
 | Public Routes
 |--------------------------------------------------------------------------
 */
-Route::post('auth/login', [AuthController::class, 'login']);
-Route::post('auth/register', [AuthController::class, 'register']);
-Route::post('auth/otp/verify', [OtpController::class, 'verify']);
-Route::post('auth/otp/resend', [OtpController::class, 'resend']);
-Route::post('auth/forgot-password/send-otp', [AuthController::class, 'forgotPasswordSendOtp']);
-Route::post('auth/forgot-password/verify-otp', [AuthController::class, 'forgotPasswordVerifyOtp']);
-Route::post('auth/forgot-password/reset', [AuthController::class, 'forgotPasswordReset']);
+Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:otp');
+Route::post('auth/otp/verify', [OtpController::class, 'verify'])->middleware('throttle:login');
+Route::post('auth/otp/resend', [OtpController::class, 'resend'])->middleware('throttle:otp');
+Route::post('auth/forgot-password/send-otp', [AuthController::class, 'forgotPasswordSendOtp'])->middleware('throttle:otp');
+Route::post('auth/forgot-password/verify-otp', [AuthController::class, 'forgotPasswordVerifyOtp'])->middleware('throttle:login');
+Route::post('auth/forgot-password/reset', [AuthController::class, 'forgotPasswordReset'])->middleware('throttle:login');
 
-Route::get('courses', [PublicCourseController::class, 'index']);
-Route::get('courses/{slug}', [PublicCourseController::class, 'show']);
-Route::get('categories', [PublicCourseController::class, 'categories']);
-Route::get('bundles/featured', [AdminBundleController::class, 'publicBundles']);
-Route::get('settings', [WebsiteSettingsController::class, 'getSettings']);
-Route::get('mobile/config', [MobileAppController::class, 'config']);
-Route::get('pages/{slug}', [PublicPageController::class, 'show']);
-Route::get('affiliate/check-code/{code}', [AffiliateStudentController::class, 'checkCode']);
-Route::get('teachers/featured', [TeacherPublicController::class, 'getFeaturedTeachers']);
-Route::get('teachers/{id}', [TeacherPublicController::class, 'getTeacherProfile']);
-Route::get('instructors/{id}', [TeacherPublicController::class, 'getTeacherProfile']);
+Route::middleware('throttle:api-public')->group(function () {
+    Route::get('courses', [PublicCourseController::class, 'index']);
+    Route::get('courses/{slug}', [PublicCourseController::class, 'show']);
+    Route::get('categories', [PublicCourseController::class, 'categories']);
+    Route::get('bundles/featured', [AdminBundleController::class, 'publicBundles']);
+    Route::get('settings', [WebsiteSettingsController::class, 'getSettings']);
+    Route::get('mobile/config', [MobileAppController::class, 'config']);
+    Route::get('pages/{slug}', [PublicPageController::class, 'show']);
+    Route::get('affiliate/check-code/{code}', [AffiliateStudentController::class, 'checkCode']);
+    Route::get('teachers/featured', [TeacherPublicController::class, 'getFeaturedTeachers']);
+    Route::get('teachers/{id}', [TeacherPublicController::class, 'getTeacherProfile']);
+    Route::get('instructors/{id}', [TeacherPublicController::class, 'getTeacherProfile']);
+});
 
 // shurjoPay Public Redirect Callback & Cancel
 Route::match(['get', 'post'], 'payment/shurjopay/callback', [ShurjopayController::class, 'callback']);
@@ -142,8 +144,8 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Authenticated Student Mobile Verification (for Prize / Verified Exams)
-    Route::post('student/phone-verification/send-otp', [OtpController::class, 'sendAuthenticatedPhoneOtp']);
-    Route::post('student/phone-verification/verify-otp', [OtpController::class, 'verifyAuthenticatedPhoneOtp']);
+    Route::post('student/phone-verification/send-otp', [OtpController::class, 'sendAuthenticatedPhoneOtp'])->middleware('throttle:otp');
+    Route::post('student/phone-verification/verify-otp', [OtpController::class, 'verifyAuthenticatedPhoneOtp'])->middleware('throttle:login');
 
     // Student Exam Taking & Review Routes
     Route::get('student/leaderboard', [ExamSubmissionController::class, 'studentLeaderboard']);
@@ -221,7 +223,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Course Builder (Accessible to Admin & Assigned Teachers)
-    Route::prefix('builder')->group(function () {
+    Route::prefix('builder')->middleware('role:teacher,admin')->group(function () {
         Route::get('{course}/curriculum', [CourseBuilderController::class, 'getCurriculum']);
         Route::post('{course}/sections', [CourseBuilderController::class, 'storeSection']);
         Route::put('sections/{section}', [CourseBuilderController::class, 'updateSection']);
@@ -508,8 +510,9 @@ Route::middleware('auth:sanctum')->group(function () {
 | Triggered by GitHub Actions post-deploy to run migrations and refresh caches.
 */
 Route::post('deploy/post-update', function (Request $request) {
-    $secret = env('DEPLOY_SECRET');
-    if (!$secret || $request->header('X-Deploy-Secret') !== $secret) {
+    $secret = (string) config('app.deploy_secret', '');
+    $provided = (string) $request->header('X-Deploy-Secret', '');
+    if ($secret === '' || $provided === '' || ! hash_equals($secret, $provided)) {
         return response()->json(['error' => 'Unauthorized'], 403);
     }
 

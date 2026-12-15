@@ -77,21 +77,51 @@ class EnrollmentController extends Controller
             ->latest('enrolled_at')
             ->get();
 
-        $coursesData = $enrollments->map(function ($enrollment) use ($user) {
+        $courseIds = $enrollments->pluck('course_id')->filter()->unique()->values()->all();
+
+        // Bulk preload completed counts, last accessed lessons, and first lessons (eliminates N+1 queries)
+        $completedByCourse = [];
+        $lastAccessedByCourse = [];
+        $firstLessonByCourse = [];
+        if (! empty($courseIds)) {
+            $completedByCourse = LessonProgress::where('user_id', $user->id)
+                ->whereIn('course_id', $courseIds)
+                ->where('is_completed', true)
+                ->selectRaw('course_id, COUNT(*) as cnt')
+                ->groupBy('course_id')
+                ->pluck('cnt', 'course_id')
+                ->all();
+
+            foreach (
+                LessonProgress::where('user_id', $user->id)
+                    ->whereIn('course_id', $courseIds)
+                    ->orderByDesc('last_accessed_at')
+                    ->get(['course_id', 'lesson_id']) as $lp
+            ) {
+                if (! isset($lastAccessedByCourse[$lp->course_id])) {
+                    $lastAccessedByCourse[$lp->course_id] = $lp->lesson_id;
+                }
+            }
+
+            foreach (
+                Lesson::whereIn('course_id', $courseIds)
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->get(['id', 'course_id']) as $fl
+            ) {
+                if (! isset($firstLessonByCourse[$fl->course_id])) {
+                    $firstLessonByCourse[$fl->course_id] = $fl->id;
+                }
+            }
+        }
+
+        $coursesData = $enrollments->filter(fn ($e) => $e->course !== null)->map(function ($enrollment) use ($user, $completedByCourse, $lastAccessedByCourse, $firstLessonByCourse) {
             $course = $enrollment->course;
             $totalLessons = $course->lessons_count;
 
-            $completedCount = LessonProgress::where('user_id', $user->id)
-                ->where('course_id', $course->id)
-                ->where('is_completed', true)
-                ->count();
-
+            $completedCount = (int) ($completedByCourse[$course->id] ?? 0);
             $percentage = $totalLessons > 0 ? (int) round(($completedCount / $totalLessons) * 100) : 0;
-
-            $lastAccessed = LessonProgress::where('user_id', $user->id)
-                ->where('course_id', $course->id)
-                ->latest('last_accessed_at')
-                ->first();
+            $lastLessonId = $lastAccessedByCourse[$course->id] ?? ($firstLessonByCourse[$course->id] ?? null);
 
             $pilot = $course->nexpilot;
             $hasActivePilot = (bool) ($pilot && $pilot->is_active);
@@ -109,14 +139,14 @@ class EnrollmentController extends Controller
                 'total_lessons' => $totalLessons,
                 'completed_lessons' => $completedCount,
                 'progress_percentage' => $percentage,
-                'last_lesson_id' => $lastAccessed ? $lastAccessed->lesson_id : optional($course->lessons()->first())->id,
+                'last_lesson_id' => $lastLessonId,
                 'has_nexpilot' => $hasPilotAccess,
                 'nexpilot_id' => $pilot ? $pilot->id : null,
                 'has_active_pilot' => $hasActivePilot,
                 'pilot_price' => $pilotPrice,
                 'pilot_title' => $pilot ? $pilot->title : null,
             ];
-        });
+        })->values();
 
         return response()->json($coursesData);
     }

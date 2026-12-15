@@ -38,7 +38,12 @@ class MediaController extends Controller
     public function store(Request $request): JsonResponse
     {
         $request->validate([
-            'file' => ['required', 'file', 'max:51200'], // 50MB max
+            'file' => [
+                'required',
+                'file',
+                'max:51200', // 50MB max
+                'mimes:jpg,jpeg,png,webp,gif,avif,bmp,ico,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip,mp4,webm,ogg,mov,mp3,wav,m4a,aac',
+            ],
         ]);
 
         $file = $request->file('file');
@@ -47,8 +52,8 @@ class MediaController extends Controller
         $mimeType = $file->getMimeType() ?: 'application/octet-stream';
         $fileSize = $file->getSize() ?: 0;
 
-        // Categorize file type
-        $imageExtensions = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif', 'bmp', 'ico'];
+        // Categorize file type (SVG/HTML/executables explicitly excluded by validation)
+        $imageExtensions = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'bmp', 'ico'];
         $documentExtensions = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'zip'];
         $videoExtensions = ['mp4', 'webm', 'ogg', 'mov', 'avi', 'mkv'];
         $audioExtensions = ['mp3', 'wav', 'ogg', 'm4a', 'aac'];
