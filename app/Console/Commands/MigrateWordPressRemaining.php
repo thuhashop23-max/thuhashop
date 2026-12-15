@@ -23,7 +23,7 @@ use PDO;
 class MigrateWordPressRemaining extends Command
 {
     protected $signature = 'migrate:wp-remaining
-                            {--step=inspect : Step to run: inspect, delta, prices-thumbs, coupons, orders, progress, exam-results, comments, pages-teachers, media-rewrite, success-media, all}
+                            {--step=inspect : Step to run: inspect, delta, prices-thumbs, coupons, orders, progress, exam-results, comments, pages-teachers, media-rewrite, success-media, sync-all-media, media-audit, all}
                             {--wp-config=/home/u825551938/domains/thuhashop.com/public_html/wp-config.php : Path to source WP wp-config.php (read-only)}
                             {--wp-root=/home/u825551938/domains/thuhashop.com/public_html : Source WP root (read-only)}
                             {--sleep-ms=15 : Throttle delay in ms between chunks to protect live site}';
@@ -117,6 +117,8 @@ class MigrateWordPressRemaining extends Command
                     'pages-teachers' => $this->runPagesAndTeachers(),
                     'media-rewrite' => $this->runMediaRewrite(),
                     'success-media' => $this->runSuccessStoryMedia(),
+                    'sync-all-media' => $this->runSyncAllMedia(),
+                    'media-audit' => $this->runMediaAudit(),
                     default => ['error' => "Unknown step: {$s}"],
                 };
             }
@@ -1409,6 +1411,386 @@ class MigrateWordPressRemaining extends Command
     }
 
     /* =========================================================================
+     * STEP 10: COMPREHENSIVE MEDIA AUDIT & LOCAL COPY (ZERO EXTERNAL LINKS)
+     * ========================================================================= */
+    protected function runMediaAudit(): array
+    {
+        $pattern = '%thuhashop.com/wp-content/%';
+        $anyUrlPattern = '%://%thuhashop.com%';
+
+        $counts = [
+            'courses_wp_content' => DB::table('courses')
+                ->where('thumbnail', 'like', $pattern)
+                ->orWhere('description', 'like', $pattern)
+                ->orWhere('short_description', 'like', $pattern)
+                ->count(),
+            'bundles_wp_content' => DB::table('course_bundles')
+                ->where('thumbnail', 'like', $pattern)
+                ->orWhere('description', 'like', $pattern)
+                ->orWhere('short_description', 'like', $pattern)
+                ->count(),
+            'lessons_wp_content' => DB::table('lessons')
+                ->where('content', 'like', $pattern)
+                ->orWhere('video_url', 'like', $pattern)
+                ->count(),
+            'lesson_attachments_wp_content' => DB::table('lesson_attachments')
+                ->where('file_path', 'like', '%thuhashop.com%')
+                ->count(),
+            'exam_questions_wp_content' => DB::table('exam_questions')
+                ->where('question_text', 'like', $pattern)
+                ->orWhere('explanation', 'like', $pattern)
+                ->orWhere('options', 'like', $pattern)
+                ->orWhere('attachment_url', 'like', $pattern)
+                ->count(),
+            'pages_wp_content' => DB::table('pages')
+                ->where('blocks', 'like', $pattern)
+                ->count(),
+            'teacher_profiles_wp_content' => DB::table('teacher_profiles')
+                ->where('photo_url', 'like', $pattern)
+                ->orWhere('bio', 'like', $pattern)
+                ->count(),
+            'website_settings_wp_content' => DB::table('website_settings')
+                ->where('logo_url', 'like', $pattern)
+                ->orWhere('favicon_url', 'like', $pattern)
+                ->orWhere('header_settings', 'like', $pattern)
+                ->orWhere('footer_settings', 'like', $pattern)
+                ->count(),
+            'courses_any_source_domain' => DB::table('courses')
+                ->where('description', 'like', $anyUrlPattern)
+                ->where('description', 'not like', '%main.thuhashop.com%')
+                ->count(),
+            'lessons_any_source_domain' => DB::table('lessons')
+                ->where('content', 'like', $anyUrlPattern)
+                ->where('content', 'not like', '%main.thuhashop.com%')
+                ->count(),
+            'courses_missing_thumb' => DB::table('courses')->whereNull('thumbnail')->orWhere('thumbnail', '')->count(),
+            'bundles_missing_thumb' => DB::table('course_bundles')->whereNull('thumbnail')->orWhere('thumbnail', '')->count(),
+        ];
+
+        return $counts;
+    }
+
+    protected function runSyncAllMedia(): array
+    {
+        $this->ensureUserMap();
+        $this->ensureCourseAndBundleMaps();
+        $p = $this->prefix;
+
+        $stats = [
+            'course_thumbs_filled' => 0,
+            'bundle_thumbs_filled' => 0,
+            'teacher_photos_filled' => 0,
+            'attachments_localized' => 0,
+            'files_copied' => 0,
+            'rows_rewritten' => 0,
+            'missing_files_on_disk' => 0,
+        ];
+
+        // 1. Copy missing thumbnails directly from WP sfwd-courses, groups, and linked WooCommerce products
+        $wpPostIdsForThumbs = array_unique(array_merge(array_keys($this->wpCourseToLaravel), array_keys($this->wpBundleToLaravel)));
+        if (! empty($wpPostIdsForThumbs)) {
+            $inCsv = implode(',', array_map('intval', $wpPostIdsForThumbs));
+            $thumbMeta = $this->pdo->query(
+                "SELECT post_id, meta_value FROM `{$p}postmeta` WHERE post_id IN ({$inCsv}) AND meta_key = '_thumbnail_id'"
+            )->fetchAll();
+
+            $directThumbIds = [];
+            foreach ($thumbMeta as $tm) {
+                if (ctype_digit((string) $tm['meta_value'])) {
+                    $directThumbIds[(int) $tm['post_id']] = (int) $tm['meta_value'];
+                }
+            }
+
+            // Also check all WooCommerce products linked via _related_course or _related_group
+            $prodRows = $this->pdo->query(
+                "SELECT pm.post_id, pm.meta_key, pm.meta_value
+                 FROM `{$p}postmeta` pm
+                 INNER JOIN `{$p}posts` p ON p.ID = pm.post_id
+                 WHERE p.post_type = 'product' AND pm.meta_key IN ('_related_course','_related_group','_thumbnail_id')"
+            )->fetchAll();
+            $prodMeta = [];
+            foreach ($prodRows as $pr) {
+                $prodMeta[(int) $pr['post_id']][(string) $pr['meta_key']] = (string) $pr['meta_value'];
+            }
+            foreach ($prodMeta as $pm) {
+                $tid = isset($pm['_thumbnail_id']) && ctype_digit($pm['_thumbnail_id']) ? (int) $pm['_thumbnail_id'] : 0;
+                if (! $tid) {
+                    continue;
+                }
+                if (! empty($pm['_related_course'])) {
+                    $rc = @unserialize($pm['_related_course'], ['allowed_classes' => false]);
+                    $ids = is_array($rc) ? array_map('intval', $rc) : (is_numeric($pm['_related_course']) ? [(int) $pm['_related_course']] : []);
+                    foreach ($ids as $wcid) {
+                        if (! isset($directThumbIds[$wcid])) {
+                            $directThumbIds[$wcid] = $tid;
+                        }
+                    }
+                }
+                if (! empty($pm['_related_group'])) {
+                    $rg = @unserialize($pm['_related_group'], ['allowed_classes' => false]);
+                    $ids = is_array($rg) ? array_map('intval', $rg) : (is_numeric($pm['_related_group']) ? [(int) $pm['_related_group']] : []);
+                    foreach ($ids as $wgid) {
+                        if (! isset($directThumbIds[$wgid])) {
+                            $directThumbIds[$wgid] = $tid;
+                        }
+                    }
+                }
+            }
+
+            $allAttIds = array_values(array_unique(array_values($directThumbIds)));
+            if (! empty($allAttIds)) {
+                $attCsv = implode(',', $allAttIds);
+                $attFiles = [];
+                foreach (
+                    $this->pdo->query("SELECT post_id, meta_value FROM `{$p}postmeta` WHERE post_id IN ({$attCsv}) AND meta_key = '_wp_attached_file'")->fetchAll() as $af
+                ) {
+                    $attFiles[(int) $af['post_id']] = trim((string) $af['meta_value']);
+                }
+
+                foreach ($this->wpCourseToLaravel as $wpCid => $lCid) {
+                    $tid = $directThumbIds[$wpCid] ?? null;
+                    $rel = $tid ? ($attFiles[$tid] ?? null) : null;
+                    if (! $rel) {
+                        continue;
+                    }
+                    $cur = DB::table('courses')->where('id', $lCid)->value('thumbnail');
+                    if (empty($cur) || str_contains((string) $cur, 'thuhashop.com')) {
+                        $wasCopied = false;
+                        $localUrl = $this->copyWpUploadToLocal($rel, $wasCopied);
+                        if ($localUrl) {
+                            DB::table('courses')->where('id', $lCid)->update(['thumbnail' => $localUrl]);
+                            $stats['course_thumbs_filled']++;
+                            if ($wasCopied) {
+                                $stats['files_copied']++;
+                            }
+                        }
+                    }
+                }
+
+                foreach ($this->wpBundleToLaravel as $wpBid => $lBid) {
+                    $tid = $directThumbIds[$wpBid] ?? null;
+                    $rel = $tid ? ($attFiles[$tid] ?? null) : null;
+                    if (! $rel) {
+                        continue;
+                    }
+                    $cur = DB::table('course_bundles')->where('id', $lBid)->value('thumbnail');
+                    if (empty($cur) || str_contains((string) $cur, 'thuhashop.com')) {
+                        $wasCopied = false;
+                        $localUrl = $this->copyWpUploadToLocal($rel, $wasCopied);
+                        if ($localUrl) {
+                            DB::table('course_bundles')->where('id', $lBid)->update(['thumbnail' => $localUrl]);
+                            $stats['bundle_thumbs_filled']++;
+                            if ($wasCopied) {
+                                $stats['files_copied']++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Teacher profile avatars from WP usermeta
+        $wpByLaravelUid = array_flip($this->wpUserToLaravel);
+        foreach (TeacherProfile::all() as $tp) {
+            $rawPhoto = $tp->getRawOriginal('photo_url');
+            if ($rawPhoto && str_contains($rawPhoto, 'thuhashop.com/wp-content/uploads/')) {
+                [$rewritten, $c] = $this->rewriteWpMediaUrlsInText($rawPhoto);
+                $stats['files_copied'] += $c;
+                if ($rewritten !== $rawPhoto) {
+                    DB::table('teacher_profiles')->where('id', $tp->id)->update(['photo_url' => $rewritten]);
+                    $stats['teacher_photos_filled']++;
+                }
+                continue;
+            }
+            if (! empty($rawPhoto)) {
+                continue;
+            }
+            $wpUid = $wpByLaravelUid[$tp->user_id] ?? null;
+            if (! $wpUid) {
+                continue;
+            }
+            $avRows = $this->pdo->query(
+                "SELECT meta_key, meta_value FROM `{$p}usermeta`
+                 WHERE user_id = {$wpUid}
+                   AND meta_key IN ('{$p}user_avatar','wp_user_avatar','simple_local_avatar','_tutor_profile_photo')"
+            )->fetchAll();
+            foreach ($avRows as $av) {
+                $val = trim((string) $av['meta_value']);
+                $attId = 0;
+                if (ctype_digit($val)) {
+                    $attId = (int) $val;
+                } else {
+                    $un = @unserialize($val, ['allowed_classes' => false]);
+                    if (is_array($un)) {
+                        $attId = (int) ($un['media_id'] ?? $un['id'] ?? 0);
+                        if (! $attId && ! empty($un['full']) && str_contains((string) $un['full'], 'wp-content/uploads/')) {
+                            [$rewritten, $c] = $this->rewriteWpMediaUrlsInText((string) $un['full']);
+                            $stats['files_copied'] += $c;
+                            if (str_starts_with($rewritten, '/storage/')) {
+                                DB::table('teacher_profiles')->where('id', $tp->id)->update(['photo_url' => $rewritten]);
+                                $stats['teacher_photos_filled']++;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if ($attId > 0) {
+                    $rel = $this->pdo->query("SELECT meta_value FROM `{$p}postmeta` WHERE post_id = {$attId} AND meta_key = '_wp_attached_file' LIMIT 1")->fetchColumn();
+                    if ($rel) {
+                        $wasCopied = false;
+                        $localUrl = $this->copyWpUploadToLocal(trim((string) $rel), $wasCopied);
+                        if ($localUrl) {
+                            DB::table('teacher_profiles')->where('id', $tp->id)->update(['photo_url' => $localUrl]);
+                            $stats['teacher_photos_filled']++;
+                            if ($wasCopied) {
+                                $stats['files_copied']++;
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Lesson attachments (PDFs, notes, images hosted on thuhashop.com -> private local storage)
+        foreach (DB::table('lesson_attachments')->where('file_path', 'like', '%thuhashop.com%')->cursor() as $att) {
+            $rawPath = (string) $att->file_path;
+            if (preg_match('#https?://(?:www\.)?thuhashop\.com/wp-content/uploads/([^\s"\'<>\\\\)]+)#i', $rawPath, $m)) {
+                $rawRel = preg_replace('/[?#].*$/', '', $m[1]) ?? $m[1];
+                $relPath = ltrim(rawurldecode($rawRel), '/');
+                $privateRel = $this->copyWpUploadToPrivateAttachment($relPath, $wasCopied, $fileSize);
+                if ($privateRel) {
+                    if ($wasCopied) {
+                        $stats['files_copied']++;
+                    }
+                    DB::table('lesson_attachments')->where('id', $att->id)->update([
+                        'file_path' => $privateRel,
+                        'is_private' => true,
+                        'file_size' => $fileSize > 0 ? $fileSize : $att->file_size,
+                    ]);
+                    $stats['attachments_localized']++;
+                } else {
+                    $stats['missing_files_on_disk']++;
+                }
+            }
+        }
+
+        // 4. Rewrite all remaining thuhashop.com/wp-content/uploads URLs across every text/HTML/JSON column
+        $textColumns = [
+            ['table' => 'courses', 'cols' => ['thumbnail', 'short_description', 'description', 'action_buttons', 'enrolled_action_buttons', 'how_to_buy_url']],
+            ['table' => 'course_bundles', 'cols' => ['thumbnail', 'short_description', 'description']],
+            ['table' => 'lessons', 'cols' => ['content', 'video_url']],
+            ['table' => 'exams', 'cols' => ['description']],
+            ['table' => 'exam_questions', 'cols' => ['question_text', 'explanation', 'options', 'attachment_url']],
+            ['table' => 'teacher_profiles', 'cols' => ['photo_url', 'bio']],
+            ['table' => 'media', 'cols' => ['url']],
+            ['table' => 'course_routines', 'cols' => ['description', 'link_url', 'meta']],
+            ['table' => 'live_classes', 'cols' => ['description', 'live_url']],
+        ];
+
+        foreach ($textColumns as $spec) {
+            $table = $spec['table'];
+            if (! Schema::hasTable($table)) {
+                continue;
+            }
+            $validCols = array_values(array_filter($spec['cols'], static fn ($c) => Schema::hasColumn($table, $c)));
+            if (empty($validCols)) {
+                continue;
+            }
+            $query = DB::table($table)->select(array_merge(['id'], $validCols));
+            $query->where(function ($q) use ($validCols) {
+                foreach ($validCols as $idx => $col) {
+                    $method = $idx === 0 ? 'where' : 'orWhere';
+                    $q->{$method}($col, 'like', '%thuhashop.com/wp-content/%');
+                }
+            });
+
+            foreach ($query->cursor() as $row) {
+                $updates = [];
+                foreach ($validCols as $col) {
+                    $val = $row->{$col};
+                    if (! is_string($val) || $val === '' || ! str_contains($val, 'thuhashop.com/wp-content/')) {
+                        continue;
+                    }
+                    // Handle JSON-escaped slashes if present
+                    $unescaped = str_contains($val, '\/') ? str_replace('\/', '/', $val) : $val;
+                    [$rewritten, $c] = $this->rewriteWpMediaUrlsInText($unescaped);
+                    $stats['files_copied'] += $c;
+                    // Strip any remaining WP srcset pointing to missing resized images on thuhashop.com
+                    $rewritten = preg_replace('/\s+srcset="[^"]*thuhashop\.com\/wp-content\/[^"]*"/i', '', $rewritten) ?? $rewritten;
+                    if (str_contains($val, '\/') && ! str_contains($val, '<')) {
+                        $decoded = json_decode($rewritten, true);
+                        if (is_array($decoded)) {
+                            $rewritten = json_encode($decoded, JSON_UNESCAPED_UNICODE);
+                        }
+                    }
+                    if ($rewritten !== $val) {
+                        $updates[$col] = $rewritten;
+                    }
+                }
+                if (! empty($updates)) {
+                    DB::table($table)->where('id', $row->id)->update($updates);
+                    $stats['rows_rewritten']++;
+                }
+            }
+        }
+
+        // 5. Pages & WebsiteSetting
+        foreach (Page::all() as $page) {
+            $json = json_encode($page->blocks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if (is_string($json) && str_contains($json, 'thuhashop.com/wp-content/')) {
+                [$rewrittenJson, $c] = $this->rewriteWpMediaUrlsInText($json);
+                $stats['files_copied'] += $c;
+                if ($rewrittenJson !== $json) {
+                    $decoded = json_decode($rewrittenJson, true);
+                    if (is_array($decoded)) {
+                        $page->update(['blocks' => $decoded]);
+                        $stats['rows_rewritten']++;
+                    }
+                }
+            }
+        }
+
+        $ws = \App\Models\WebsiteSetting::first();
+        if ($ws) {
+            $wsUpdates = [];
+            foreach (['logo_url', 'favicon_url'] as $col) {
+                $v = $ws->{$col};
+                if (is_string($v) && str_contains($v, 'thuhashop.com/wp-content/')) {
+                    [$rewritten, $c] = $this->rewriteWpMediaUrlsInText($v);
+                    $stats['files_copied'] += $c;
+                    if ($rewritten !== $v) {
+                        $wsUpdates[$col] = $rewritten;
+                    }
+                }
+            }
+            foreach (['header_settings', 'footer_settings'] as $jCol) {
+                $json = json_encode($ws->{$jCol}, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                if (is_string($json) && str_contains($json, 'thuhashop.com/wp-content/')) {
+                    [$rewrittenJson, $c] = $this->rewriteWpMediaUrlsInText($json);
+                    $stats['files_copied'] += $c;
+                    if ($rewrittenJson !== $json) {
+                        $decoded = json_decode($rewrittenJson, true);
+                        if (is_array($decoded)) {
+                            $wsUpdates[$jCol] = $decoded;
+                        }
+                    }
+                }
+            }
+            if (! empty($wsUpdates)) {
+                $ws->update($wsUpdates);
+                $stats['rows_rewritten']++;
+            }
+        }
+
+        \Illuminate\Support\Facades\Cache::increment('public_courses_cache_version');
+        \Illuminate\Support\Facades\Cache::forget('website_setting_current_v1');
+
+        $stats['audit_after'] = $this->runMediaAudit();
+        return $stats;
+    }
+
+    /* =========================================================================
      * SHARED READ-ONLY MAPPING HELPERS
      * ========================================================================= */
     /**
@@ -1652,18 +2034,36 @@ class MigrateWordPressRemaining extends Command
         return [$rewritten ?? $text, $copied];
     }
 
-    protected function copyWpUploadToLocal(string $relPath, ?bool &$wasCopied = false): ?string
+    protected function resolveWpUploadSource(string $relPath): ?array
     {
-        $wasCopied = false;
         if ($this->wpRoot === '' || str_contains($relPath, '..')) {
             return null;
         }
         $src = $this->wpRoot . '/wp-content/uploads/' . $relPath;
-        if (! is_file($src)) {
+        if (is_file($src)) {
+            return [$src, $relPath];
+        }
+        // Fallback: try unresized original if WordPress thumbnail -WxH is missing
+        $origRel = preg_replace('/-\d+x\d+(?=\.[A-Za-z0-9]+$)/', '', $relPath);
+        if ($origRel && $origRel !== $relPath) {
+            $origSrc = $this->wpRoot . '/wp-content/uploads/' . $origRel;
+            if (is_file($origSrc)) {
+                return [$origSrc, $origRel];
+            }
+        }
+        return null;
+    }
+
+    protected function copyWpUploadToLocal(string $relPath, ?bool &$wasCopied = false): ?string
+    {
+        $wasCopied = false;
+        $resolved = $this->resolveWpUploadSource($relPath);
+        if (! $resolved) {
             return null;
         }
+        [$src, $actualRel] = $resolved;
         $destRoot = storage_path('app/public/wp-media');
-        $dest = $destRoot . '/' . $relPath;
+        $dest = $destRoot . '/' . $actualRel;
         if (! is_file($dest)) {
             $dir = dirname($dest);
             if (! is_dir($dir)) {
@@ -1674,8 +2074,33 @@ class MigrateWordPressRemaining extends Command
             }
             $wasCopied = true;
         }
-        $encoded = implode('/', array_map('rawurlencode', explode('/', $relPath)));
+        $encoded = implode('/', array_map('rawurlencode', explode('/', $actualRel)));
         return '/storage/wp-media/' . $encoded;
+    }
+
+    protected function copyWpUploadToPrivateAttachment(string $relPath, ?bool &$wasCopied = false, ?int &$fileSize = 0): ?string
+    {
+        $wasCopied = false;
+        $fileSize = 0;
+        $resolved = $this->resolveWpUploadSource($relPath);
+        if (! $resolved) {
+            return null;
+        }
+        [$src, $actualRel] = $resolved;
+        $privateRel = 'private/attachments/wp-media/' . $actualRel;
+        $dest = \Illuminate\Support\Facades\Storage::disk('local')->path($privateRel);
+        if (! is_file($dest)) {
+            $dir = dirname($dest);
+            if (! is_dir($dir)) {
+                @mkdir($dir, 0755, true);
+            }
+            if (! @copy($src, $dest)) {
+                return null;
+            }
+            $wasCopied = true;
+        }
+        $fileSize = @filesize($dest) ?: 0;
+        return $privateRel;
     }
 
     protected function rebrandText(string $text): string
