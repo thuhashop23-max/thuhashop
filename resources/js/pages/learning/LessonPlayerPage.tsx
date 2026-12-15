@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -16,7 +16,7 @@ import {
     Paperclip,
     MessageSquare,
     Send,
-    Sparkles,
+    Zap,
     ArrowLeft,
     Check,
     ExternalLink,
@@ -295,7 +295,7 @@ export const LessonPlayerPage: React.FC = () => {
                                 </button>
                             ) : (
                                 <span className="text-xs text-emerald-400 font-bold flex items-center gap-1">
-                                    <Sparkles className="w-4 h-4" />
+                                    <Zap className="w-4 h-4" />
                                     Last lesson of the course!
                                 </span>
                             )}

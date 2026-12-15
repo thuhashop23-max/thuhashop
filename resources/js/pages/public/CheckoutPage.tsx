@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -14,7 +14,6 @@ import {
     CheckCircle2,
     Copy,
     Check,
-    Sparkles,
     Bot,
     Tag,
     TicketPercent,
@@ -443,7 +442,7 @@ export const CheckoutPage: React.FC = () => {
                                 <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-emerald-50 via-teal-50/60 to-sky-50 border-2 border-emerald-400 shadow-xs space-y-3">
                                     <div className="flex items-start gap-3.5">
                                         <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-600 text-white flex items-center justify-center font-black shadow-md shadow-emerald-500/20 shrink-0">
-                                            <Sparkles className="w-6 h-6 animate-pulse" />
+                                            <Zap className="w-6 h-6 animate-pulse" />
                                         </div>
                                         <div>
                                             <span className="inline-block text-[11px] font-black uppercase tracking-wider bg-emerald-200 text-emerald-900 px-2.5 py-0.5 rounded-full mb-1">
@@ -889,7 +888,7 @@ export const CheckoutPage: React.FC = () => {
                                     <div className="flex-1">
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="font-black text-sm text-slate-900 flex items-center gap-1.5">
-                                                <Sparkles className="w-4 h-4 text-amber-500" />
+                                                <Zap className="w-4 h-4 text-amber-500" />
                                                 <span>NexPilot AI Tutor</span>
                                             </span>
                                             <span className="font-black text-sm text-amber-600">
@@ -1073,7 +1072,7 @@ export const CheckoutPage: React.FC = () => {
                             {hasActivePilot && includeNexPilot && (
                                 <div className="flex justify-between text-sky-600 font-medium">
                                     <span className="flex items-center gap-1.5">
-                                        <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                                        <Zap className="w-3.5 h-3.5 text-amber-500" />
                                         <span>NexPilot AI Learning Assistant</span>
                                     </span>
                                     <span className="font-semibold">+{formatBDT(nexpilot.price)}</span>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+﻿import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { 
@@ -8,7 +8,7 @@ import {
     BookOpen, 
     CheckCircle2, 
     Bell, 
-    Sparkles, 
+    Zap, 
     ChevronLeft, 
     ChevronRight, 
     PlayCircle, 

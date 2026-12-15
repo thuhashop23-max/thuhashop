@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { apiClient } from '../../api/client';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSettings } from '../../context/SettingsContext';
 import { MediaPickerModal } from '../../components/shared/MediaPickerModal';
 import {
-    Sparkles,
+    Zap,
     Save,
     CheckCircle2,
     UploadCloud,
@@ -229,7 +229,7 @@ export const AdminAppearanceGeneralPage: React.FC = () => {
             <div className="bg-slate-900 text-white p-5 sm:p-6 rounded-3xl border border-slate-800 shadow-xl space-y-4">
                 <div className="flex items-center justify-between text-xs font-semibold text-slate-400">
                     <div className="flex items-center gap-2">
-                        <Sparkles className="w-4 h-4 text-sky-400" />
+                        <Zap className="w-4 h-4 text-sky-400" />
                         <span className="text-white font-bold">{t.appearanceGeneral.tabPreviewTitle}</span>
                         <span className="hidden sm:inline text-slate-400">({t.appearanceGeneral.tabPreviewSubtitle})</span>
                     </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { SmsSetting, SmsCampaign } from '../../types';
@@ -17,7 +17,7 @@ import {
     Loader2,
     Calendar,
     ChevronRight,
-    Sparkles,
+    Zap,
     ShieldAlert
 } from 'lucide-react';
 
@@ -540,7 +540,7 @@ export const AdminSmsMarketingPage: React.FC = () => {
                     {/* Quick SMS Templates Box */}
                     <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
                         <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                            <Sparkles className="w-3.5 h-3.5 text-sky-600" />
+                            <Zap className="w-3.5 h-3.5 text-sky-600" />
                             <span>Pre-built Templates</span>
                         </h4>
                         <div className="space-y-2">

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiClient, formatBDT } from '../../api/client';
 import { Course } from '../../types';
@@ -12,7 +12,7 @@ import {
     Flame,
     GraduationCap,
     Layers,
-    Sparkles,
+    Zap,
     Stethoscope,
     Users,
     CheckCircle2,
@@ -762,7 +762,7 @@ export const HomePage: React.FC = () => {
             <section id="programs" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 scroll-mt-20">
                 <div className="text-center mb-8">
                     <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#e81140]/10 text-[#e81140] text-xs font-bold mb-3">
-                        <Sparkles className="w-3.5 h-3.5" />
+                        <Zap className="w-3.5 h-3.5" />
                         <span>EdGenie Programs</span>
                     </span>
                     <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -17,7 +17,7 @@ import {
     Upload, 
     Paperclip, 
     Download, 
-    Sparkles, 
+    Zap, 
     Lock, 
     Eye, 
     Save, 
@@ -1514,7 +1514,7 @@ export const AdminCourseBuilderPage: React.FC = () => {
                                                     </h4>
                                                     {isFromLive ? (
                                                         <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 flex items-center gap-1">
-                                                            <Sparkles className="w-3 h-3 text-purple-600" />
+                                                            <Zap className="w-3 h-3 text-purple-600" />
                                                             <span>🔄 লাইভ সম্পন্ন • এখন প্র্যাকটিস মোডে উন্মুক্ত</span>
                                                         </span>
                                                     ) : (
@@ -1641,7 +1641,7 @@ export const AdminCourseBuilderPage: React.FC = () => {
                     </div>
 
                     <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/70 text-amber-900 text-xs flex items-start gap-2.5">
-                        <Sparkles className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <Zap className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                         <div>
                             <span className="font-bold">স্বয়ংক্রিয় প্র্যাকটিস রূপান্তর সিস্টেম: </span>
                             লাইভ পরীক্ষার জন্য নির্ধারিত শেষের সময় (End Time) অতিক্রম করার সাথে সাথে পরীক্ষাটি স্বয়ংক্রিয়ভাবে <strong>প্র্যাকটিস এক্সাম</strong> ট্যাবে চলে যাবে এবং শিক্ষার্থীরা নিয়মিত যেকোনো সময় প্র্যাকটিস হিসেবে অংশ নিতে পারবে।

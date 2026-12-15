@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { apiClient, formatBDT } from '../../api/client';
 import { 
@@ -15,7 +15,7 @@ import {
     Calendar, 
     AlertCircle, 
     CheckCircle2, 
-    Sparkles, 
+    Zap, 
     X, 
     Loader2, 
     Clock, 
@@ -518,7 +518,7 @@ export const AdminCouponsPage: React.FC<AdminCouponsPageProps> = ({ autoOpenCrea
                 <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
                     <div className="flex items-center justify-between text-slate-500">
                         <span className="text-xs font-semibold uppercase tracking-wider">Active Coupons</span>
-                        <Sparkles className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                        <Zap className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                     </div>
                     <p className="text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-2">{stats.active_coupons}</p>
                     <p className="text-xs text-slate-500 mt-1">Ready for redemption</p>
@@ -749,7 +749,7 @@ export const AdminCouponsPage: React.FC<AdminCouponsPageProps> = ({ autoOpenCrea
                                             <td className="px-6 py-4">
                                                 {coupon.scope_type === 'all' && (
                                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
-                                                        <Sparkles className="w-3 h-3" /> All Courses
+                                                        <Zap className="w-3 h-3" /> All Courses
                                                     </span>
                                                 )}
                                                 {coupon.scope_type === 'course' && (
@@ -950,7 +950,7 @@ export const AdminCouponsPage: React.FC<AdminCouponsPageProps> = ({ autoOpenCrea
                                         className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl transition-colors shrink-0 cursor-pointer flex items-center gap-1.5"
                                         title="Auto generate code"
                                     >
-                                        <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                                        <Zap className="w-3.5 h-3.5 text-indigo-600" />
                                         <span>Generate</span>
                                     </button>
                                 </div>

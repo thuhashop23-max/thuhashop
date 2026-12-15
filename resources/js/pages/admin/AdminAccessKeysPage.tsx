@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { apiClient } from '../../api/client';
 import { 
     KeyRound, 
@@ -16,7 +16,7 @@ import {
     Loader2, 
     AlertCircle, 
     CheckCircle2,
-    Sparkles,
+    Zap,
     Calendar,
     UserCheck,
     X,

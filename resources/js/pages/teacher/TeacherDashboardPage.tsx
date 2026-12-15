@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { Course } from '../../types';
@@ -9,7 +9,7 @@ import {
     Layers, 
     PlayCircle, 
     ArrowRight,
-    Sparkles
+    Zap
 } from 'lucide-react';
 
 export const TeacherDashboardPage: React.FC = () => {

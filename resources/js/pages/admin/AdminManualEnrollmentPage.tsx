@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+﻿import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { apiClient } from '../../api/client';
 import {
     BookOpen,
@@ -19,7 +19,7 @@ import {
     Send,
     FileText,
     History,
-    Sparkles,
+    Zap,
     Check,
     RotateCcw,
     UserX,
@@ -1267,7 +1267,7 @@ export const AdminManualEnrollmentPage: React.FC = () => {
                     <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-in fade-in zoom-in-95">
                         <div className="text-center space-y-2">
                             <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-md shadow-emerald-500/20">
-                                <Sparkles className="w-7 h-7" />
+                                <Zap className="w-7 h-7" />
                             </div>
                             <h3 className="text-lg font-black text-slate-900 dark:text-white">
                                 এনরোলমেন্ট সফল হয়েছে!

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import {
@@ -26,7 +26,7 @@ import {
     ChevronUp,
     KeyRound,
     Settings2,
-    Sparkles,
+    Zap,
     Server,
 } from 'lucide-react';
 

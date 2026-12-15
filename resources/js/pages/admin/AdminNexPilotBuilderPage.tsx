@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { 
     Bot, 
     ArrowLeft, 
     BookOpen, 
-    Sparkles, 
+    Zap, 
     Plus, 
     Wrench, 
     Edit3, 
@@ -371,7 +371,7 @@ export const AdminNexPilotBuilderPage: React.FC = () => {
                             : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 hover:bg-white/50 dark:hover:bg-slate-800'
                     }`}
                 >
-                    <Sparkles className="w-4 h-4 text-amber-300" />
+                    <Zap className="w-4 h-4 text-amber-300" />
                     <span className="text-sm">Practice</span>
                     <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
                         activeMode === 'practice' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
@@ -412,7 +412,7 @@ export const AdminNexPilotBuilderPage: React.FC = () => {
             {currentTopics.length === 0 ? (
                 <div className="py-16 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-3">
                     <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center">
-                        {activeMode === 'theory' ? <BookOpen className="w-7 h-7" /> : <Sparkles className="w-7 h-7" />}
+                        {activeMode === 'theory' ? <BookOpen className="w-7 h-7" /> : <Zap className="w-7 h-7" />}
                     </div>
                     <div>
                         <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">
@@ -732,7 +732,7 @@ export const AdminNexPilotBuilderPage: React.FC = () => {
                     <div className="flex-1 overflow-y-auto space-y-3 p-3 bg-slate-50/60 dark:bg-slate-950/40 rounded-2xl border border-slate-200/80 dark:border-slate-800">
                         {chatMessages.length === 0 ? (
                             <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-2">
-                                <Sparkles className="w-8 h-8 text-sky-500/50" />
+                                <Zap className="w-8 h-8 text-sky-500/50" />
                                 <p className="text-xs font-medium">
                                     Type any question or 'Hi' below to begin. The AI will respond based on your customized prompt.
                                 </p>

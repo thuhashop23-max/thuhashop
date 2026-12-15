@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+﻿import React, { useEffect, useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { 
@@ -19,7 +19,7 @@ import {
     X, 
     ChevronRight, 
     GraduationCap, 
-    Sparkles, 
+    Zap, 
     Layers, 
     Eye, 
     Check, 

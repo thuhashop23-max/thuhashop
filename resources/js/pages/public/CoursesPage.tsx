@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { apiClient, formatBDT, getImageUrl } from '../../api/client';
 import { Course, Category, CustomPage } from '../../types';
 import { PageBlockRenderer } from '../../components/builder/PageBlockRenderer';
 import { useLanguage } from '../../context/LanguageContext';
-import { Search, BookOpen, Layers, Sparkles, X, ChevronRight, CheckCircle2, Video, Users } from 'lucide-react';
+import { Search, BookOpen, Layers, Zap, X, ChevronRight, CheckCircle2, Video, Users } from 'lucide-react';
 
 export const CoursesPage: React.FC = () => {
     const { t, language } = useLanguage();
@@ -122,7 +122,7 @@ export const CoursesPage: React.FC = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-slate-200/80 dark:border-slate-800 pb-8">
                 <div>
                     <div className="inline-flex items-center gap-2 text-xs font-bold text-sky-600 dark:text-sky-400 uppercase tracking-widest mb-2">
-                        <Sparkles className="w-4 h-4" />
+                        <Zap className="w-4 h-4" />
                         <span>Course Catalog</span>
                     </div>
                     <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { apiClient, formatBDT } from '../../api/client';
 import {
@@ -6,7 +6,7 @@ import {
     ArrowLeft,
     Check,
     Save,
-    Sparkles,
+    Zap,
     Wrench,
     AlertCircle,
     Loader2,
@@ -332,7 +332,7 @@ export const AdminNexPilotEditPage: React.FC = () => {
                     {/* Centrally Connected Notice */}
                     <div className="p-4 rounded-2xl bg-gradient-to-r from-sky-50 to-indigo-50/50 dark:from-slate-800 dark:to-indigo-950/30 border border-sky-100 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
                         <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
-                            <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+                            <Zap className="w-4 h-4 text-amber-500 shrink-0" />
                             <span>
                                 OpenAI model and API connection are centrally managed in <strong className="text-sky-600 dark:text-sky-400 font-bold">AI Model Configuration</strong>.
                             </span>

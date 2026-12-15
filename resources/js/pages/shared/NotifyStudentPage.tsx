@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { apiClient } from '../../api/client';
 import { 
     Megaphone, 
@@ -16,7 +16,7 @@ import {
     Calendar,
     Search,
     ChevronRight,
-    Sparkles
+    Zap
 } from 'lucide-react';
 
 interface CourseOption {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { apiClient, formatBDT } from '../../api/client';
 import { Course, CourseBundle } from '../../types';
@@ -13,7 +13,7 @@ import {
     DollarSign, 
     Percent, 
     Image as ImageIcon,
-    Sparkles
+    Zap
 } from 'lucide-react';
 import { MediaPickerModal } from '../../components/shared/MediaPickerModal';
 
@@ -277,7 +277,7 @@ export const AdminBundleFormPage: React.FC = () => {
                                 onClick={autoFillRegularPrice}
                                 className="text-xs font-bold text-sky-600 hover:text-sky-700 flex items-center gap-1 cursor-pointer"
                             >
-                                <Sparkles className="w-3.5 h-3.5" />
+                                <Zap className="w-3.5 h-3.5" />
                                 <span>Auto-fill Regular Price ({formatBDT(selectedCoursesSum)})</span>
                             </button>
                         )}

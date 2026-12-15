@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { apiClient } from '../../../api/client';
 import { Role, PermissionCatalogModule } from '../../../types';
 import {
@@ -27,7 +27,7 @@ import {
     BarChart3,
     Settings,
     Bot,
-    Sparkles
+    Zap
 } from 'lucide-react';
 
 const ICON_MAP: Record<string, React.ElementType> = {
@@ -44,7 +44,7 @@ const ICON_MAP: Record<string, React.ElementType> = {
     BarChart3,
     Settings,
     Bot,
-    Sparkles,
+    Sparkles: Zap,
     Layers,
     Shield,
 };

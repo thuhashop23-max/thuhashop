@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiClient, formatBDT } from '../../api/client';
 import {
@@ -8,7 +8,7 @@ import {
     Edit3,
     Trash2,
     Search,
-    Sparkles,
+    Zap,
     Settings,
     BookOpen,
     CheckCircle2,
@@ -378,7 +378,7 @@ export const AdminNexPilotsPage: React.FC = () => {
                                 disabled={actionLoading === 'grant-all'}
                                 className="px-3.5 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 shrink-0 disabled:opacity-50 cursor-pointer"
                             >
-                                <Sparkles className="w-3.5 h-3.5" />
+                                <Zap className="w-3.5 h-3.5" />
                                 <span>{actionLoading === 'grant-all' ? 'Processing...' : 'Grant NexPilot to All'}</span>
                             </button>
                         )}

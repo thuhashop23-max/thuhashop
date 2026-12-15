@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { Category, User } from '../../types';
@@ -24,7 +24,7 @@ import {
     Upload,
     Tag,
     Clock,
-    Sparkles,
+    Zap,
     PlayCircle,
     Key,
     KeyRound,
@@ -680,7 +680,7 @@ export const AdminCourseEditPage: React.FC = () => {
 
                                     <div>
                                         <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                                            <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                                            <Zap className="w-3.5 h-3.5 text-indigo-600" />
                                             <span>ছাড়ের লেখা (Discount Text)</span>
                                         </label>
                                         <input

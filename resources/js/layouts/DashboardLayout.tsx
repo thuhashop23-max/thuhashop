@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate, Outlet, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -30,7 +30,7 @@ import {
     Palette,
     CreditCard,
     Bot,
-    Sparkles,
+    Zap,
     ClipboardList,
     Share2,
     Boxes,
@@ -186,7 +186,7 @@ export const DashboardLayout: React.FC = () => {
                 { 
                     title: 'AI', 
                     path: '/admin/ai', 
-                    icon: Sparkles,
+                    icon: Zap,
                     permission: 'ai.manage',
                     children: [
                         { title: 'AI Configuration', path: '/admin/ai/configuration', permission: 'ai.manage' },

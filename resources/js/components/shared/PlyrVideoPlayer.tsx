@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+﻿import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import Plyr from 'plyr';
 import 'plyr/dist/plyr.css';
-import { AlertCircle, Check, Sparkles, Play, Pause, RotateCcw, RotateCw } from 'lucide-react';
+import { AlertCircle, Check, Zap, Play, Pause, RotateCcw, RotateCw } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
 import { useAuth } from '../../context/AuthContext';
 import { PlyrSettings } from '../../types';

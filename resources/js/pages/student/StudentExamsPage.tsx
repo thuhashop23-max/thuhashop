@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { apiClient } from '../../api/client';
@@ -25,7 +25,7 @@ import {
     MinusCircle,
     Check,
     X,
-    Sparkles,
+    Zap,
     Calendar,
     User,
     PlayCircle,
@@ -517,7 +517,7 @@ export const StudentExamsPage: React.FC = () => {
                                                     </span>
                                                 ) : (
                                                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100/80">
-                                                        <Sparkles className="w-3 h-3 shrink-0" />
+                                                        <Zap className="w-3 h-3 shrink-0" />
                                                         Open Assessment
                                                     </span>
                                                 )}
@@ -542,7 +542,7 @@ export const StudentExamsPage: React.FC = () => {
                                                     </span>
                                                 ) : exam.is_live_expired ? (
                                                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 shrink-0">
-                                                        <Sparkles className="w-3 h-3 text-purple-600" />
+                                                        <Zap className="w-3 h-3 text-purple-600" />
                                                         <span>🔄 প্র্যাকটিস মোড</span>
                                                     </span>
                                                 ) : (
@@ -733,7 +733,7 @@ export const StudentExamsPage: React.FC = () => {
                         </div>
                         <p className="text-3xl font-extrabold text-indigo-900 mt-2">{progress.accuracy_rate}%</p>
                         <p className="text-xs text-gray-500 mt-1.5 flex items-center gap-1 font-medium">
-                            <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                            <Zap className="h-3.5 w-3.5 text-amber-500" />
                             {progress.accuracy_rate >= 80 ? 'Exceptional Accuracy!' : progress.accuracy_rate >= 50 ? 'Good Progress' : 'More Practice Needed'}
                         </p>
                     </div>

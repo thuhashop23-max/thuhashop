@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { apiClient } from '../../api/client';
 import { 
     Settings, 
@@ -11,7 +11,7 @@ import {
     ShieldCheck,
     Eye,
     Sliders,
-    Sparkles,
+    Zap,
     UserCheck,
     Gauge,
     Layers,
@@ -402,7 +402,7 @@ export const AdminSettingsPage: React.FC = () => {
                                     {/* Quick Presets */}
                                     <div className="pt-2 flex flex-wrap items-center gap-2">
                                         <span className="text-xs font-bold text-slate-500 mr-1 flex items-center gap-1">
-                                            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                                            <Zap className="w-3.5 h-3.5 text-amber-500" />
                                             <span>কুইক প্রিসেট:</span>
                                         </span>
                                         <button

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { CustomPage, Category } from '../../types';
@@ -8,7 +8,7 @@ import {
     Search, 
     Trash2, 
     ExternalLink, 
-    Sparkles, 
+    Zap, 
     Copy, 
     Check, 
     AlertCircle, 
@@ -497,7 +497,7 @@ export const AdminPagesPage: React.FC = () => {
                                                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 text-white font-bold text-xs hover:from-sky-700 hover:to-indigo-700 shadow-sm shadow-sky-600/30 transition-all cursor-pointer"
                                                         title="Open Visual Builder"
                                                     >
-                                                        <Sparkles className="w-3.5 h-3.5" />
+                                                        <Zap className="w-3.5 h-3.5" />
                                                         <span>Builder</span>
                                                     </Link>
 

@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { apiClient } from '../../api/client';
 import { ExamQuestion } from '../../types';
 import { MathView } from '../shared/MathView';
 import { MediaPickerModal } from '../shared/MediaPickerModal';
 import {
-    Sparkles,
+    Zap,
     X,
     Upload,
     FileText,
@@ -261,7 +261,7 @@ export const AiQuestionGeneratorModal: React.FC<AiQuestionGeneratorModalProps> =
                 <div className="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 bg-gradient-to-r from-purple-500/5 via-sky-500/5 to-transparent shrink-0">
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-purple-600/25">
-                            <Sparkles className="w-5 h-5 text-amber-300" />
+                            <Zap className="w-5 h-5 text-amber-300" />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
@@ -544,7 +544,7 @@ export const AiQuestionGeneratorModal: React.FC<AiQuestionGeneratorModalProps> =
                             {/* Prompt / Custom Instructions */}
                             <div className="space-y-1.5">
                                 <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                                    <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+                                    <Zap className="w-3.5 h-3.5 text-purple-600" />
                                     <span>4. Prompt / Specific Instructions for AI:</span>
                                 </label>
                                 <textarea
@@ -823,7 +823,7 @@ export const AiQuestionGeneratorModal: React.FC<AiQuestionGeneratorModalProps> =
                             disabled={generating}
                             className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs font-bold flex items-center gap-2 shadow-md shadow-purple-600/25 transition disabled:opacity-50 cursor-pointer"
                         >
-                            <Sparkles className={`w-4 h-4 ${generating ? 'animate-spin' : ''}`} />
+                            <Zap className={`w-4 h-4 ${generating ? 'animate-spin' : ''}`} />
                             <span>{generating ? 'Generating Questions...' : 'Generate Questions with AI'}</span>
                         </button>
                     ) : (

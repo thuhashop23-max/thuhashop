@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import {
@@ -12,7 +12,7 @@ import {
     ArrowUpRight,
     ExternalLink,
     Lock,
-    Sparkles,
+    Zap,
     CheckCircle2,
     AlertCircle,
     Loader2,
@@ -193,7 +193,7 @@ export const StudentAffiliatePage: React.FC = () => {
             {/* Header */}
             <div>
                 <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-                    <Sparkles className="h-7 w-7 text-indigo-600" />
+                    <Zap className="h-7 w-7 text-indigo-600" />
                     Affiliate Partner Program
                 </h1>
                 <p className="text-sm text-gray-600 mt-1">
@@ -268,7 +268,7 @@ export const StudentAffiliatePage: React.FC = () => {
                 <div className="bg-gradient-to-br from-indigo-900 via-indigo-800 to-indigo-950 text-white rounded-2xl p-8 sm:p-12 shadow-xl relative overflow-hidden">
                     <div className="relative z-10 max-w-2xl space-y-6">
                         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-indigo-200 text-xs font-semibold backdrop-blur-xs">
-                            <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                            <Zap className="h-3.5 w-3.5 text-amber-400" />
                             You are eligible!
                         </div>
                         <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
@@ -307,7 +307,7 @@ export const StudentAffiliatePage: React.FC = () => {
                                 disabled={applying}
                                 className="px-8 py-3.5 bg-white text-indigo-900 hover:bg-indigo-50 font-bold rounded-xl shadow-lg transition-all flex items-center gap-2 disabled:opacity-50 text-base"
                             >
-                                {applying ? <Loader2 className="h-5 w-5 animate-spin" /> : <Sparkles className="h-5 w-5 text-amber-500" />}
+                                {applying ? <Loader2 className="h-5 w-5 animate-spin" /> : <Zap className="h-5 w-5 text-amber-500" />}
                                 Join as Affiliate with 1-Click
                             </button>
                         </div>

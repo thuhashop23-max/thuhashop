@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiClient, formatBDT, getImageUrl } from '../../api/client';
 import { useSettings } from '../../context/SettingsContext';
@@ -8,7 +8,7 @@ import {
     PlayCircle, 
     Clock, 
     Bot, 
-    Sparkles, 
+    Zap, 
     ShieldCheck, 
     ArrowRight, 
     Check, 
@@ -193,7 +193,7 @@ export const StudentCoursesPage: React.FC = () => {
                                                     className="inline-flex items-center gap-1 px-2.5 py-1 bg-gradient-to-r from-sky-500 via-sky-600 to-sky-700 text-white text-[11px] font-bold rounded-lg shadow-xs hover:from-sky-600 hover:to-sky-800 shrink-0 transition-all hover:scale-105"
                                                     title="NexPilot AI Tutor"
                                                 >
-                                                    <Sparkles className="w-3 h-3 text-amber-300" />
+                                                    <Zap className="w-3 h-3 text-amber-300" />
                                                     <span>Pilot</span>
                                                 </Link>
                                             ) : item.has_active_pilot ? (
@@ -203,7 +203,7 @@ export const StudentCoursesPage: React.FC = () => {
                                                     className="inline-flex items-center gap-1 px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold rounded-lg transition-all cursor-pointer"
                                                     title="Unlock NexPilot AI for this course"
                                                 >
-                                                    <Sparkles className="w-3 h-3 text-amber-600" />
+                                                    <Zap className="w-3 h-3 text-amber-600" />
                                                     <span>{item.pilot_price > 0 ? `+Pilot` : 'Free Pilot'}</span>
                                                 </button>
                                             ) : null}
@@ -265,7 +265,7 @@ export const StudentCoursesPage: React.FC = () => {
                                                 className="px-3 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all shrink-0 cursor-pointer"
                                                 title="Unlock NexPilot AI Tutor for this course"
                                             >
-                                                <Sparkles className="w-3.5 h-3.5 text-white" />
+                                                <Zap className="w-3.5 h-3.5 text-white" />
                                                 <span>{item.pilot_price > 0 ? 'Get Pilot' : 'Enable Free'}</span>
                                             </button>
                                         </div>

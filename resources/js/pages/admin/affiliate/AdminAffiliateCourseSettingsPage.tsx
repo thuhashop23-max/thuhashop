@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { apiClient } from '../../../api/client';
 import {
     BookOpen,
@@ -13,7 +13,7 @@ import {
     Sliders,
     X,
     Info,
-    Sparkles
+    Zap
 } from 'lucide-react';
 
 interface CourseAffiliateSettingData {
@@ -203,7 +203,7 @@ export const AdminAffiliateCourseSettingsPage: React.FC = () => {
                 <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-sm font-medium text-gray-500">Custom Commission Set</span>
-                        <Sparkles className="h-5 w-5 text-indigo-500" />
+                        <Zap className="h-5 w-5 text-indigo-500" />
                     </div>
                     <p className="text-2xl font-bold text-indigo-600 mt-2">{customCount}</p>
                     <p className="text-xs text-indigo-500 mt-1">Earning customized rates</p>
@@ -322,7 +322,7 @@ export const AdminAffiliateCourseSettingsPage: React.FC = () => {
                                             <td className="px-6 py-4">
                                                 {custom ? (
                                                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                                        <Sparkles className="h-3 w-3" />
+                                                        <Zap className="h-3 w-3" />
                                                         Custom Rate
                                                     </span>
                                                 ) : (

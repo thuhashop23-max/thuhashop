@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -10,7 +10,7 @@ import {
     Calendar, 
     Star, 
     Clock, 
-    Sparkles, 
+    Zap, 
     CheckCircle2, 
     Award, 
     Loader2,

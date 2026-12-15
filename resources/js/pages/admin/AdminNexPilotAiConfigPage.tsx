@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { apiClient } from '../../api/client';
 import { 
     Bot, 
-    Sparkles, 
     Cpu, 
     Key, 
     Check, 
@@ -300,7 +299,7 @@ export const AdminNexPilotAiConfigPage: React.FC = () => {
                 {/* 2. Model Selection Card */}
                 <div className="p-6 sm:p-7 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-5">
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <Sparkles className="w-4 h-4 text-indigo-600" />
+                        <Zap className="w-4 h-4 text-indigo-600" />
                         <span>Default AI Model Selection</span>
                     </h3>
 

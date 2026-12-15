@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { apiClient } from '../../api/client';
 import { HeaderSettings, HeaderMenuItem } from '../../types';
 import { useSettings } from '../../context/SettingsContext';
@@ -13,7 +13,7 @@ import {
     MoveUp,
     MoveDown,
     ExternalLink,
-    Sparkles,
+    Zap,
     Image as ImageIcon,
     UploadCloud,
     Loader2,
@@ -471,7 +471,7 @@ export const AdminHeaderBuilderPage: React.FC = () => {
                                             key={item.id}
                                             className="text-xs sm:text-sm font-semibold text-slate-700 hover:text-sky-600 flex items-center gap-1 cursor-default"
                                         >
-                                            {item.highlight && <Sparkles className="w-3.5 h-3.5 text-sky-500" />}
+                                            {item.highlight && <Zap className="w-3.5 h-3.5 text-sky-500" />}
                                             <span>{localizedLabel}</span>
                                             {hasSubs && <ChevronDown className="w-3 h-3 text-slate-400" />}
                                         </span>
@@ -598,7 +598,7 @@ export const AdminHeaderBuilderPage: React.FC = () => {
                                 : 'border-transparent text-slate-600 hover:text-slate-900'
                         }`}
                     >
-                        <Sparkles className="w-4 h-4 text-amber-500" />
+                        <Zap className="w-4 h-4 text-amber-500" />
                         <span>Header Banner (10MS Style)</span>
                         {headerSettings.banner_enabled && (
                             <span className="w-2 h-2 rounded-full bg-emerald-500" title="Active"></span>

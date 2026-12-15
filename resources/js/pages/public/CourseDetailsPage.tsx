@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { apiClient, formatBDT, getImageUrl } from '../../api/client';
 import { Course } from '../../types';
@@ -12,7 +12,7 @@ import {
     PlayCircle, 
     CheckCircle2, 
     Lock, 
-    Sparkles, 
+    Zap, 
     ChevronDown, 
     ChevronUp,
     ShieldCheck,
@@ -201,7 +201,7 @@ export const CourseDetailsPage: React.FC = () => {
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                         <div className="lg:col-span-8 space-y-3.5 sm:space-y-4">
                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 text-sky-400 text-xs font-bold border border-sky-500/30">
-                                <Sparkles className="w-3.5 h-3.5" />
+                                <Zap className="w-3.5 h-3.5" />
                                 <span>Online Batch</span>
                             </div>
 
@@ -603,7 +603,7 @@ export const CourseDetailsPage: React.FC = () => {
                                         disabled={enrollingFree}
                                         className="w-full py-4 rounded-2xl bg-gradient-to-r from-sky-500 via-sky-600 to-sky-700 hover:from-sky-600 hover:to-sky-800 text-white font-black text-lg flex items-center justify-center gap-2 shadow-lg shadow-sky-500/25 transition-all disabled:opacity-50 cursor-pointer"
                                     >
-                                        <Sparkles className="w-5 h-5" />
+                                        <Zap className="w-5 h-5" />
                                         <span>{enrollingFree ? 'এনরোল হচ্ছে...' : 'ফ্রিতে ক্লাস শুরু করুন'}</span>
                                     </button>
                                 ) : (

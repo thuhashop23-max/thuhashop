@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { PageBlock, Course, Category, CourseTabItem } from '../../types';
 import { apiClient, formatBDT, getImageUrl } from '../../api/client';
@@ -6,7 +6,6 @@ import { useLanguage } from '../../context/LanguageContext';
 import { getLocalizedText } from '../../utils/localization';
 import { PlyrVideoPlayer } from '../shared/PlyrVideoPlayer';
 import { 
-    Sparkles, 
     BookOpen, 
     CheckCircle2, 
     Users, 
@@ -150,7 +149,7 @@ const HeroBlock: React.FC<{ block: PageBlock; isBuilder?: boolean }> = ({ block 
                     <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
                         {badge && (
                             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 text-xs sm:text-sm font-bold tracking-wide">
-                                <Sparkles className="w-4 h-4 text-sky-600 animate-pulse" />
+                                <Zap className="w-4 h-4 text-sky-600 animate-pulse" />
                                 <span>{badge}</span>
                             </div>
                         )}
@@ -357,7 +356,7 @@ const CourseTabsBlock: React.FC<{ block: PageBlock; isBuilder?: boolean }> = ({ 
                 <div>
                     {headingTag && (
                         <div className="flex items-center gap-2 text-xs font-bold text-sky-600 uppercase tracking-widest mb-2">
-                            <Sparkles className="w-4 h-4" />
+                            <Zap className="w-4 h-4" />
                             <span>{headingTag}</span>
                         </div>
                     )}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { CustomPage, PageBlock, BlockType, CourseTabItem, Category } from '../../types';
@@ -19,7 +19,6 @@ import {
     ChevronDown,
     Code,
     Check,
-    Sparkles,
     BookOpen,
     Award,
     HelpCircle,
@@ -192,7 +191,7 @@ const WIDGET_CATALOG: WidgetDef[] = [
         name: 'Hero Banner',
         description: 'Headline, dual CTAs & trust badges',
         category: 'Pro & Marketing',
-        icon: Sparkles,
+        icon: Zap,
         iconBg: 'bg-blue-500/20',
         iconColor: 'text-blue-400',
     },

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { Role } from '../../types';
@@ -16,7 +16,7 @@ import {
     Shield,
     GraduationCap,
     BookOpen,
-    Sparkles,
+    Zap,
     RefreshCw,
     Layers,
     Plus
@@ -237,7 +237,7 @@ export const AdminUserCreatePage: React.FC = () => {
                                     onClick={generateRandomPassword}
                                     className="text-[11px] font-bold text-sky-600 hover:text-sky-700 flex items-center gap-1 cursor-pointer"
                                 >
-                                    <Sparkles className="w-3 h-3" />
+                                    <Zap className="w-3 h-3" />
                                     <span>অটো জেনারেট</span>
                                 </button>
                             </div>

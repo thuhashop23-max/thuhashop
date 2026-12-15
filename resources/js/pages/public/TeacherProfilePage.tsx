@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { apiClient, formatBDT, getImageUrl } from '../../api/client';
 import { Course } from '../../types';
@@ -12,7 +12,7 @@ import {
     ArrowRight,
     Loader2,
     ChevronRight,
-    Sparkles,
+    Zap,
     Video,
     Check,
     Share2,
@@ -124,10 +124,10 @@ export const TeacherProfilePage: React.FC = () => {
 
                                 {/* Sparkle stars */}
                                 <div className="absolute top-4 right-5 text-sky-200/60 pointer-events-none animate-pulse">
-                                    <Sparkles className="w-4 h-4" />
+                                    <Zap className="w-4 h-4" />
                                 </div>
                                 <div className="absolute top-12 left-4 text-cyan-200/40 pointer-events-none">
-                                    <Sparkles className="w-3 h-3" />
+                                    <Zap className="w-3 h-3" />
                                 </div>
 
                                 {/* Arched contour ring */}
@@ -172,7 +172,7 @@ export const TeacherProfilePage: React.FC = () => {
                         <div className="flex-1 text-center md:text-left space-y-4">
                             <div>
                                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 text-xs font-bold border border-sky-200/80 dark:border-sky-800/80 mb-2.5">
-                                    <Sparkles className="w-3.5 h-3.5 text-sky-500" />
+                                    <Zap className="w-3.5 h-3.5 text-sky-500" />
                                     <span>EdGenie ফ্যাকাল্টি মেম্বার</span>
                                 </div>
 

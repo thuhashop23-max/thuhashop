@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { apiClient } from '../../api/client';
@@ -30,7 +30,7 @@ import {
     HelpCircle,
     MoveUp,
     MoveDown,
-    Sparkles,
+    Zap,
     FileSpreadsheet,
     Download,
     Flame
@@ -394,7 +394,7 @@ export const ExamBuilderPage: React.FC = () => {
                             onClick={() => setAiModalOpen(true)}
                             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-sm font-bold shadow-md shadow-purple-600/20 cursor-pointer transition-all hover:scale-[1.02]"
                         >
-                            <Sparkles className="w-4 h-4 text-amber-300" />
+                            <Zap className="w-4 h-4 text-amber-300" />
                             <span>Make Questions with AI</span>
                         </button>
                         <button
@@ -436,7 +436,7 @@ export const ExamBuilderPage: React.FC = () => {
                                 onClick={() => setAiModalOpen(true)}
                                 className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-purple-600/20 cursor-pointer"
                             >
-                                <Sparkles className="w-4 h-4 text-amber-300" />
+                                <Zap className="w-4 h-4 text-amber-300" />
                                 <span>Make Questions with AI</span>
                             </button>
                             <button
