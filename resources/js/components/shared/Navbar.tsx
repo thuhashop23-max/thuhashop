@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSettings } from '../../context/SettingsContext';
 import { ThemeSwitcher } from '../ui/ThemeSwitcher';
 import { getLocalizedText } from '../../utils/localization';
-import { apiClient } from '../../api/client';
+import { apiClient, formatBDT, getImageUrl } from '../../api/client';
 import { 
     Home,
     GraduationCap, 
@@ -28,9 +28,10 @@ import {
     Bell,
     CheckCheck,
     ExternalLink,
-    ChevronRight
+    ChevronRight,
+    Loader2
 } from 'lucide-react';
-import { HeaderMenuItem } from '../../types';
+import { Course, HeaderMenuItem } from '../../types';
 
 const DEFAULT_NAV_ITEMS: HeaderMenuItem[] = [
     {
@@ -85,6 +86,10 @@ export const Navbar: React.FC = () => {
     const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
     const [searchModalOpen, setSearchModalOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [searchResults, setSearchResults] = useState<Course[]>([]);
+    const [searchTotal, setSearchTotal] = useState(0);
+    const [searchLoading, setSearchLoading] = useState(false);
+    const searchSeqRef = useRef(0);
     const [logoError, setLogoError] = useState(false);
     const [notifications, setNotifications] = useState<any[]>([]);
     const [unreadCount, setUnreadCount] = useState(0);
@@ -180,6 +185,46 @@ export const Navbar: React.FC = () => {
         return '/student';
     };
 
+    // Live debounced course search inside Quick Search Modal as user types letter-by-letter
+    useEffect(() => {
+        if (!searchModalOpen) {
+            return;
+        }
+        const q = searchQuery.trim();
+        if (!q) {
+            searchSeqRef.current++;
+            setSearchResults([]);
+            setSearchTotal(0);
+            setSearchLoading(false);
+            return;
+        }
+
+        const seq = ++searchSeqRef.current;
+        setSearchLoading(true);
+        const timer = window.setTimeout(async () => {
+            try {
+                const { data } = await apiClient.get(`/courses?per_page=8&search=${encodeURIComponent(q)}`);
+                if (seq !== searchSeqRef.current) {
+                    return;
+                }
+                const list: Course[] = data?.data || [];
+                setSearchResults(list);
+                setSearchTotal(data?.total ?? list.length);
+            } catch {
+                if (seq === searchSeqRef.current) {
+                    setSearchResults([]);
+                    setSearchTotal(0);
+                }
+            } finally {
+                if (seq === searchSeqRef.current) {
+                    setSearchLoading(false);
+                }
+            }
+        }, 180);
+
+        return () => window.clearTimeout(timer);
+    }, [searchQuery, searchModalOpen]);
+
     const handleSearchSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (searchQuery.trim()) {
@@ -187,6 +232,12 @@ export const Navbar: React.FC = () => {
             setSearchModalOpen(false);
             setSearchQuery('');
         }
+    };
+
+    const handleSelectSearchCourse = (slug: string) => {
+        setSearchModalOpen(false);
+        setSearchQuery('');
+        navigate(`/courses/${slug}`);
     };
 
     const isHome = location.pathname === '/';
@@ -690,8 +741,15 @@ export const Navbar: React.FC = () => {
 
             {/* Quick Search Modal */}
             {searchModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/60 backdrop-blur-xs">
-                    <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 relative animate-in fade-in zoom-in-95 duration-150">
+                <div
+                    className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 px-4 bg-black/60 backdrop-blur-xs"
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) {
+                            setSearchModalOpen(false);
+                        }
+                    }}
+                >
+                    <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 relative animate-in fade-in zoom-in-95 duration-150">
                         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                             <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-white text-sm">
                                 <Search className="w-4 h-4 text-sky-600" />
@@ -715,15 +773,82 @@ export const Navbar: React.FC = () => {
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     placeholder="কোর্সের নাম লিখুন (যেমন: HSC Physics, Math...)"
-                                    className="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm focus:ring-2 focus:ring-sky-500 dark:text-white"
+                                    className="w-full pl-10 pr-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm focus:ring-2 focus:ring-sky-500 dark:text-white"
                                 />
+                                {searchQuery && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setSearchQuery('')}
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                                        aria-label="Clear search"
+                                    >
+                                        <X className="w-4 h-4" />
+                                    </button>
+                                )}
                             </div>
+
+                            {/* Live Suggestions as User Types */}
+                            {searchQuery.trim() !== '' && (
+                                <div className="max-h-72 overflow-y-auto rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 divide-y divide-slate-100 dark:divide-slate-800">
+                                    {searchLoading ? (
+                                        <div className="flex items-center justify-center gap-2 py-6 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                            <Loader2 className="w-4 h-4 animate-spin text-[#e81140]" />
+                                            <span>সামঞ্জস্যপূর্ণ কোর্স খোঁজা হচ্ছে...</span>
+                                        </div>
+                                    ) : searchResults.length > 0 ? (
+                                        <>
+                                            {searchResults.map((course) => {
+                                                const thumb = getImageUrl(course.thumbnail || (course as any).thumbnail_url);
+                                                const effectivePrice = course.sale_price !== null && course.sale_price !== undefined && Number(course.sale_price) < Number(course.price)
+                                                    ? Number(course.sale_price)
+                                                    : (course.effective_price ?? Number(course.price));
+                                                return (
+                                                    <button
+                                                        key={course.id}
+                                                        type="button"
+                                                        onClick={() => handleSelectSearchCourse(course.slug)}
+                                                        className="w-full flex items-center gap-3 p-3 text-left hover:bg-white dark:hover:bg-slate-900 transition-colors cursor-pointer group"
+                                                    >
+                                                        <div className="w-16 h-10 rounded-lg bg-slate-200 dark:bg-slate-800 overflow-hidden shrink-0 flex items-center justify-center">
+                                                            {thumb ? (
+                                                                <img src={thumb} alt={course.title} className="w-full h-full object-cover" />
+                                                            ) : (
+                                                                <BookOpen className="w-4 h-4 text-slate-400" />
+                                                            )}
+                                                        </div>
+                                                        <div className="min-w-0 flex-1">
+                                                            <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate group-hover:text-[#e81140] transition-colors">
+                                                                {course.title}
+                                                            </p>
+                                                            <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                                                {course.categories && course.categories.length > 0 && (
+                                                                    <span className="truncate">{course.categories[0].name}</span>
+                                                                )}
+                                                                <span className="font-bold text-[#e81140]">
+                                                                    {course.price === 0 ? 'ফ্রি' : formatBDT(effectivePrice)}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#e81140] shrink-0" />
+                                                    </button>
+                                                );
+                                            })}
+                                        </>
+                                    ) : (
+                                        <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                                            "{searchQuery.trim()}" এর সাথে মিল আছে এমন কোনো কোর্স পাওয়া যায়নি
+                                        </div>
+                                    )}
+                                </div>
+                            )}
 
                             <button
                                 type="submit"
                                 className="w-full py-3 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-2xl text-xs sm:text-sm shadow-md transition-all cursor-pointer"
                             >
-                                সার্চ করুন
+                                {searchQuery.trim() && searchTotal > searchResults.length
+                                    ? `সব ${searchTotal}টি ফলাফল দেখুন`
+                                    : 'সার্চ করুন'}
                             </button>
                         </form>
                     </div>

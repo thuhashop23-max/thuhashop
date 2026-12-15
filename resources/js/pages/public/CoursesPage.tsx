@@ -33,6 +33,23 @@ export const CoursesPage: React.FC = () => {
         setSearchInput(activeSearch);
     }, [activeSearch]);
 
+    // Live debounced search on /courses as user types letter-by-letter
+    useEffect(() => {
+        const q = searchInput.trim();
+        if (q === activeSearch) {
+            return;
+        }
+        const timer = window.setTimeout(() => {
+            const newParams = new URLSearchParams(searchParams);
+            newParams.delete('page');
+            if (q) newParams.set('search', q);
+            else newParams.delete('search');
+            setSearchParams(newParams, { replace: true });
+        }, 220);
+
+        return () => window.clearTimeout(timer);
+    }, [searchInput, activeSearch, searchParams, setSearchParams]);
+
     // Fetch page settings from visual page builder/admin page edit
     useEffect(() => {
         const fetchPageAndCategories = async () => {
