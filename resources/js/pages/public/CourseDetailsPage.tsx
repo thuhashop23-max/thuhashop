@@ -42,7 +42,7 @@ export const CourseDetailsPage: React.FC = () => {
     const [accessKey, setAccessKey] = useState<string | null>(null);
     const [copiedAccessKey, setCopiedAccessKey] = useState(false);
     const [loading, setLoading] = useState(true);
-    const [openSections, setOpenSections] = useState<Record<number, boolean>>({});
+    const [openSectionId, setOpenSectionId] = useState<number | null>(null);
     const [enrollingFree, setEnrollingFree] = useState(false);
     const [copiedCoupon, setCopiedCoupon] = useState(false);
     const [showHowToBuyModal, setShowHowToBuyModal] = useState(false);
@@ -95,12 +95,10 @@ export const CourseDetailsPage: React.FC = () => {
                 setCourse(data.course);
                 setIsEnrolled(data.is_enrolled || false);
                 setAccessKey(data.access_key || null);
-                if (data.course?.sections) {
-                    const expanded: Record<number, boolean> = {};
-                    data.course.sections.forEach((s: any, idx: number) => {
-                        expanded[s.id] = idx < 2;
-                    });
-                    setOpenSections(expanded);
+                if (data.course?.sections && data.course.sections.length > 0) {
+                    setOpenSectionId(data.course.sections[0].id);
+                } else {
+                    setOpenSectionId(null);
                 }
             } catch {
                 navigate('/courses');
@@ -118,21 +116,7 @@ export const CourseDetailsPage: React.FC = () => {
     };
 
     const toggleSection = (id: number) => {
-        setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
-    };
-
-    const allSectionsExpanded = Boolean(
-        course?.sections && course.sections.length > 0 && course.sections.every((s) => openSections[s.id])
-    );
-
-    const toggleAllSections = () => {
-        if (!course?.sections) return;
-        const nextState = !allSectionsExpanded;
-        const updated: Record<number, boolean> = {};
-        course.sections.forEach((s) => {
-            updated[s.id] = nextState;
-        });
-        setOpenSections(updated);
+        setOpenSectionId((prev) => (prev === id ? null : id));
     };
 
     const handleFreeEnroll = async () => {
@@ -225,9 +209,17 @@ export const CourseDetailsPage: React.FC = () => {
 
     return (
         <div className="bg-[#f8f9fb] dark:bg-slate-950 min-h-screen pb-28 lg:pb-20 transition-colors">
-            {/* Clean Minimal EdGenie Hero */}
-            <section className="bg-gradient-to-br from-[#0C0E14] via-[#130d12] to-[#1e0a12] text-white pt-8 pb-14 lg:pt-12 lg:pb-24 border-b border-white/10">
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            {/* Clean Minimal EdGenie Hero with Subtle Architectural Grid */}
+            <section className="relative overflow-hidden bg-gradient-to-br from-[#0C0E14] via-[#130d12] to-[#1e0a12] text-white pt-8 pb-14 lg:pt-12 lg:pb-24 border-b border-white/10">
+                <div
+                    className="pointer-events-none absolute inset-0 opacity-[0.07]"
+                    style={{
+                        backgroundImage:
+                            'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
+                        backgroundSize: '40px 40px',
+                    }}
+                />
+                <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                         <div className="lg:col-span-8 space-y-4">
                             {/* Simple Breadcrumb */}
@@ -313,21 +305,12 @@ export const CourseDetailsPage: React.FC = () => {
                                         মোট {totalSections} টি অধ্যায় • {totalLessons} টি লেকচার
                                     </p>
                                 </div>
-                                {totalSections > 1 && (
-                                    <button
-                                        type="button"
-                                        onClick={toggleAllSections}
-                                        className="text-xs font-bold text-[#e81140] hover:underline cursor-pointer"
-                                    >
-                                        {allSectionsExpanded ? 'সব বন্ধ করুন' : 'সব খুলুন'}
-                                    </button>
-                                )}
                             </div>
 
                             <div className="space-y-2.5">
                                 {course.sections && course.sections.length > 0 ? (
                                     course.sections.map((section, sIndex) => {
-                                        const isOpen = Boolean(openSections[section.id]);
+                                        const isOpen = openSectionId === section.id;
                                         return (
                                             <div
                                                 key={section.id}
