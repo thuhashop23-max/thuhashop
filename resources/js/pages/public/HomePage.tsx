@@ -9,7 +9,9 @@ import {
     ChevronLeft,
     ChevronRight,
     ClipboardList,
+    Flame,
     GraduationCap,
+    Layers,
     Sparkles,
     Stethoscope,
     Users,
@@ -47,67 +49,61 @@ const HERO_SLIDES = [
     },
 ];
 
-interface CategoryHighlightCard {
+interface FloatingDockItem {
     id: string;
-    title: string;
-    subtitle: string;
-    meta: string;
+    label: string;
+    sub: string;
     icon: React.ComponentType<{ className?: string }>;
-    accentBg: string;
-    accentText: string;
-    hoverBorder: string;
-    glowBg: string;
+    iconBg: string;
+    iconColor: string;
     targetTab?: BatchTabKey;
     linkTo?: string;
 }
 
-const CATEGORY_CARDS: CategoryHighlightCard[] = [
+const FLOATING_DOCK_ITEMS: FloatingDockItem[] = [
     {
-        id: 'cat-medical',
-        title: 'মেডিকেল অ্যাডমিশন',
-        subtitle: 'Pre-Medical, Full Course & Comeback',
-        meta: 'HSC\'25 • HSC\'26 • 2nd Timer',
+        id: 'dock-medical',
+        label: 'মেডিকেল',
+        sub: 'Admission & Pre-Med',
         icon: Stethoscope,
-        accentBg: 'bg-[#e81140]/10 dark:bg-[#e81140]/20',
-        accentText: 'text-[#e81140]',
-        hoverBorder: 'hover:border-[#e81140]/50',
-        glowBg: 'from-[#e81140]/10 to-transparent',
+        iconBg: 'bg-[#e81140]/12 dark:bg-[#e81140]/20',
+        iconColor: 'text-[#e81140]',
         targetTab: 'highlight',
     },
     {
-        id: 'cat-varsity',
-        title: 'ভার্সিটি ক ও প্রশ্নব্যাংক',
-        subtitle: 'DU • JU • RU • CU • GST সলভিং',
-        meta: 'মাস্টার সলভিং ব্যাচ',
+        id: 'dock-varsity',
+        label: 'ভার্সিটি ক',
+        sub: 'DU • JU • RU • GST',
         icon: GraduationCap,
-        accentBg: 'bg-indigo-500/10 dark:bg-indigo-500/20',
-        accentText: 'text-indigo-600 dark:text-indigo-400',
-        hoverBorder: 'hover:border-indigo-500/50',
-        glowBg: 'from-indigo-500/10 to-transparent',
+        iconBg: 'bg-indigo-500/12 dark:bg-indigo-500/20',
+        iconColor: 'text-indigo-600 dark:text-indigo-400',
         linkTo: '/courses?search=Varsity',
     },
     {
-        id: 'cat-hsc',
-        title: 'HSC একাডেমিক (২৭ ও ২৮)',
-        subtitle: 'একাডেমিক টু এডমিশন ও মেন্টরশিপ',
-        meta: 'সাইকেল ব্যাচ ও FRP',
+        id: 'dock-hsc26',
+        label: "HSC'26 & 2nd Timer",
+        sub: 'Full & Exam Batch',
+        icon: Flame,
+        iconBg: 'bg-rose-500/12 dark:bg-rose-500/20',
+        iconColor: 'text-rose-600 dark:text-rose-400',
+        targetTab: 'hsc26',
+    },
+    {
+        id: 'dock-hsc28',
+        label: "HSC'27 & 28",
+        sub: 'Academic Cycles',
         icon: BookOpen,
-        accentBg: 'bg-emerald-500/10 dark:bg-emerald-500/20',
-        accentText: 'text-emerald-600 dark:text-emerald-400',
-        hoverBorder: 'hover:border-emerald-500/50',
-        glowBg: 'from-emerald-500/10 to-transparent',
+        iconBg: 'bg-emerald-500/12 dark:bg-emerald-500/20',
+        iconColor: 'text-emerald-600 dark:text-emerald-400',
         targetTab: 'hsc28',
     },
     {
-        id: 'cat-exams',
-        title: 'অনলাইন MCQ এক্সাম',
-        subtitle: '১,৬৮৫+ মডেল টেস্ট ও ৭৪,০০০+ প্রশ্ন',
-        meta: 'তাৎক্ষণিক রেজাল্ট ও ব্যাখ্যা',
+        id: 'dock-exams',
+        label: 'MCQ এক্সাম',
+        sub: '১,৬৮৫+ মডেল টেস্ট',
         icon: ClipboardList,
-        accentBg: 'bg-amber-500/10 dark:bg-amber-500/20',
-        accentText: 'text-amber-600 dark:text-amber-400',
-        hoverBorder: 'hover:border-amber-500/50',
-        glowBg: 'from-amber-500/10 to-transparent',
+        iconBg: 'bg-amber-500/12 dark:bg-amber-500/20',
+        iconColor: 'text-amber-600 dark:text-amber-400',
         linkTo: '/student/exams',
     },
 ];
@@ -536,7 +532,7 @@ export const HomePage: React.FC = () => {
                     </button>
 
                     {/* Dots */}
-                    <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
+                    <div className="absolute bottom-5 sm:bottom-11 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
                         {HERO_SLIDES.map((s, idx) => (
                             <button
                                 key={s.id}
@@ -554,68 +550,208 @@ export const HomePage: React.FC = () => {
                 </div>
             </section>
 
-            {/* Section 2: Modern Interactive Category Cards */}
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-                    {CATEGORY_CARDS.map((card) => {
-                        const Icon = card.icon;
-                        const inner = (
-                            <>
-                                <div
-                                    className={`pointer-events-none absolute -right-10 -top-10 w-32 h-32 rounded-full bg-gradient-to-br ${card.glowBg} opacity-70 group-hover:scale-125 transition-transform duration-500`}
-                                />
-                                <div className="relative z-10 flex items-start justify-between gap-3">
-                                    <div
-                                        className={`w-12 h-12 rounded-2xl ${card.accentBg} ${card.accentText} flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300`}
-                                    >
-                                        <Icon className="w-6 h-6" />
+            {/* Section 2A: Floating Quick-Access Dock (10MS-Inspired Overlapping Bar) */}
+            <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-4 sm:-mt-8 relative z-30">
+                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xl shadow-slate-900/10 dark:shadow-black/40 p-2 sm:p-2.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-2">
+                        {FLOATING_DOCK_ITEMS.map((item) => {
+                            const Icon = item.icon;
+                            const isSelected = Boolean(item.targetTab && activeTab === item.targetTab);
+                            const content = (
+                                <>
+                                    <div className={`w-10 h-10 rounded-xl ${item.iconBg} ${item.iconColor} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}>
+                                        <Icon className="w-5 h-5" />
                                     </div>
-                                    <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:bg-[#e81140] group-hover:text-white transition-colors">
-                                        <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                                    </span>
-                                </div>
+                                    <div className="min-w-0 text-left">
+                                        <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white group-hover:text-[#e81140] transition-colors truncate">
+                                            {item.label}
+                                        </div>
+                                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                            {item.sub}
+                                        </div>
+                                    </div>
+                                </>
+                            );
 
-                                <div className="relative z-10 mt-4">
-                                    <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white group-hover:text-[#e81140] transition-colors leading-snug">
-                                        {card.title}
+                            const cls = `group flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all cursor-pointer border ${
+                                isSelected
+                                    ? 'bg-[#e81140]/[0.06] border-[#e81140]/30 dark:bg-[#e81140]/15'
+                                    : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:border-slate-200/80 dark:hover:border-slate-700'
+                            }`;
+
+                            if (item.linkTo) {
+                                return (
+                                    <Link key={item.id} to={item.linkTo} className={cls}>
+                                        {content}
+                                    </Link>
+                                );
+                            }
+
+                            return (
+                                <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => handleWingClick(item.targetTab || 'highlight')}
+                                    className={cls}
+                                >
+                                    {content}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            </section>
+
+            {/* Section 2B: Asymmetric Bento Grid Showcase (Flagship Medical Left + 3 Sleek Cards Right) */}
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-11">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+                    {/* Left Flagship Bento Card: Medical Admission */}
+                    <button
+                        type="button"
+                        onClick={() => handleWingClick('highlight')}
+                        className="lg:col-span-5 group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#14070d] via-[#2c0916] to-[#c90f38] text-white p-6 sm:p-8 text-left shadow-xl shadow-[#e81140]/15 border border-[#e81140]/30 flex flex-col justify-between min-h-[290px] sm:min-h-[330px] hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+                    >
+                        {/* Subtle radial glow & watermark icon */}
+                        <div className="pointer-events-none absolute -top-20 -right-20 w-64 h-64 rounded-full bg-[#ff3366]/25 blur-3xl group-hover:scale-125 transition-transform duration-500" />
+                        <Stethoscope className="pointer-events-none absolute -bottom-7 -right-6 w-44 h-44 text-white/[0.06] -rotate-12 group-hover:rotate-0 group-hover:scale-105 transition-all duration-500" />
+
+                        <div className="relative z-10 space-y-4">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs border border-white/15 text-[11px] font-bold tracking-wide">
+                                <span className="w-2 h-2 rounded-full bg-[#ff4d79] animate-pulse" />
+                                <span>সবচেয়ে জনপ্রিয় • Medical Wing</span>
+                            </div>
+
+                            <div>
+                                <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight">
+                                    মেডিকেল ও প্রি-মেডিকেল অ্যাডমিশন
+                                </h2>
+                                <p className="text-xs sm:text-sm text-rose-100/85 mt-2.5 leading-relaxed max-w-md">
+                                    Full Course 2026, Pre-Medical 2027, 2nd Timer, GKE ও Comeback ব্যাচ—DMC টপার মেন্টরদের সরাসরি গাইডলাইনে পূর্ণাঙ্গ প্রস্তুতি।
+                                </p>
+                            </div>
+
+                            <div className="flex flex-wrap gap-2 pt-1">
+                                <span className="px-2.5 py-1 rounded-lg bg-white/10 border border-white/10 text-[11px] font-semibold text-white/90">
+                                    ৪৭টি স্পেশাল বান্ডেল
+                                </span>
+                                <span className="px-2.5 py-1 rounded-lg bg-white/10 border border-white/10 text-[11px] font-semibold text-white/90">
+                                    ৩,৩০০+ ক্লাস ও শিট
+                                </span>
+                                <span className="px-2.5 py-1 rounded-lg bg-white/10 border border-white/10 text-[11px] font-semibold text-white/90">
+                                    DMC Merit Toppers
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="relative z-10 pt-6 flex items-center justify-between">
+                            <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-[#c90f38] group-hover:bg-rose-50 font-extrabold text-xs sm:text-sm shadow-lg transition-all">
+                                <span>মেডিকেল ব্যাচ দেখুন</span>
+                                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                            </span>
+                            <span className="text-xs font-bold text-rose-200/80 hidden sm:inline">
+                                HSC'25 • '26 • '27
+                            </span>
+                        </div>
+                    </button>
+
+                    {/* Right 7-Column Asymmetric Bento Stack (1 Wide Top + 2 Sleek Bottom) */}
+                    <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                        {/* Top Wide Card: Varsity Ka & Question Bank */}
+                        <Link
+                            to="/courses?search=Varsity"
+                            className="sm:col-span-2 group relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-50/90 via-white to-violet-50/70 dark:from-indigo-950/50 dark:via-slate-900 dark:to-violet-950/40 border border-indigo-200/70 dark:border-indigo-900/60 hover:border-indigo-500/60 p-6 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col sm:flex-row sm:items-center justify-between gap-5"
+                        >
+                            <div className="flex items-start gap-4">
+                                <div className="w-13 h-13 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-lg shadow-indigo-600/25 group-hover:scale-105 transition-transform">
+                                    <GraduationCap className="w-6 h-6" />
+                                </div>
+                                <div>
+                                    <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 mb-1">
+                                        <Layers className="w-3.5 h-3.5" />
+                                        <span>Varsity Ka & Question Bank</span>
+                                    </div>
+                                    <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                                        ভার্সিটি ক Master Solving ও প্রশ্নব্যাংক
                                     </h3>
-                                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 line-clamp-1">
-                                        {card.subtitle}
+                                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+                                        অধ্যায়ভিত্তিক বিগত বছরের প্রশ্ন সমাধান ও মডেল টেস্ট ব্যাচ
                                     </p>
                                 </div>
+                            </div>
 
-                                <div className="relative z-10 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
-                                    <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${card.accentBg} ${card.accentText}`}>
-                                        {card.meta}
-                                    </span>
-                                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 group-hover:text-[#e81140] transition-colors">
-                                        দেখুন
+                            <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between gap-3 shrink-0">
+                                <div className="flex flex-wrap gap-1.5">
+                                    {['DU', 'JU', 'RU', 'CU', 'GST'].map((u) => (
+                                        <span
+                                            key={u}
+                                            className="px-2.5 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-indigo-200/80 dark:border-indigo-800 text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 shadow-2xs"
+                                        >
+                                            {u}
+                                        </span>
+                                    ))}
+                                </div>
+                                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-indigo-600 dark:text-indigo-400">
+                                    <span>ব্যাচ দেখুন</span>
+                                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                                </span>
+                            </div>
+                        </Link>
+
+                        {/* Bottom Left Card: HSC Academic 27 & 28 */}
+                        <button
+                            type="button"
+                            onClick={() => handleWingClick('hsc28')}
+                            className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50/85 via-white to-teal-50/50 dark:from-emerald-950/40 dark:via-slate-900 dark:to-teal-950/30 border border-emerald-200/70 dark:border-emerald-900/60 hover:border-emerald-500/60 p-6 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 text-left flex flex-col justify-between cursor-pointer"
+                        >
+                            <div>
+                                <div className="flex items-center justify-between mb-4">
+                                    <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-lg shadow-emerald-600/25 group-hover:scale-105 transition-transform">
+                                        <BookOpen className="w-6 h-6" />
+                                    </div>
+                                    <span className="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold">
+                                        HSC'27 • '28
                                     </span>
                                 </div>
-                            </>
-                        );
+                                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                                    HSC একাডেমিক ও মেন্টরশিপ
+                                </h3>
+                                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
+                                    সাইকেল ব্যাচ, ফাইনাল রিভিশন প্রোগ্রাম (FRP) ও বোর্ড থেকে এডমিশন ফাউন্ডেশন
+                                </p>
+                            </div>
+                            <div className="mt-5 pt-3 border-t border-emerald-200/50 dark:border-emerald-900/50 flex items-center justify-between text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+                                <span>সাইকেলসমূহ দেখুন</span>
+                                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                            </div>
+                        </button>
 
-                        const cardClasses = `group relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs hover:shadow-xl ${card.hoverBorder} transition-all duration-300 hover:-translate-y-1 text-left flex flex-col justify-between cursor-pointer`;
-
-                        if (card.linkTo) {
-                            return (
-                                <Link key={card.id} to={card.linkTo} className={cardClasses}>
-                                    {inner}
-                                </Link>
-                            );
-                        }
-
-                        return (
-                            <button
-                                key={card.id}
-                                type="button"
-                                onClick={() => handleWingClick(card.targetTab || 'highlight')}
-                                className={cardClasses}
-                            >
-                                {inner}
-                            </button>
-                        );
-                    })}
+                        {/* Bottom Right Card: Online MCQ Exam Hub */}
+                        <Link
+                            to="/student/exams"
+                            className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-50/90 via-white to-orange-50/50 dark:from-amber-950/40 dark:via-slate-900 dark:to-orange-950/30 border border-amber-200/80 dark:border-amber-900/60 hover:border-amber-500/60 p-6 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 text-left flex flex-col justify-between"
+                        >
+                            <div>
+                                <div className="flex items-center justify-between mb-4">
+                                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-lg shadow-amber-500/25 group-hover:scale-105 transition-transform">
+                                        <ClipboardList className="w-6 h-6" />
+                                    </div>
+                                    <span className="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 text-[11px] font-extrabold">
+                                        ১,৬৮৫+ এক্সাম
+                                    </span>
+                                </div>
+                                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                                    অনলাইন MCQ এক্সাম হাব
+                                </h3>
+                                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
+                                    ৭৪,৫০০+ প্রশ্ন, তাৎক্ষণিক রেজাল্ট, সঠিক উত্তরের ব্যাখ্যা ও লাইভ মেরিট লিস্ট
+                                </p>
+                            </div>
+                            <div className="mt-5 pt-3 border-t border-amber-200/60 dark:border-amber-900/50 flex items-center justify-between text-xs font-extrabold text-amber-700 dark:text-amber-400">
+                                <span>এক্সাম রুমে যান</span>
+                                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                            </div>
+                        </Link>
+                    </div>
                 </div>
             </section>
 
