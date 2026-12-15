@@ -21,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
     {
         if ($this->app->environment('production') || 
             request()->server('HTTP_X_FORWARDED_PROTO') === 'https' ||
-            str_contains(request()->getHost(), 'monologueedu.com')) {
+            str_contains(request()->getHost(), 'thuhashop.com')) {
             \Illuminate\Support\Facades\URL::forceScheme('https');
         }
 

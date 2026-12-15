@@ -151,7 +151,7 @@ export const AdminBackupPage: React.FC = () => {
     const [showCronInfo, setShowCronInfo] = useState(false);
     const [googleClientId, setGoogleClientId] = useState('');
     const [googleClientSecret, setGoogleClientSecret] = useState('');
-    const [driveFolderName, setDriveFolderName] = useState('MonologueEdu Backups');
+    const [driveFolderName, setDriveFolderName] = useState('EdGenie Backups');
 
     const [scheduleEnabled, setScheduleEnabled] = useState(false);
     const [scheduleFrequency, setScheduleFrequency] = useState<'daily' | 'weekly' | 'monthly' | 'custom_days'>('daily');
@@ -174,7 +174,7 @@ export const AdminBackupPage: React.FC = () => {
     const hydrateSettingsForm = useCallback((s: BackupSettingsData) => {
         setSettings(s);
         setGoogleClientId(s.google_client_id || '');
-        setDriveFolderName(s.google_drive_folder_name || 'MonologueEdu Backups');
+        setDriveFolderName(s.google_drive_folder_name || 'EdGenie Backups');
         setScheduleEnabled(Boolean(s.schedule_enabled));
         setScheduleFrequency(s.schedule_frequency || 'daily');
         setScheduleIntervalDays(Number(s.schedule_interval_days) || 1);
@@ -343,7 +343,7 @@ export const AdminBackupPage: React.FC = () => {
         try {
             const payload: Record<string, any> = {
                 google_client_id: googleClientId.trim(),
-                google_drive_folder_name: driveFolderName.trim() || 'MonologueEdu Backups',
+                google_drive_folder_name: driveFolderName.trim() || 'EdGenie Backups',
                 schedule_enabled: scheduleEnabled,
                 schedule_frequency: scheduleFrequency,
                 schedule_interval_days: scheduleFrequency === 'custom_days'
@@ -385,7 +385,7 @@ export const AdminBackupPage: React.FC = () => {
             if ((googleClientId.trim() && googleClientId.trim() !== settings?.google_client_id) || googleClientSecret.trim()) {
                 const credPayload: Record<string, any> = {
                     google_client_id: googleClientId.trim(),
-                    google_drive_folder_name: driveFolderName.trim() || 'MonologueEdu Backups',
+                    google_drive_folder_name: driveFolderName.trim() || 'EdGenie Backups',
                 };
                 if (googleClientSecret.trim()) {
                     credPayload.google_client_secret = googleClientSecret.trim();
@@ -1084,7 +1084,7 @@ export const AdminBackupPage: React.FC = () => {
                                         type="text"
                                         value={driveFolderName}
                                         onChange={(e) => setDriveFolderName(e.target.value)}
-                                        placeholder="MonologueEdu Backups"
+                                        placeholder="EdGenie Backups"
                                         className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-white"
                                     />
                                 </div>

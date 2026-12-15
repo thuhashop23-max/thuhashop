@@ -43,50 +43,30 @@ const DEFAULT_NAV_ITEMS: HeaderMenuItem[] = [
     },
     {
         id: '2',
-        label: 'কোর্সসমূহ',
-        label_en: 'Courses',
+        label: 'EdGenie এর প্রোগ্রামসমূহ',
+        label_en: 'EdGenie Programs',
         url: '/courses',
         is_external: false,
         highlight: false,
         children: [
-            { id: '2-1', label: 'সকল কোর্সসমূহ', label_en: 'All Courses', url: '/courses' },
-            { id: '2-2', label: 'HSC একাডেমিক সাইকেল', label_en: 'HSC Academic Cycle', url: '/courses' },
-            { id: '2-3', label: 'ইঞ্জিনিয়ারিং ও ভার্সিটি ভর্তি', label_en: 'Engineering & Varsity Admission', url: '/courses' },
-            { id: '2-4', label: 'ফ্রি ট্রায়াল ক্লাস', label_en: 'Free Trial Classes', url: '/courses?type=free' },
+            { id: '2-1', label: "HSC'25 ব্যাচের প্রোগ্রামসমূহ", label_en: "HSC'25 Programs", url: '/?tab=hsc25#programs' },
+            { id: '2-2', label: "HSC'26 ব্যাচের প্রোগ্রামসমূহ", label_en: "HSC'26 Programs", url: '/?tab=hsc26#programs' },
+            { id: '2-3', label: "HSC'27 ব্যাচের প্রোগ্রামসমূহ", label_en: "HSC'27 Programs", url: '/?tab=hsc27#programs' },
+            { id: '2-4', label: "HSC'28 ব্যাচের প্রোগ্রামসমূহ", label_en: "HSC'28 Programs", url: '/?tab=hsc28#programs' },
         ],
     },
     {
         id: '3',
-        label: 'বইসমূহ ও বান্ডেল',
-        label_en: 'Books & Bundles',
+        label: 'সকল কোর্স',
+        label_en: 'All Courses',
         url: '/courses',
         is_external: false,
         highlight: false,
-        children: [
-            { id: '3-1', label: 'কম্বো কোর্স বান্ডেল', label_en: 'Combo Course Bundles', url: '/courses' },
-            { id: '3-2', label: 'লেকচার শিট ও নোটবুক', label_en: 'Lecture Sheets & Notes', url: '/courses' },
-        ],
     },
     {
         id: '4',
-        label: 'ফ্রি রিসোর্স',
-        label_en: 'Free Resources',
-        url: '/courses?type=free',
-        is_external: false,
-        highlight: false,
-    },
-    {
-        id: '5',
-        label: 'যোগাযোগ',
-        label_en: 'Contact Us',
-        url: '/p/contact',
-        is_external: false,
-        highlight: false,
-    },
-    {
-        id: '6',
-        label: 'ই-বুক ও এক্সাম',
-        label_en: 'E-Books & Exams',
+        label: 'অনলাইন এক্সাম',
+        label_en: 'Online Exams',
         url: '/student/exams',
         is_external: false,
         highlight: true,
@@ -118,15 +98,13 @@ export const Navbar: React.FC = () => {
         headerSettings?.brand_title,
         headerSettings?.brand_title_en,
         language
-    ) || (settings?.site_name ? settings.site_name.split(' ')[0] : 'MONOLOGUE');
+    ) || settings?.site_name || 'EdGenie';
 
     const brandSubtitle = getLocalizedText(
         headerSettings?.brand_subtitle,
         headerSettings?.brand_subtitle_en,
         language
-    ) || (settings?.site_name && settings.site_name.split(' ').length > 1
-        ? settings.site_name.split(' ').slice(1).join(' ')
-        : 'EDU');
+    ) || '';
 
     const announcementText = getLocalizedText(
         headerSettings?.announcement_text,
@@ -217,7 +195,7 @@ export const Navbar: React.FC = () => {
     const bannerKey = `${headerSettings?.banner_image_url || ''}_${headerSettings?.banner_title || ''}_${headerSettings?.banner_bg_color || ''}`;
     const [bannerDismissed, setBannerDismissed] = useState<boolean>(() => {
         try {
-            return sessionStorage.getItem(`monologue_header_banner_dismissed_${bannerKey}`) === 'true';
+            return sessionStorage.getItem(`EdGenie_header_banner_dismissed_${bannerKey}`) === 'true';
         } catch {
             return false;
         }
@@ -225,7 +203,7 @@ export const Navbar: React.FC = () => {
 
     useEffect(() => {
         try {
-            const isDismissed = sessionStorage.getItem(`monologue_header_banner_dismissed_${bannerKey}`) === 'true';
+            const isDismissed = sessionStorage.getItem(`EdGenie_header_banner_dismissed_${bannerKey}`) === 'true';
             setBannerDismissed(isDismissed);
         } catch {
             setBannerDismissed(false);
@@ -235,7 +213,7 @@ export const Navbar: React.FC = () => {
     const handleDismissBanner = () => {
         setBannerDismissed(true);
         try {
-            sessionStorage.setItem(`monologue_header_banner_dismissed_${bannerKey}`, 'true');
+            sessionStorage.setItem(`EdGenie_header_banner_dismissed_${bannerKey}`, 'true');
         } catch {}
     };
 
@@ -280,65 +258,9 @@ export const Navbar: React.FC = () => {
                 </div>
             )}
 
-            <header className="py-2 sm:py-3.5 px-3 sm:px-6 lg:px-8 bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-md transition-all">
-                {/* Bondi Pathshala Style Floating Capsule Navbar */}
-                <div className="max-w-7xl mx-auto bg-white dark:bg-slate-900 rounded-full border border-slate-200/80 dark:border-slate-800 shadow-md shadow-sky-500/5 relative overflow-hidden flex items-center justify-between px-3 sm:px-4 py-1.5 sm:py-2">
-                {/* Left Side Organic Wavy Blue Gradient Accent */}
-                <svg
-                    className="absolute left-0 top-0 bottom-0 h-full w-24 sm:w-36 pointer-events-none select-none -z-0 rounded-l-full overflow-hidden"
-                    viewBox="0 0 140 60"
-                    preserveAspectRatio="none"
-                    fill="none"
-                >
-                    <path
-                        d="M0 0 H55 C80 15, 65 45, 115 60 H0 Z"
-                        fill="url(#bpLeftBlueGradient)"
-                        opacity="0.95"
-                    />
-                    <path
-                        d="M0 0 H40 C60 18, 50 38, 90 60 H0 Z"
-                        fill="#0284c7"
-                        opacity="0.45"
-                    />
-                    <path
-                        d="M0 10 C30 5, 45 40, 75 60 H0 Z"
-                        fill="#0369a1"
-                        opacity="0.3"
-                    />
-                    <defs>
-                        <linearGradient id="bpLeftBlueGradient" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stopColor="#0284c7" />
-                            <stop offset="50%" stopColor="#38bdf8" />
-                            <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.85" />
-                        </linearGradient>
-                    </defs>
-                </svg>
-
-                {/* Right Side Organic Wavy Orange/Amber Gradient Accent */}
-                <svg
-                    className="absolute right-0 top-0 bottom-0 h-full w-24 sm:w-40 pointer-events-none select-none -z-0 rounded-r-full overflow-hidden"
-                    viewBox="0 0 150 60"
-                    preserveAspectRatio="none"
-                    fill="none"
-                >
-                    <path
-                        d="M150 0 H80 C50 15, 70 45, 25 60 H150 Z"
-                        fill="url(#bpRightOrangeGradient)"
-                        opacity="0.95"
-                    />
-                    <path
-                        d="M150 0 H95 C75 18, 85 38, 45 60 H150 Z"
-                        fill="#f59e0b"
-                        opacity="0.4"
-                    />
-                    <defs>
-                        <linearGradient id="bpRightOrangeGradient" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stopColor="#f59e0b" />
-                            <stop offset="55%" stopColor="#fb923c" />
-                            <stop offset="100%" stopColor="#ea580c" />
-                        </linearGradient>
-                    </defs>
-                </svg>
+            <header className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-xs transition-all">
+                {/* Clean EdGenie / ThuhaShop Style Header */}
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] relative flex items-center justify-between">
 
                 {/* Brand Logo (Left) */}
                 <div className="relative z-10 pl-2 sm:pl-3 flex items-center shrink-0">
@@ -346,7 +268,7 @@ export const Navbar: React.FC = () => {
                         {logoUrl && !logoError ? (
                             <img
                                 src={logoUrl}
-                                alt={settings?.site_name || 'Monologue Edu'}
+                                alt={settings?.site_name || 'EdGenie'}
                                 onError={() => setLogoError(true)}
                                 style={{ height: `${logoHeight}px` }}
                                 className="w-auto max-w-[140px] sm:max-w-[190px] object-contain group-hover:scale-105 transition-transform drop-shadow-xs"
@@ -465,12 +387,12 @@ export const Navbar: React.FC = () => {
                             <Link
                                 key={item.id}
                                 to={item.url}
-                                className={`flex items-center gap-1.5 px-4 py-2 rounded-full font-bold text-xs sm:text-sm transition-all ${
+                                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-bold text-xs sm:text-sm transition-all ${
                                     isCurrentActive
-                                        ? 'bg-sky-100/90 text-sky-700 dark:bg-sky-950/80 dark:text-sky-300 shadow-2xs font-extrabold'
+                                        ? 'bg-[#e81140]/10 text-[#e81140] font-extrabold'
                                         : item.highlight
-                                            ? 'bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 hover:bg-amber-100 font-bold'
-                                            : 'text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                                            ? 'bg-[#e81140]/10 text-[#e81140] hover:bg-[#e81140]/20 font-bold'
+                                            : 'text-slate-700 dark:text-slate-200 hover:text-[#e81140] hover:bg-slate-50 dark:hover:bg-slate-800'
                                 }`}
                             >
                                 {item.url === '/' && <Home className={`w-4 h-4 ${isCurrentActive ? 'text-sky-600 fill-sky-600' : 'text-slate-400'}`} />}
@@ -618,21 +540,13 @@ export const Navbar: React.FC = () => {
                             </button>
                         </div>
                     ) : (
-                        <div className="flex items-center gap-1.5 sm:gap-2">
-                            {/* লগইন (Login) Pill Button */}
+                        <div className="flex items-center gap-2">
+                            {/* Join Now (#e81140 EdGenie Primary Button) */}
                             <Link
                                 to="/login"
-                                className="px-4 sm:px-6 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-extrabold text-white bg-gradient-to-r from-sky-500 via-sky-600 to-blue-600 hover:from-sky-600 hover:to-blue-700 shadow-md shadow-sky-500/25 transition-all transform active:scale-95 cursor-pointer"
+                                className="px-5 sm:px-6 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-bold text-white bg-[#e81140] hover:bg-[#c70d36] shadow-md shadow-[#e81140]/25 transition-all transform active:scale-95 cursor-pointer whitespace-nowrap"
                             >
-                                লগইন
-                            </Link>
-
-                            {/* এখনই শুরু করুন (Get Started) Orange/Amber Pill Button */}
-                            <Link
-                                to="/courses"
-                                className="px-4 sm:px-6 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-extrabold text-white bg-gradient-to-r from-orange-500 via-amber-500 to-orange-500 hover:from-orange-600 hover:to-amber-600 shadow-md shadow-orange-500/25 transition-all transform active:scale-95 cursor-pointer whitespace-nowrap hidden sm:inline-flex"
-                            >
-                                এখনই শুরু করুন
+                                Join Now
                             </Link>
                         </div>
                     )}

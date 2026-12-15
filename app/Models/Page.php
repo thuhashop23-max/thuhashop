@@ -82,7 +82,7 @@ class Page extends Model
                 'title' => 'Why Choose Us Section',
                 'settings' => [
                     'sectionTag' => 'আমাদের বিশেষত্ব',
-                    'sectionTitle' => 'কেন মনোলগ এডু শিক্ষার্থীদের প্রথম পছন্দ?',
+                    'sectionTitle' => 'কেন EdGenie শিক্ষার্থীদের প্রথম পছন্দ?',
                     'sectionSub' => 'শুধু মুখস্থ বিদ্যা নয়, প্রতিটি টপিকের গভীর কনসেপ্ট এবং বাস্তবসম্মত ট্রিকস শিখিয়ে আমরা শিক্ষার্থীদের শীর্ষে পৌঁছে দিই।',
                     'items' => [
                         [
@@ -199,7 +199,7 @@ class Page extends Model
                             'role' => 'বুয়েট \'২৩ ব্যাচ',
                             'rating' => 5,
                             'avatar' => '',
-                            'quote' => 'মনোলগ এডুর ফিজিক্স ও ম্যাথ ক্লাসগুলো আমার কনসেপ্ট পুরো পাল্টে দিয়েছে। বিশেষ করে ডাউট সলভিং সিস্টেম অতুলনীয়!'
+                            'quote' => 'EdGenieর ফিজিক্স ও ম্যাথ ক্লাসগুলো আমার কনসেপ্ট পুরো পাল্টে দিয়েছে। বিশেষ করে ডাউট সলভিং সিস্টেম অতুলনীয়!'
                         ],
                         [
                             'id' => 'test_2',
@@ -231,7 +231,7 @@ class Page extends Model
                     'items' => [
                         [
                             'id' => 'faq_1',
-                            'q' => 'মনোলগ এডু (Monologue Edu)-তে কোর্স কীভাবে কিনব বা ভর্তি হব?',
+                            'q' => 'EdGenie-তে কোর্স কীভাবে কিনব বা ভর্তি হব?',
                             'a' => 'যেকোনো কোর্সের কার্ডে থাকা "কোর্সটি কিনুন" বাটনে ক্লিক করুন। এরপর বিকাশ, নগদ বা রকেটের মাধ্যমে পেমেন্ট করে TrxID সাবমিট করলেই খুব দ্রুত আপনার কোর্স এনরোলমেন্ট সক্রিয় হয়ে যাবে।'
                         ],
                         [
@@ -392,7 +392,7 @@ class Page extends Model
                     'status' => 'published',
                     'layout_type' => 'category',
                     'is_system' => false,
-                    'meta_title' => $category->name . ' - Monologue Edu',
+                    'meta_title' => $category->name . ' - EdGenie',
                     'meta_description' => $category->description ?? ($category->name . ' courses and materials.'),
                     'blocks' => static::defaultCategoryBlocks($category),
                 ]
@@ -409,7 +409,7 @@ class Page extends Model
                 'status' => 'published',
                 'layout_type' => 'builder',
                 'is_system' => true,
-                'meta_title' => 'All Courses - Monologue Edu',
+                'meta_title' => 'All Courses - EdGenie',
                 'meta_description' => 'Browse all subject-based preparation courses.',
                 'blocks' => static::defaultCoursesBlocks(),
             ]

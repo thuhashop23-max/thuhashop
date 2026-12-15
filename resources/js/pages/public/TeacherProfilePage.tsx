@@ -173,7 +173,7 @@ export const TeacherProfilePage: React.FC = () => {
                             <div>
                                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 text-xs font-bold border border-sky-200/80 dark:border-sky-800/80 mb-2.5">
                                     <Sparkles className="w-3.5 h-3.5 text-sky-500" />
-                                    <span>মনোলগ এডু ফ্যাকাল্টি মেম্বার</span>
+                                    <span>EdGenie ফ্যাকাল্টি মেম্বার</span>
                                 </div>
 
                                 <h1 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -195,7 +195,7 @@ export const TeacherProfilePage: React.FC = () => {
 
                             {/* Bio */}
                             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
-                                {teacher.bio || 'মনোলগ এডুর অভিজ্ঞ ও নিবেদিতপ্রাণ শিক্ষক। শিক্ষার্থীদের জন্য জটিল বিষয়গুলো সহজ ও সাবলীলভাবে উপস্থাপন করে কনসেপচুয়াল মাস্টারি তৈরি করাই তাঁর প্রধান লক্ষ্য।'}
+                                {teacher.bio || 'EdGenieর অভিজ্ঞ ও নিবেদিতপ্রাণ শিক্ষক। শিক্ষার্থীদের জন্য জটিল বিষয়গুলো সহজ ও সাবলীলভাবে উপস্থাপন করে কনসেপচুয়াল মাস্টারি তৈরি করাই তাঁর প্রধান লক্ষ্য।'}
                             </p>
 
                             {/* Quick Stats Bar */}

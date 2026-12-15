@@ -33,7 +33,7 @@ class DatabaseDumpService
         $tablesCount = 0;
 
         try {
-            $appName = config('app.name', 'Monologue Edu');
+            $appName = config('app.name', 'EdGenie');
             $appUrl = config('app.url', '');
             $timestamp = now()->toIso8601String();
 

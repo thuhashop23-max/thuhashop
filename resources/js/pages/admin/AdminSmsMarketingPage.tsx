@@ -551,7 +551,7 @@ export const AdminSmsMarketingPage: React.FC = () => {
                                 },
                                 {
                                     title: 'Discount Offer Announcement',
-                                    text: 'Dear {name}, enjoy a 50% discount on all courses at Monologue Edu! Enroll today at monologueedu.com.'
+                                    text: 'Dear {name}, enjoy a 50% discount on all courses at EdGenie! Enroll today at thuhashop.com.'
                                 },
                                 {
                                     title: 'Urgent Notice',

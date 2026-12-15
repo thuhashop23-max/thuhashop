@@ -47,14 +47,14 @@ class WebsiteSetting extends Model
             'ios_in_app_checkout' => false,
             'min_android_version' => '1.0.0',
             'latest_android_version' => '1.0.0',
-            'android_store_url' => 'https://monologueedu.com',
+            'android_store_url' => 'https://main.thuhashop.com',
             'min_ios_version' => '1.0.0',
             'latest_ios_version' => '1.0.0',
-            'ios_store_url' => 'https://monologueedu.com',
+            'ios_store_url' => 'https://main.thuhashop.com',
             'maintenance_mode' => false,
             'maintenance_message' => 'অ্যাপটি বর্তমানে আপডেট হচ্ছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
             'support_whatsapp' => '',
-            'website_url' => 'https://monologueedu.com',
+            'website_url' => 'https://main.thuhashop.com',
         ];
     }
 
@@ -75,12 +75,12 @@ class WebsiteSetting extends Model
             'show_auth_buttons' => true,
             'logo_url' => null,
             'logo_height' => 44,
-            'brand_title' => 'Monologue',
-            'brand_subtitle' => 'Edu',
+            'brand_title' => 'EdGenie',
+            'brand_subtitle' => '',
             'announcement_enabled' => false,
-            'announcement_text' => '🎉 নতুন ব্যাচে ভর্তি চলছে! ২০% ছাড়ে এখনই এনরোল করুন।',
+            'announcement_text' => '🎉 নতুন ব্যাচে ভর্তি চলছে! এখনই এনরোল করুন।',
             'announcement_link' => '/courses',
-            'announcement_bg' => '#0284c7',
+            'announcement_bg' => '#e81140',
             'cta_button_enabled' => false,
             'cta_button_text' => 'ফ্রি ক্লাস',
             'cta_button_link' => '/courses?type=free',
@@ -167,37 +167,38 @@ class WebsiteSetting extends Model
     public static function defaultFooterSettings(): array
     {
         return [
-            'bg_color' => '#0f172a',
-            'brand_title' => 'Monologue',
-            'brand_subtitle' => 'Edu',
-            'description' => 'Bangladesh’s leading online learning platform. Prepare for exams with the best mentors.',
-            'badge_text' => '100% Trusted & Quality Online Education',
+            'bg_color' => '#0C0E14',
+            'brand_title' => 'EdGenie',
+            'brand_subtitle' => '',
+            'description' => 'Trade License Number : TRAD/DSCC/022070/2025',
+            'badge_text' => 'আমাদের সাথে কানেক্টেড থাকুন',
             'show_badge' => true,
-            'column_2_title' => 'Quick Links',
+            'column_2_title' => 'তথ্য সমূহ',
             'column_2_links' => [
-                ['id' => '1', 'label' => 'Home', 'url' => '/'],
-                ['id' => '2', 'label' => 'All Courses', 'url' => '/courses'],
-                ['id' => '3', 'label' => 'Physics Courses', 'url' => '/courses?category=hsc-physics'],
-                ['id' => '4', 'label' => 'Admission Preparation', 'url' => '/courses?category=admission'],
+                ['id' => '1', 'label' => 'Terms and Conditions', 'url' => '/p/terms'],
+                ['id' => '2', 'label' => 'Return and Refund Policy', 'url' => '/p/terms'],
+                ['id' => '3', 'label' => 'Privacy Policy', 'url' => '/p/privacy-policy'],
+                ['id' => '4', 'label' => 'সকল কোর্সসমূহ', 'url' => '/courses'],
             ],
-            'column_3_title' => 'Course Categories',
+            'column_3_title' => 'প্রোগ্রামসমূহ',
             'column_3_links' => [
-                ['id' => '1', 'label' => 'HSC Physics', 'url' => '/courses?category=hsc-physics'],
-                ['id' => '2', 'label' => 'HSC Chemistry', 'url' => '/courses?category=chemistry'],
-                ['id' => '3', 'label' => 'Higher Mathematics', 'url' => '/courses?category=math'],
-                ['id' => '4', 'label' => 'Admission Preparation', 'url' => '/courses?category=admission'],
+                ['id' => '1', 'label' => 'HSC\'25 ব্যাচ', 'url' => '/#hsc25'],
+                ['id' => '2', 'label' => 'HSC\'26 ব্যাচ', 'url' => '/#hsc26'],
+                ['id' => '3', 'label' => 'HSC\'27 ব্যাচ', 'url' => '/#hsc27'],
+                ['id' => '4', 'label' => 'HSC\'28 ব্যাচ', 'url' => '/#hsc28'],
             ],
-            'column_4_title' => 'Contact Us',
-            'phone' => '+880 1700 000000',
-            'phone_hours' => '10 AM - 10 PM (Sat - Thu)',
-            'email' => 'support@monologueedu.com',
-            'address' => 'Dhaka, Bangladesh',
+            'column_4_title' => 'যোগাযোগ',
+            'phone' => '01643211561',
+            'phone_hours' => '01643211561 (WhatsApp)',
+            'email' => 'support@thuhashop.com',
+            'address' => '37/2, Pritam Zaman Tower (Level-10), Room No.-1104, Purana Paltan, Kalvert Road, Dhaka-1000',
             'social_links' => [
-                ['id' => '1', 'platform' => 'facebook', 'url' => 'https://facebook.com'],
-                ['id' => '2', 'platform' => 'youtube', 'url' => 'https://youtube.com'],
+                ['id' => '1', 'platform' => 'facebook', 'url' => 'https://www.facebook.com/profile.php?id=61558253651874'],
+                ['id' => '2', 'platform' => 'youtube', 'url' => 'https://www.youtube.com/@TajwarHasnatThuha'],
+                ['id' => '3', 'platform' => 'telegram', 'url' => 'https://t.me/edgenieadmission'],
             ],
-            'copyright_text' => '© 2026 Monologue Edu. All rights reserved.',
-            'bottom_credit' => 'Crafted with ❤️ for passionate learners',
+            'copyright_text' => 'স্বত্ব © ২০২৬ EdGenie কর্তৃক সর্বস্বত্ব সংরক্ষিত',
+            'bottom_credit' => 'EdGenie Online Learning Platform',
         ];
     }
 
@@ -237,7 +238,7 @@ class WebsiteSetting extends Model
             'enabled' => true,
             'environment' => 'live', // 'sandbox' or 'live'
             'live_api_url' => 'https://engine.shurjopayment.com',
-            'live_username' => 'Monologue Edu',
+            'live_username' => 'EdGenie',
             'live_password' => 'FMN4G@wK*!5p',
             'live_prefix' => 'MLE',
             'sandbox_api_url' => 'https://sandbox.shurjopayment.com',
@@ -321,16 +322,16 @@ class WebsiteSetting extends Model
         $setting = static::first();
         if (! $setting) {
             $setting = static::create([
-                'site_name' => 'Monologue Edu',
+                'site_name' => 'EdGenie',
                 'site_tagline' => 'Premier Online Learning & EdTech Platform',
                 'default_language' => 'en',
                 'logo_url' => null,
                 'favicon_url' => null,
-                'contact_email' => 'support@monologueedu.com',
+                'contact_email' => 'support@thuhashop.com',
                 'contact_phone' => '+880 1700 000000',
                 'primary_color' => '#0ea5e9',
                 'secondary_color' => '#0f172a',
-                'copyright_text' => '© 2026 Monologue Edu. All rights reserved.',
+                'copyright_text' => '© 2026 EdGenie. All rights reserved.',
                 'header_settings' => static::defaultHeaderSettings(),
                 'footer_settings' => static::defaultFooterSettings(),
                 'manual_payment_settings' => static::defaultManualPaymentSettings(),
@@ -340,26 +341,23 @@ class WebsiteSetting extends Model
             ]);
         }
 
-        // Ensure defaults if existing record was created prior to columns
-        if ($setting->site_name === 'Novonex Academy') {
+        // Ensure defaults if existing record was created prior to rebrand
+        if (in_array($setting->site_name, ['Novonex Academy', 'Monologue Edu'], true)) {
             $header = $setting->header_settings ?? [];
-            if (isset($header['brand_title']) && $header['brand_title'] === 'Novonex') {
-                $header['brand_title'] = 'Monologue';
-                $header['brand_subtitle'] = 'Edu';
+            if (empty($header['brand_title']) || in_array($header['brand_title'], ['Novonex', 'Monologue', 'Monologue Edu'], true)) {
+                $header['brand_title'] = 'EdGenie';
+                $header['brand_subtitle'] = '';
             }
-            $footer = $setting->footer_settings ?? [];
-            if (isset($footer['brand_title']) && $footer['brand_title'] === 'Novonex') {
-                $footer['brand_title'] = 'Monologue';
-                $footer['brand_subtitle'] = 'Edu';
-                $footer['email'] = 'support@monologueedu.com';
-                $footer['copyright_text'] = '© 2026 Monologue Edu. All rights reserved.';
-            }
+            $footer = static::defaultFooterSettings();
 
             $setting->update([
-                'site_name' => 'Monologue Edu',
-                'site_tagline' => 'Premier Online Learning & EdTech Platform',
-                'contact_email' => 'support@monologueedu.com',
-                'copyright_text' => '© 2026 Monologue Edu. All rights reserved.',
+                'site_name' => 'EdGenie',
+                'site_tagline' => 'Medical, Varsity & HSC Academic Platform',
+                'contact_email' => 'support@thuhashop.com',
+                'contact_phone' => '01643211561',
+                'primary_color' => '#e81140',
+                'secondary_color' => '#0C0E14',
+                'copyright_text' => 'স্বত্ব © ২০২৬ EdGenie কর্তৃক সর্বস্বত্ব সংরক্ষিত',
                 'header_settings' => $header,
                 'footer_settings' => $footer,
             ]);

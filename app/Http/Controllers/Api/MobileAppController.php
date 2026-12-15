@@ -38,7 +38,7 @@ class MobileAppController extends Controller
         );
 
         return response()->json([
-            'site_name' => $settings->site_name ?: 'Monologue Edu',
+            'site_name' => $settings->site_name ?: 'EdGenie',
             'site_tagline' => $settings->site_tagline ?: 'Smart Learning Platform',
             'logo_url' => $settings->logo_url,
             'primary_color' => $settings->primary_color ?: '#0B4B34',

@@ -13,11 +13,10 @@ export const Footer: React.FC = () => {
 
     const logoUrl = footer?.logo_url || settings?.logo_url || settings?.header_settings?.logo_url;
 
-    const bgColor = footer?.bg_color || '#0f172a';
+    const bgColor = footer?.bg_color || '#0C0E14';
     const brandTitle = getLocalizedText(footer?.brand_title, footer?.brand_title_en, language)
-        || (settings?.site_name ? settings.site_name.split(' ')[0] : 'Monologue');
-    const brandSubtitle = getLocalizedText(footer?.brand_subtitle, footer?.brand_subtitle_en, language)
-        || (settings?.site_name && settings.site_name.split(' ').length > 1 ? settings.site_name.split(' ').slice(1).join(' ') : 'Edu');
+        || settings?.site_name || 'EdGenie';
+    const brandSubtitle = getLocalizedText(footer?.brand_subtitle, footer?.brand_subtitle_en, language) || '';
 
     const description = getLocalizedText(footer?.description, footer?.description_en, language) || t.footer.desc;
     const showBadge = footer?.show_badge !== false;
@@ -54,7 +53,7 @@ export const Footer: React.FC = () => {
     const col4Title = getLocalizedText(footer?.column_4_title, footer?.column_4_title_en, language) || t.footer.contactUs;
     const phone = footer?.phone || settings?.contact_phone || '+880 1700 000000';
     const phoneHours = getLocalizedText(footer?.phone_hours, footer?.phone_hours_en, language) || t.footer.hotlineTime;
-    const email = footer?.email || settings?.contact_email || 'support@monologueedu.com';
+    const email = footer?.email || settings?.contact_email || 'support@thuhashop.com';
     const address = getLocalizedText(footer?.address, footer?.address_en, language) || 'Dhaka, Bangladesh';
     const socialLinks = footer?.social_links || [];
 
@@ -84,11 +83,11 @@ export const Footer: React.FC = () => {
                                 </Link>
                             ) : (
                                 <>
-                                    <div className="w-10 h-10 rounded-xl bg-sky-500 flex items-center justify-center text-white shadow-md shadow-sky-500/20">
+                                    <div className="w-10 h-10 rounded-xl bg-[#e81140] flex items-center justify-center text-white shadow-md shadow-[#e81140]/25">
                                         <BookOpen className="w-6 h-6" />
                                     </div>
                                     <span className="text-2xl font-black text-white tracking-tight">
-                                        {brandTitle} <span className="text-sky-400">{brandSubtitle}</span>
+                                        {brandTitle} {brandSubtitle && <span className="text-[#e81140]">{brandSubtitle}</span>}
                                     </span>
                                 </>
                             )}
@@ -150,9 +149,9 @@ export const Footer: React.FC = () => {
                         <ul className="space-y-3 text-sm">
                             {phone && (
                                 <li className="flex items-start gap-3">
-                                    <Phone className="w-4 h-4 text-sky-400 mt-1 shrink-0" />
+                                    <Phone className="w-4 h-4 text-[#e81140] mt-1 shrink-0" />
                                     <div>
-                                        <span>{phone}</span>
+                                        <a href={`tel:${phone}`} className="hover:text-white transition-colors">{phone}</a>
                                         {phoneHours && (
                                             <div className="text-xs text-slate-400 mt-0.5">{phoneHours}</div>
                                         )}
@@ -161,13 +160,13 @@ export const Footer: React.FC = () => {
                             )}
                             {email && (
                                 <li className="flex items-center gap-3">
-                                    <Mail className="w-4 h-4 text-sky-400 shrink-0" />
-                                    <span>{email}</span>
+                                    <Mail className="w-4 h-4 text-[#e81140] shrink-0" />
+                                    <a href={`mailto:${email}`} className="hover:text-white transition-colors">{email}</a>
                                 </li>
                             )}
                             {address && (
                                 <li className="flex items-start gap-3">
-                                    <MapPin className="w-4 h-4 text-sky-400 mt-1 shrink-0" />
+                                    <MapPin className="w-4 h-4 text-[#e81140] mt-1 shrink-0" />
                                     <span>{address}</span>
                                 </li>
                             )}

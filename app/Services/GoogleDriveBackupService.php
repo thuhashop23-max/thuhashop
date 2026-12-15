@@ -206,7 +206,7 @@ class GoogleDriveBackupService
     public function ensureBackupFolder(BackupSetting $settings, ?string $accessToken = null): string
     {
         $accessToken = $accessToken ?? $this->getValidAccessToken($settings);
-        $folderName = trim((string) ($settings->google_drive_folder_name ?: 'MonologueEdu Backups'));
+        $folderName = trim((string) ($settings->google_drive_folder_name ?: 'EdGenie Backups'));
 
         // Verify cached folder ID still exists and is not trashed
         if (! empty($settings->google_drive_folder_id)) {
@@ -297,7 +297,7 @@ class GoogleDriveBackupService
                     'parents' => [$folderId],
                     'description' => sprintf(
                         '%s backup (%s) created at %s',
-                        config('app.name', 'Monologue Edu'),
+                        config('app.name', 'EdGenie'),
                         $backup->scope,
                         optional($backup->created_at)->toIso8601String()
                     ),
@@ -432,7 +432,7 @@ class GoogleDriveBackupService
             'account_name' => $data['user']['displayName'] ?? $settings->google_account_name,
             'account_email' => $data['user']['emailAddress'] ?? $settings->google_account_email,
             'folder_id' => $folderId,
-            'folder_name' => $settings->google_drive_folder_name ?: 'MonologueEdu Backups',
+            'folder_name' => $settings->google_drive_folder_name ?: 'EdGenie Backups',
             'storage_limit_bytes' => isset($quota['limit']) ? (int) $quota['limit'] : null,
             'storage_usage_bytes' => isset($quota['usage']) ? (int) $quota['usage'] : null,
         ];

@@ -250,7 +250,7 @@ export const StudentDashboardLayout: React.FC = () => {
                                 {logoUrl && !logoError ? (
                                     <img
                                         src={logoUrl}
-                                        alt={settings?.site_name || 'Monologue Edu'}
+                                        alt={settings?.site_name || 'EdGenie'}
                                         onError={() => setLogoError(true)}
                                         className="h-9 w-auto max-w-[140px] object-contain group-hover:scale-105 transition-transform"
                                     />
@@ -260,7 +260,7 @@ export const StudentDashboardLayout: React.FC = () => {
                                             <GraduationCap className="w-5 h-5" />
                                         </div>
                                         <span className="font-extrabold text-base tracking-tight text-slate-900">
-                                            {settings?.site_name || 'Monologue'}
+                                            {settings?.site_name || 'EdGenie'}
                                         </span>
                                     </div>
                                 )}

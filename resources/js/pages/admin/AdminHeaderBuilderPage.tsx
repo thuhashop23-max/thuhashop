@@ -37,8 +37,8 @@ const DEFAULT_HEADER_SETTINGS: HeaderSettings = {
     show_auth_buttons: true,
     logo_url: null,
     logo_height: 44,
-    brand_title: 'Monologue',
-    brand_title_en: 'Monologue',
+    brand_title: 'EdGenie',
+    brand_title_en: 'EdGenie',
     brand_subtitle: 'Edu',
     brand_subtitle_en: 'Edu',
     announcement_enabled: false,
@@ -331,7 +331,7 @@ export const AdminHeaderBuilderPage: React.FC = () => {
     };
 
     // Localized values for Live Preview based on previewLang toggle
-    const previewBrandTitle = getLocalizedText(headerSettings.brand_title, headerSettings.brand_title_en, previewLang) || 'Monologue';
+    const previewBrandTitle = getLocalizedText(headerSettings.brand_title, headerSettings.brand_title_en, previewLang) || 'EdGenie';
     const previewBrandSubtitle = getLocalizedText(headerSettings.brand_subtitle, headerSettings.brand_subtitle_en, previewLang) || 'Edu';
     const previewAnnouncementText = getLocalizedText(headerSettings.announcement_text, headerSettings.announcement_text_en, previewLang);
     const previewCtaText = getLocalizedText(headerSettings.cta_button_text, headerSettings.cta_button_text_en, previewLang) || 'Free Classes';
@@ -743,7 +743,7 @@ export const AdminHeaderBuilderPage: React.FC = () => {
                                                 value={headerSettings.brand_title || ''}
                                                 onChange={(e) => handleUpdate('brand_title', e.target.value)}
                                                 className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium"
-                                                placeholder="e.g. Monologue"
+                                                placeholder="e.g. EdGenie"
                                             />
                                         </div>
                                         <div>
@@ -755,7 +755,7 @@ export const AdminHeaderBuilderPage: React.FC = () => {
                                                 value={headerSettings.brand_title_en || ''}
                                                 onChange={(e) => handleUpdate('brand_title_en', e.target.value)}
                                                 className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium"
-                                                placeholder="e.g. Monologue"
+                                                placeholder="e.g. EdGenie"
                                             />
                                         </div>
                                     </div>

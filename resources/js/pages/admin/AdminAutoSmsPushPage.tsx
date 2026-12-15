@@ -41,7 +41,7 @@ const AVAILABLE_TAGS = [
     { tag: '{bundle_title}', label: 'Bundle Title', desc: 'Title of the enrolled course bundle' },
     { tag: '{order_id}', label: 'Order ID', desc: 'Unique order identifier' },
     { tag: '{amount}', label: 'Amount Paid', desc: 'Final amount paid in BDT' },
-    { tag: '{site_name}', label: 'Site Name', desc: 'Monologue Edu' },
+    { tag: '{site_name}', label: 'Site Name', desc: 'EdGenie' },
     { tag: '{login_url}', label: 'Login URL', desc: 'Direct portal login link' },
 ];
 
@@ -610,8 +610,8 @@ export const AdminAutoSmsPushPage: React.FC = () => {
             .replace(/{bundle_title}/g, 'HSC Science Complete Bundle')
             .replace(/{order_id}/g, 'ORD-10293')
             .replace(/{amount}/g, '৳2,500.00')
-            .replace(/{site_name}/g, 'Monologue Edu')
-            .replace(/{login_url}/g, 'https://monologueedu.com/login');
+            .replace(/{site_name}/g, 'EdGenie')
+            .replace(/{login_url}/g, 'https://main.thuhashop.com/login');
     };
 
     if (loading) {
@@ -889,8 +889,8 @@ export const AdminAutoSmsPushPage: React.FC = () => {
                             onChange={(e) => setTemplateText(e.target.value)}
                             placeholder={
                                 targetType === 'bundle'
-                                    ? 'Dear {student_name}, congratulations on enrolling in {bundle_title}! Access your courses at {login_url} - Monologue Edu'
-                                    : 'Dear {student_name}, welcome to {course_title}! Join our batch group: https://t.me/... - Monologue Edu'
+                                    ? 'Dear {student_name}, congratulations on enrolling in {bundle_title}! Access your courses at {login_url} - EdGenie'
+                                    : 'Dear {student_name}, welcome to {course_title}! Join our batch group: https://t.me/... - EdGenie'
                             }
                             className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-sky-500"
                             required

@@ -215,7 +215,7 @@ class OtpController extends Controller
             'payload' => ['purpose' => 'exam_phone_verification', 'user_id' => $user->id],
         ]);
 
-        $smsMessage = "Monologue Edu পরীক্ষা ভেরিফিকেশন OTP কোড: {$otpCode}। এটি {$expMinutes} মিনিট কার্যকর থাকবে।";
+        $smsMessage = "EdGenie পরীক্ষা ভেরিফিকেশন OTP কোড: {$otpCode}। এটি {$expMinutes} মিনিট কার্যকর থাকবে।";
         $smsService->sendSms($normalizedPhone, $smsMessage);
 
         return response()->json([

@@ -220,7 +220,7 @@ class AdminUserController extends Controller
                 ['user_id' => $user->id],
                 [
                     'designation' => $request->input('designation') ?: 'শিক্ষক (Instructor)',
-                    'institution' => $request->input('institution') ?: 'মনোলগ এডু ফ্যাকাল্টি',
+                    'institution' => $request->input('institution') ?: 'EdGenie ফ্যাকাল্টি',
                     'photo_url' => $request->input('photo_url'),
                     'bio' => $request->input('bio'),
                     'is_featured' => true,

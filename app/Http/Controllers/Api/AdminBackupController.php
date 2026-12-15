@@ -283,7 +283,7 @@ class AdminBackupController extends Controller
         }
 
         if (array_key_exists('google_drive_folder_name', $validated)) {
-            $newFolderName = trim((string) $validated['google_drive_folder_name']) ?: 'MonologueEdu Backups';
+            $newFolderName = trim((string) $validated['google_drive_folder_name']) ?: 'EdGenie Backups';
             if ($newFolderName !== $settings->google_drive_folder_name) {
                 $settings->google_drive_folder_name = $newFolderName;
                 $settings->google_drive_folder_id = null; // Force lookup/create on next upload

@@ -30,7 +30,7 @@ class AutoSmsPushController extends Controller
         } catch (\Throwable $e) {
             $setting = (object) [
                 'enabled' => true,
-                'general_template' => "Dear {student_name}, thank you for purchasing \"{course_title}\" at Monologue Edu! Log in to start learning: {login_url}",
+                'general_template' => "Dear {student_name}, thank you for purchasing \"{course_title}\" at EdGenie! Log in to start learning: {login_url}",
             ];
         }
 
@@ -166,7 +166,7 @@ class AutoSmsPushController extends Controller
 
         $rendered = str_replace(
             ['{student_name}', '{course_title}', '{bundle_title}', '{order_id}', '{amount}', '{site_name}', '{login_url}'],
-            ['Test Student', $courseTitle, $bundleTitle, 'ORD-9988', '৳1,500.00', 'Monologue Edu', url('/login')],
+            ['Test Student', $courseTitle, $bundleTitle, 'ORD-9988', '৳1,500.00', 'EdGenie', url('/login')],
             $validated['template']
         );
 

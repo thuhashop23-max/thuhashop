@@ -434,7 +434,7 @@ export const CourseDetailsPage: React.FC = () => {
                                             </div>
                                         </div>
                                         <div>
-                                            <h4 className="font-bold text-slate-900 text-base">মনোলগ এডু বিশেষজ্ঞ ফ্যাকাল্টি</h4>
+                                            <h4 className="font-bold text-slate-900 text-base">EdGenie বিশেষজ্ঞ ফ্যাকাল্টি</h4>
                                             <p className="text-xs text-slate-500 font-medium mt-0.5">অভিজ্ঞ একাডেমিক ও ভর্তি মেন্টরবৃন্দ</p>
                                         </div>
                                     </div>

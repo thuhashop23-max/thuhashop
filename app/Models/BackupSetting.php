@@ -81,7 +81,7 @@ class BackupSetting extends Model
                     $table->string('google_account_name')->nullable();
                     $table->string('google_account_avatar', 500)->nullable();
                     $table->string('google_drive_folder_id')->nullable();
-                    $table->string('google_drive_folder_name')->default('MonologueEdu Backups');
+                    $table->string('google_drive_folder_name')->default('EdGenie Backups');
                     $table->boolean('schedule_enabled')->default(false);
                     $table->string('schedule_frequency', 30)->default('daily');
                     $table->unsignedInteger('schedule_interval_days')->default(1);
@@ -113,7 +113,7 @@ class BackupSetting extends Model
         $setting = static::first();
         if (! $setting) {
             $setting = static::create([
-                'google_drive_folder_name' => 'MonologueEdu Backups',
+                'google_drive_folder_name' => 'EdGenie Backups',
                 'schedule_enabled' => false,
                 'schedule_frequency' => self::FREQ_DAILY,
                 'schedule_interval_days' => 1,
@@ -275,7 +275,7 @@ class BackupSetting extends Model
             'google_account_name' => $this->google_account_name,
             'google_account_avatar' => $this->google_account_avatar,
             'google_drive_folder_id' => $this->google_drive_folder_id,
-            'google_drive_folder_name' => $this->google_drive_folder_name ?: 'MonologueEdu Backups',
+            'google_drive_folder_name' => $this->google_drive_folder_name ?: 'EdGenie Backups',
             'schedule_enabled' => (bool) $this->schedule_enabled,
             'schedule_frequency' => $this->schedule_frequency ?: self::FREQ_DAILY,
             'schedule_interval_days' => max(1, (int) ($this->schedule_interval_days ?: 1)),

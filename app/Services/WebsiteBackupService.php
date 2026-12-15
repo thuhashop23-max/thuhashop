@@ -55,7 +55,7 @@ class WebsiteBackupService
         $useZip = class_exists(ZipArchive::class);
         $ext = $useZip ? 'zip' : 'tar.gz';
 
-        $siteSlug = Str::slug((string) config('app.name', 'monologueedu'), '_') ?: 'monologueedu';
+        $siteSlug = Str::slug((string) config('app.name', 'EdGenie'), '_') ?: 'EdGenie';
         $timestamp = now()->format('Y-m-d_H-i-s');
         $rand = strtolower(Str::random(6));
         $filename = "{$siteSlug}_{$scope}_{$timestamp}_{$rand}.{$ext}";
@@ -404,7 +404,7 @@ class WebsiteBackupService
             'include_vendor' => $includeVendor,
             'trigger_type' => $backup->trigger_type,
             'schedule_label' => $backup->schedule_label,
-            'app_name' => config('app.name', 'Monologue Edu'),
+            'app_name' => config('app.name', 'EdGenie'),
             'source_url' => config('app.url', ''),
             'php_version' => PHP_VERSION,
             'laravel_version' => app()->version(),
@@ -421,7 +421,7 @@ class WebsiteBackupService
     {
         return implode("\n", [
             '======================================================================',
-            '  ' . ($manifest['app_name'] ?? 'Monologue Edu') . ' — Full Website & Database Backup Package',
+            '  ' . ($manifest['app_name'] ?? 'EdGenie') . ' — Full Website & Database Backup Package',
             '======================================================================',
             '',
             'Created At   : ' . ($manifest['created_at'] ?? ''),

@@ -129,10 +129,10 @@ export const PlyrVideoPlayer: React.FC<PlyrVideoPlayerProps> = ({
     // Dynamically build watermark display text based on selected fields
     const dynamicParts: string[] = [];
     if (watermarkFields.includes('name')) {
-        dynamicParts.push(targetUser?.name || 'Monologue Student');
+        dynamicParts.push(targetUser?.name || 'EdGenie Student');
     }
     if (watermarkFields.includes('email')) {
-        dynamicParts.push(targetUser?.email || 'student@monologueedu.com');
+        dynamicParts.push(targetUser?.email || 'student@thuhashop.com');
     }
     if (watermarkFields.includes('phone')) {
         dynamicParts.push(targetUser?.phone || '01700000000');
@@ -144,7 +144,7 @@ export const PlyrVideoPlayer: React.FC<PlyrVideoPlayerProps> = ({
 
     const watermarkDisplayString = dynamicParts.length > 0 
         ? dynamicParts.join(' • ') 
-        : (targetUser?.name || 'Monologue Edu');
+        : (targetUser?.name || 'EdGenie');
 
     // Floating watermark coordinates (percentage coordinates)
     const [watermarkPos, setWatermarkPos] = useState({ x: 18, y: 22 });
