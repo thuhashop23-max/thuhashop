@@ -1,26 +1,33 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { apiClient, formatBDT, getImageUrl } from '../../api/client';
 import { Course, Category, CustomPage } from '../../types';
 import { PageBlockRenderer } from '../../components/builder/PageBlockRenderer';
 import { useLanguage } from '../../context/LanguageContext';
-import { Search, BookOpen, Layers, Zap, X, ChevronLeft, ChevronRight, CheckCircle2, Video, Users } from 'lucide-react';
+import { Search, BookOpen, Layers, Zap, X, ChevronRight, CheckCircle2, Video, Users, Loader2 } from 'lucide-react';
+
+const PER_PAGE = 9; // 3 rows of 3 cards on desktop
 
 export const CoursesPage: React.FC = () => {
-    const { t, language } = useLanguage();
+    const { t } = useLanguage();
     const [searchParams, setSearchParams] = useSearchParams();
     const [courses, setCourses] = useState<Course[]>([]);
     const [categories, setCategories] = useState<Category[]>([]);
     const [pageConfig, setPageConfig] = useState<CustomPage | null>(null);
     const [loading, setLoading] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
 
     const activeCategory = searchParams.get('category') || '';
     const activeSearch = searchParams.get('search') || '';
     const activeType = searchParams.get('type') || '';
-    const activePage = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
     const [searchInput, setSearchInput] = useState(activeSearch);
+    const [currentPage, setCurrentPage] = useState(1);
     const [lastPage, setLastPage] = useState(1);
     const [totalCourses, setTotalCourses] = useState(0);
+
+    const loadMoreRef = useRef<HTMLDivElement | null>(null);
+    const requestSeqRef = useRef(0);
+    const loadingMoreRef = useRef(false);
 
     useEffect(() => {
         setSearchInput(activeSearch);
@@ -47,13 +54,16 @@ export const CoursesPage: React.FC = () => {
                     const page = pageRes.value.data.page;
                     setPageConfig(page);
 
-                    // Check if page builder has course_tabs block with selectedCategorySlugs
+                    // Respect custom selectedCategorySlugs only if admin explicitly customized beyond auto-seeded defaults
                     const tabBlock = (page.blocks || []).find((b: any) => b.type === 'course_tabs');
-                    if (tabBlock?.settings?.selectedCategorySlugs && Array.isArray(tabBlock.settings.selectedCategorySlugs)) {
+                    if (
+                        tabBlock &&
+                        tabBlock.id !== 'block_course_tabs_courses' &&
+                        Array.isArray(tabBlock.settings?.selectedCategorySlugs) &&
+                        tabBlock.settings.selectedCategorySlugs.length > 0
+                    ) {
                         const selectedSlugs: string[] = tabBlock.settings.selectedCategorySlugs;
-                        if (selectedSlugs.length > 0) {
-                            validCats = validCats.filter(c => selectedSlugs.includes(c.slug));
-                        }
+                        validCats = validCats.filter(c => selectedSlugs.includes(c.slug));
                     }
                 }
 
@@ -66,30 +76,87 @@ export const CoursesPage: React.FC = () => {
         fetchPageAndCategories();
     }, []);
 
-    useEffect(() => {
-        fetchCourses();
-    }, [activeCategory, activeSearch, activeType, activePage]);
+    const fetchCoursesPage = useCallback(async (pageNum: number, append: boolean) => {
+        const seq = ++requestSeqRef.current;
+        if (append) {
+            loadingMoreRef.current = true;
+            setLoadingMore(true);
+        } else {
+            loadingMoreRef.current = false;
+            setLoading(true);
+        }
 
-    const fetchCourses = async () => {
-        setLoading(true);
         try {
             const params = new URLSearchParams();
-            params.append('per_page', '18');
-            params.append('page', String(activePage));
+            params.append('per_page', String(PER_PAGE));
+            params.append('page', String(pageNum));
             if (activeCategory) params.append('category', activeCategory);
             if (activeSearch) params.append('search', activeSearch);
             if (activeType === 'free' || activeType === 'paid') params.append('type', activeType);
 
             const { data } = await apiClient.get(`/courses?${params.toString()}`);
-            setCourses(data.data || []);
+            if (seq !== requestSeqRef.current) {
+                return;
+            }
+
+            const incoming: Course[] = data.data || [];
+            setCourses((prev) => {
+                if (!append) {
+                    return incoming;
+                }
+                const seen = new Set(prev.map(c => c.id));
+                const next = [...prev];
+                for (const item of incoming) {
+                    if (!seen.has(item.id)) {
+                        seen.add(item.id);
+                        next.push(item);
+                    }
+                }
+                return next;
+            });
+            setCurrentPage(data.current_page || pageNum);
             setLastPage(data.last_page || 1);
-            setTotalCourses(data.total || (data.data?.length ?? 0));
+            setTotalCourses(data.total ?? incoming.length);
         } catch {
             // handle error
         } finally {
-            setLoading(false);
+            if (seq === requestSeqRef.current) {
+                setLoading(false);
+                setLoadingMore(false);
+                loadingMoreRef.current = false;
+            }
         }
-    };
+    }, [activeCategory, activeSearch, activeType]);
+
+    // Reset and load first rows whenever filters/search change
+    useEffect(() => {
+        setCourses([]);
+        setCurrentPage(1);
+        setLastPage(1);
+        fetchCoursesPage(1, false);
+    }, [fetchCoursesPage]);
+
+    // Infinite scroll: load next rows only when the user scrolls down near the bottom sentinel
+    const hasMore = currentPage < lastPage;
+    useEffect(() => {
+        const sentinel = loadMoreRef.current;
+        if (!sentinel || loading || !hasMore) {
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                const entry = entries[0];
+                if (entry?.isIntersecting && !loadingMoreRef.current && currentPage < lastPage) {
+                    fetchCoursesPage(currentPage + 1, true);
+                }
+            },
+            { rootMargin: '80px 0px', threshold: 0.01 }
+        );
+
+        observer.observe(sentinel);
+        return () => observer.disconnect();
+    }, [loading, hasMore, currentPage, lastPage, fetchCoursesPage]);
 
     const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -120,20 +187,13 @@ export const CoursesPage: React.FC = () => {
         setSearchParams(newParams);
     };
 
-    const handlePageChange = (nextPage: number) => {
-        const clamped = Math.max(1, Math.min(lastPage, nextPage));
-        const newParams = new URLSearchParams(searchParams);
-        if (clamped <= 1) newParams.delete('page');
-        else newParams.set('page', String(clamped));
-        setSearchParams(newParams);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    // If page is fully customized with custom blocks (beyond standard grid), render builder view
-    const isCustomizedInBuilder = pageConfig && 
-        Array.isArray(pageConfig.blocks) && 
+    // Only delegate to custom PageBuilder layout if admin added blocks beyond the default seeded courses template
+    const isCustomizedInBuilder = pageConfig &&
+        Array.isArray(pageConfig.blocks) &&
         pageConfig.blocks.length > 0 &&
-        pageConfig.blocks.some(b => b.type !== 'course_tabs');
+        pageConfig.blocks.some(
+            b => b.type !== 'course_tabs' && b.id !== 'block_hero_courses'
+        );
 
     if (isCustomizedInBuilder && pageConfig) {
         return (
@@ -333,6 +393,7 @@ export const CoursesPage: React.FC = () => {
                                         <img
                                             src={thumbUrl}
                                             alt={course.title}
+                                            loading="lazy"
                                             className="w-full h-full object-cover group-hover:scale-105 group-hover/thumb:scale-105 transition-transform duration-500"
                                             onError={(e) => {
                                                 (e.currentTarget as HTMLElement).style.display = 'none';
@@ -462,45 +523,34 @@ export const CoursesPage: React.FC = () => {
                 </div>
             )}
 
-            {/* Pagination */}
-            {!loading && lastPage > 1 && (
-                <div className="flex items-center justify-center gap-2 pt-4">
-                    <button
-                        type="button"
-                        disabled={activePage <= 1}
-                        onClick={() => handlePageChange(activePage - 1)}
-                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-[#e81140] hover:text-[#e81140] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                    >
-                        <ChevronLeft className="w-4 h-4" />
-                        <span>আগের পাতা</span>
-                    </button>
+            {/* Infinite Scroll Sentinel & Status */}
+            {!loading && courses.length > 0 && (
+                <div className="pt-2">
+                    {loadingMore && (
+                        <div className="space-y-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+                                {[1, 2, 3].map((n) => (
+                                    <div key={n} className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 p-4 animate-pulse space-y-4">
+                                        <div className="h-44 bg-slate-200 dark:bg-slate-800 rounded-2xl" />
+                                        <div className="h-5 bg-slate-200 dark:bg-slate-800 rounded w-3/4" />
+                                        <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-1/2" />
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="flex items-center justify-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                <Loader2 className="w-4 h-4 animate-spin text-[#e81140]" />
+                                <span>আরও কোর্স লোড হচ্ছে...</span>
+                            </div>
+                        </div>
+                    )}
 
-                    <div className="flex items-center gap-1">
-                        {Array.from({ length: lastPage }, (_, i) => i + 1).map((p) => (
-                            <button
-                                key={p}
-                                type="button"
-                                onClick={() => handlePageChange(p)}
-                                className={`w-9 h-9 rounded-xl text-xs font-extrabold transition-colors cursor-pointer ${
-                                    p === activePage
-                                        ? 'bg-[#e81140] text-white shadow-md shadow-[#e81140]/25'
-                                        : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-[#e81140] hover:text-[#e81140]'
-                                }`}
-                            >
-                                {p}
-                            </button>
-                        ))}
-                    </div>
-
-                    <button
-                        type="button"
-                        disabled={activePage >= lastPage}
-                        onClick={() => handlePageChange(activePage + 1)}
-                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-[#e81140] hover:text-[#e81140] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                    >
-                        <span>পরের পাতা</span>
-                        <ChevronRight className="w-4 h-4" />
-                    </button>
+                    {hasMore ? (
+                        <div ref={loadMoreRef} className="h-10 w-full" aria-hidden="true" />
+                    ) : (
+                        <p className="text-center text-xs font-semibold text-slate-400 dark:text-slate-500 py-3">
+                            সবগুলো {totalCourses}টি কোর্স দেখানো হয়েছে
+                        </p>
+                    )}
                 </div>
             )}
         </div>

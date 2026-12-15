@@ -47,7 +47,10 @@ class PublicCourseController extends Controller
             });
         }
 
-        $courses = $query->latest()->paginate($request->integer('per_page', 12));
+        $perPage = max(1, min(200, $request->integer('per_page', 12)));
+        $courses = $query->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage);
 
         return response()->json($courses);
     }
