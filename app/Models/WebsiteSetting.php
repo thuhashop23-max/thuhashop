@@ -235,15 +235,15 @@ class WebsiteSetting extends Model
     public static function defaultShurjopaySettings(): array
     {
         return [
-            'enabled' => true,
-            'environment' => 'live', // 'sandbox' or 'live'
+            'enabled' => false,
+            'environment' => 'sandbox', // 'sandbox' or 'live'
             'live_api_url' => 'https://engine.shurjopayment.com',
-            'live_username' => 'EdGenie',
-            'live_password' => 'FMN4G@wK*!5p',
-            'live_prefix' => 'MLE',
+            'live_username' => '',
+            'live_password' => '',
+            'live_prefix' => 'EDG',
             'sandbox_api_url' => 'https://sandbox.shurjopayment.com',
             'sandbox_username' => 'sp_sandbox',
-            'sandbox_password' => 'pyyk97hu&6u6',
+            'sandbox_password' => '',
             'sandbox_prefix' => 'sp',
             'display_name' => 'Pay with shurjoPay',
             'description' => 'bKash, Nagad, Rocket, Cards',
@@ -375,8 +375,9 @@ class WebsiteSetting extends Model
         if (empty($setting->openai_settings)) {
             $setting->openai_settings = static::defaultOpenaiSettings();
         }
-        if (empty($setting->shurjopay_settings)) {
+        if (empty($setting->shurjopay_settings) || ($setting->shurjopay_settings['live_username'] ?? '') === 'Monologue Edu') {
             $setting->shurjopay_settings = static::defaultShurjopaySettings();
+            $setting->saveQuietly();
         }
         if (empty($setting->bkash_settings)) {
             $setting->bkash_settings = static::defaultBkashSettings();
