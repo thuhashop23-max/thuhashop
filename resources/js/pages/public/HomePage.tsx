@@ -494,9 +494,9 @@ export const HomePage: React.FC = () => {
 
     return (
         <div className="bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans pb-20">
-            {/* Section 1: Hero Banner Carousel (ThuhaShop Style) */}
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7">
-                <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-lg border border-slate-200/80 dark:border-slate-800 bg-slate-900 aspect-[16/7] sm:aspect-[16/6.2]">
+            {/* Section 1: Full-Width Edge-to-Edge Hero Banner Carousel */}
+            <section className="w-full relative">
+                <div className="relative w-full overflow-hidden bg-slate-900 aspect-[16/7.5] sm:aspect-[16/6] lg:aspect-[16/5] max-h-[580px]">
                     {HERO_SLIDES.map((slide, idx) => (
                         <Link
                             key={slide.id}
@@ -508,17 +508,20 @@ export const HomePage: React.FC = () => {
                             <img
                                 src={slide.image}
                                 alt={slide.alt}
-                                className="w-full h-full object-cover"
+                                className="w-full h-full object-cover object-center"
                             />
                         </Link>
                     ))}
+
+                    {/* Subtle bottom vignette for crisp dots & floating dock contrast */}
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/40 via-black/10 to-transparent z-10" />
 
                     {/* Prev / Next Controls */}
                     <button
                         type="button"
                         onClick={() => setSlideIdx((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
                         aria-label="Previous slide"
-                        className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black/45 hover:bg-[#e81140] text-white flex items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
+                        className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black/45 hover:bg-[#e81140] text-white flex items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
                     >
                         <ChevronLeft className="w-5 h-5" />
                     </button>
@@ -526,13 +529,13 @@ export const HomePage: React.FC = () => {
                         type="button"
                         onClick={() => setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length)}
                         aria-label="Next slide"
-                        className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black/45 hover:bg-[#e81140] text-white flex items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
+                        className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black/45 hover:bg-[#e81140] text-white flex items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
                     >
                         <ChevronRight className="w-5 h-5" />
                     </button>
 
                     {/* Dots */}
-                    <div className="absolute bottom-5 sm:bottom-11 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
+                    <div className="absolute bottom-7 sm:bottom-14 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
                         {HERO_SLIDES.map((s, idx) => (
                             <button
                                 key={s.id}
@@ -542,7 +545,7 @@ export const HomePage: React.FC = () => {
                                 className={`h-2.5 rounded-full transition-all cursor-pointer ${
                                     idx === slideIdx
                                         ? 'w-8 bg-[#e81140]'
-                                        : 'w-2.5 bg-white/70 hover:bg-white'
+                                        : 'w-2.5 bg-white/75 hover:bg-white'
                                 }`}
                             />
                         ))}
@@ -551,7 +554,7 @@ export const HomePage: React.FC = () => {
             </section>
 
             {/* Section 2A: Floating Quick-Access Dock (10MS-Inspired Overlapping Bar) */}
-            <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-4 sm:-mt-8 relative z-30">
+            <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-5 sm:-mt-10 relative z-30">
                 <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xl shadow-slate-900/10 dark:shadow-black/40 p-2 sm:p-2.5">
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-2">
                         {FLOATING_DOCK_ITEMS.map((item) => {
