@@ -193,8 +193,8 @@ export const AdminDashboardPage: React.FC = () => {
                         <AreaChart data={daily_trends} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                             <defs>
                                 <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#0284c7" stopOpacity={0.3}/>
-                                    <stop offset="95%" stopColor="#0284c7" stopOpacity={0}/>
+                                    <stop offset="5%" stopColor="#e81140" stopOpacity={0.3}/>
+                                    <stop offset="95%" stopColor="#e81140" stopOpacity={0}/>
                                 </linearGradient>
                             </defs>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
@@ -205,7 +205,7 @@ export const AdminDashboardPage: React.FC = () => {
                                 labelFormatter={(label) => `Date: ${label}`}
                                 contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                             />
-                            <Area type="monotone" dataKey="revenue" stroke="#0284c7" strokeWidth={2.5} fillOpacity={1} fill="url(#revenueGradient)" />
+                            <Area type="monotone" dataKey="revenue" stroke="#e81140" strokeWidth={2.5} fillOpacity={1} fill="url(#revenueGradient)" />
                         </AreaChart>
                     </ResponsiveContainer>
                 </div>

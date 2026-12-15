@@ -226,7 +226,7 @@ export const StudentDashboardLayout: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#f8fafc] text-slate-800 flex font-sans antialiased selection:bg-sky-500 selection:text-white">
+        <div className="min-h-screen bg-[#f8fafc] text-slate-800 flex font-sans antialiased selection:bg-[#e81140] selection:text-white">
             {/* Mobile Sidebar Overlay */}
             {sidebarOpen && (
                 <div
@@ -256,7 +256,7 @@ export const StudentDashboardLayout: React.FC = () => {
                                     />
                                 ) : (
                                     <div className="flex items-center gap-2">
-                                        <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-sky-500 to-amber-500 text-white flex items-center justify-center font-black shadow-xs">
+                                        <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#e81140] to-[#0C0E14] text-white flex items-center justify-center font-black shadow-xs">
                                             <GraduationCap className="w-5 h-5" />
                                         </div>
                                         <span className="font-extrabold text-base tracking-tight text-slate-900">
@@ -410,7 +410,7 @@ export const StudentDashboardLayout: React.FC = () => {
                                 className="flex items-center gap-2 truncate hover:opacity-80 transition-opacity group"
                                 title="প্রোফাইল তথ্য ও সেটিংস"
                             >
-                                <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-sky-500 to-amber-500 text-white font-bold text-xs flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#e81140] to-[#0C0E14] text-white font-bold text-xs flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                                     {user.name.charAt(0).toUpperCase()}
                                 </div>
                                 <span className="text-xs font-bold text-slate-700 truncate max-w-[120px] group-hover:text-sky-600">
@@ -538,8 +538,8 @@ export const StudentDashboardLayout: React.FC = () => {
                             title="প্রোফাইল তথ্য ও সেটিংস"
                             className="flex items-center gap-2 group cursor-pointer"
                         >
-                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-sky-500 via-sky-600 to-amber-500 p-0.5 shadow-2xs group-hover:scale-105 transition-transform">
-                                <div className="w-full h-full rounded-full bg-white flex items-center justify-center font-black text-xs sm:text-sm text-sky-700">
+                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-[#e81140] via-[#c70d36] to-[#0C0E14] p-0.5 shadow-2xs group-hover:scale-105 transition-transform">
+                                <div className="w-full h-full rounded-full bg-white flex items-center justify-center font-black text-xs sm:text-sm text-[#e81140]">
                                     {user.name.charAt(0).toUpperCase()}
                                 </div>
                             </div>

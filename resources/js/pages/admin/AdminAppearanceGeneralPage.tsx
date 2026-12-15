@@ -36,8 +36,8 @@ export const AdminAppearanceGeneralPage: React.FC = () => {
     const [faviconUrl, setFaviconUrl] = useState<string>('');
     const [siteName, setSiteName] = useState<string>('');
     const [siteTagline, setSiteTagline] = useState<string>('');
-    const [primaryColor, setPrimaryColor] = useState<string>('#0ea5e9');
-    const [secondaryColor, setSecondaryColor] = useState<string>('#0f172a');
+    const [primaryColor, setPrimaryColor] = useState<string>('#e81140');
+    const [secondaryColor, setSecondaryColor] = useState<string>('#0C0E14');
 
     // UI state
     const [saving, setSaving] = useState(false);
@@ -58,8 +58,8 @@ export const AdminAppearanceGeneralPage: React.FC = () => {
             setFaviconUrl(settings.favicon_url || '');
             setSiteName(settings.site_name || 'EdGenie');
             setSiteTagline(settings.site_tagline || 'Premier Online Learning & EdTech Platform');
-            setPrimaryColor(settings.primary_color || '#0ea5e9');
-            setSecondaryColor(settings.secondary_color || '#0f172a');
+            setPrimaryColor(settings.primary_color || '#e81140');
+            setSecondaryColor(settings.secondary_color || '#0C0E14');
         }
     }, [settings]);
 
@@ -168,8 +168,8 @@ export const AdminAppearanceGeneralPage: React.FC = () => {
             setFaviconUrl('');
             setSiteName('EdGenie');
             setSiteTagline("Premier Online Learning Platform");
-            setPrimaryColor('#0ea5e9');
-            setSecondaryColor('#0f172a');
+            setPrimaryColor('#e81140');
+            setSecondaryColor('#0C0E14');
         }
     };
 

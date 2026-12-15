@@ -13,17 +13,231 @@
 @theme {
     --font-sans: 'Poppins', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-heading: 'Poppins', 'Hind Siliguri', sans-serif;
-    --color-primary-50: #f0f9ff;
-    --color-primary-100: #e0f2fe;
-    --color-primary-200: #bae6fd;
-    --color-primary-300: #7dd3fc;
-    --color-primary-400: #38bdf8;
-    --color-primary-500: #0ea5e9;
-    --color-primary-600: #0284c7;
-    --color-primary-700: #0369a1;
-    --color-primary-800: #075985;
-    --color-primary-900: #0c4a6e;
-    --color-primary-950: #082f49;
+
+    /* =====================================================================
+     * Unified EdGenie Brand Palette (Strict Site-Wide Color System)
+     * Primary Accent : EdGenie Crimson (#e81140)
+     * Secondary Anchor: EdGenie Obsidian (#0C0E14) + Clean Slate Neutrals
+     * ===================================================================== */
+
+    /* Primary Brand Ramp (EdGenie Crimson) */
+    --color-primary-50: #fff1f4;
+    --color-primary-100: #ffe0e7;
+    --color-primary-200: #ffc5d3;
+    --color-primary-300: #ff98b2;
+    --color-primary-400: #ff5d88;
+    --color-primary-500: #e81140;
+    --color-primary-600: #e81140;
+    --color-primary-700: #c70d36;
+    --color-primary-800: #a30b2d;
+    --color-primary-900: #850d29;
+    --color-primary-950: #4c0414;
+
+    /* Map all brand/interactive hue utilities to EdGenie Crimson */
+    --color-sky-50: #fff1f4;
+    --color-sky-100: #ffe0e7;
+    --color-sky-200: #ffc5d3;
+    --color-sky-300: #ff98b2;
+    --color-sky-400: #ff5d88;
+    --color-sky-500: #e81140;
+    --color-sky-600: #e81140;
+    --color-sky-700: #c70d36;
+    --color-sky-800: #a30b2d;
+    --color-sky-900: #850d29;
+    --color-sky-950: #4c0414;
+
+    --color-blue-50: #fff1f4;
+    --color-blue-100: #ffe0e7;
+    --color-blue-200: #ffc5d3;
+    --color-blue-300: #ff98b2;
+    --color-blue-400: #ff5d88;
+    --color-blue-500: #e81140;
+    --color-blue-600: #e81140;
+    --color-blue-700: #c70d36;
+    --color-blue-800: #a30b2d;
+    --color-blue-900: #850d29;
+    --color-blue-950: #4c0414;
+
+    --color-indigo-50: #fff1f4;
+    --color-indigo-100: #ffe0e7;
+    --color-indigo-200: #ffc5d3;
+    --color-indigo-300: #ff98b2;
+    --color-indigo-400: #ff5d88;
+    --color-indigo-500: #e81140;
+    --color-indigo-600: #e81140;
+    --color-indigo-700: #c70d36;
+    --color-indigo-800: #a30b2d;
+    --color-indigo-900: #850d29;
+    --color-indigo-950: #4c0414;
+
+    --color-violet-50: #fff1f4;
+    --color-violet-100: #ffe0e7;
+    --color-violet-200: #ffc5d3;
+    --color-violet-300: #ff98b2;
+    --color-violet-400: #ff5d88;
+    --color-violet-500: #e81140;
+    --color-violet-600: #e81140;
+    --color-violet-700: #c70d36;
+    --color-violet-800: #a30b2d;
+    --color-violet-900: #850d29;
+    --color-violet-950: #4c0414;
+
+    --color-purple-50: #fff1f4;
+    --color-purple-100: #ffe0e7;
+    --color-purple-200: #ffc5d3;
+    --color-purple-300: #ff98b2;
+    --color-purple-400: #ff5d88;
+    --color-purple-500: #e81140;
+    --color-purple-600: #e81140;
+    --color-purple-700: #c70d36;
+    --color-purple-800: #a30b2d;
+    --color-purple-900: #850d29;
+    --color-purple-950: #4c0414;
+
+    --color-fuchsia-50: #fff1f4;
+    --color-fuchsia-100: #ffe0e7;
+    --color-fuchsia-200: #ffc5d3;
+    --color-fuchsia-300: #ff98b2;
+    --color-fuchsia-400: #ff5d88;
+    --color-fuchsia-500: #e81140;
+    --color-fuchsia-600: #e81140;
+    --color-fuchsia-700: #c70d36;
+    --color-fuchsia-800: #a30b2d;
+    --color-fuchsia-900: #850d29;
+    --color-fuchsia-950: #4c0414;
+
+    --color-pink-50: #fff1f4;
+    --color-pink-100: #ffe0e7;
+    --color-pink-200: #ffc5d3;
+    --color-pink-300: #ff98b2;
+    --color-pink-400: #ff5d88;
+    --color-pink-500: #e81140;
+    --color-pink-600: #e81140;
+    --color-pink-700: #c70d36;
+    --color-pink-800: #a30b2d;
+    --color-pink-900: #850d29;
+    --color-pink-950: #4c0414;
+
+    --color-rose-50: #fff1f4;
+    --color-rose-100: #ffe0e7;
+    --color-rose-200: #ffc5d3;
+    --color-rose-300: #ff98b2;
+    --color-rose-400: #ff5d88;
+    --color-rose-500: #e81140;
+    --color-rose-600: #e81140;
+    --color-rose-700: #c70d36;
+    --color-rose-800: #a30b2d;
+    --color-rose-900: #850d29;
+    --color-rose-950: #4c0414;
+
+    --color-red-50: #fff1f4;
+    --color-red-100: #ffe0e7;
+    --color-red-200: #ffc5d3;
+    --color-red-300: #ff98b2;
+    --color-red-400: #ff5d88;
+    --color-red-500: #e81140;
+    --color-red-600: #e81140;
+    --color-red-700: #c70d36;
+    --color-red-800: #a30b2d;
+    --color-red-900: #850d29;
+    --color-red-950: #4c0414;
+
+    --color-cyan-50: #fff1f4;
+    --color-cyan-100: #ffe0e7;
+    --color-cyan-200: #ffc5d3;
+    --color-cyan-300: #ff98b2;
+    --color-cyan-400: #ff5d88;
+    --color-cyan-500: #e81140;
+    --color-cyan-600: #e81140;
+    --color-cyan-700: #c70d36;
+    --color-cyan-800: #a30b2d;
+    --color-cyan-900: #850d29;
+    --color-cyan-950: #4c0414;
+
+    /* Map secondary decorative hues to EdGenie Obsidian / Charcoal Anchor */
+    --color-amber-50: #f4f5f7;
+    --color-amber-100: #e9ebf0;
+    --color-amber-200: #d2d6e0;
+    --color-amber-300: #a6adc0;
+    --color-amber-400: #8b93a9;
+    --color-amber-500: #262b3b;
+    --color-amber-600: #171b26;
+    --color-amber-700: #10131c;
+    --color-amber-800: #0c0e14;
+    --color-amber-900: #090b10;
+    --color-amber-950: #050609;
+
+    --color-orange-50: #f4f5f7;
+    --color-orange-100: #e9ebf0;
+    --color-orange-200: #d2d6e0;
+    --color-orange-300: #a6adc0;
+    --color-orange-400: #8b93a9;
+    --color-orange-500: #262b3b;
+    --color-orange-600: #171b26;
+    --color-orange-700: #10131c;
+    --color-orange-800: #0c0e14;
+    --color-orange-900: #090b10;
+    --color-orange-950: #050609;
+
+    --color-yellow-50: #f4f5f7;
+    --color-yellow-100: #e9ebf0;
+    --color-yellow-200: #d2d6e0;
+    --color-yellow-300: #a6adc0;
+    --color-yellow-400: #8b93a9;
+    --color-yellow-500: #262b3b;
+    --color-yellow-600: #171b26;
+    --color-yellow-700: #10131c;
+    --color-yellow-800: #0c0e14;
+    --color-yellow-900: #090b10;
+    --color-yellow-950: #050609;
+
+    --color-emerald-50: #f4f5f7;
+    --color-emerald-100: #e9ebf0;
+    --color-emerald-200: #d2d6e0;
+    --color-emerald-300: #a6adc0;
+    --color-emerald-400: #8b93a9;
+    --color-emerald-500: #262b3b;
+    --color-emerald-600: #171b26;
+    --color-emerald-700: #10131c;
+    --color-emerald-800: #0c0e14;
+    --color-emerald-900: #090b10;
+    --color-emerald-950: #050609;
+
+    --color-green-50: #f4f5f7;
+    --color-green-100: #e9ebf0;
+    --color-green-200: #d2d6e0;
+    --color-green-300: #a6adc0;
+    --color-green-400: #8b93a9;
+    --color-green-500: #262b3b;
+    --color-green-600: #171b26;
+    --color-green-700: #10131c;
+    --color-green-800: #0c0e14;
+    --color-green-900: #090b10;
+    --color-green-950: #050609;
+
+    --color-teal-50: #f4f5f7;
+    --color-teal-100: #e9ebf0;
+    --color-teal-200: #d2d6e0;
+    --color-teal-300: #a6adc0;
+    --color-teal-400: #8b93a9;
+    --color-teal-500: #262b3b;
+    --color-teal-600: #171b26;
+    --color-teal-700: #10131c;
+    --color-teal-800: #0c0e14;
+    --color-teal-900: #090b10;
+    --color-teal-950: #050609;
+
+    --color-lime-50: #f4f5f7;
+    --color-lime-100: #e9ebf0;
+    --color-lime-200: #d2d6e0;
+    --color-lime-300: #a6adc0;
+    --color-lime-400: #8b93a9;
+    --color-lime-500: #262b3b;
+    --color-lime-600: #171b26;
+    --color-lime-700: #10131c;
+    --color-lime-800: #0c0e14;
+    --color-lime-900: #090b10;
+    --color-lime-950: #050609;
 }
 
 body, input, textarea, select, button {
@@ -68,7 +282,7 @@ body, input, textarea, select, button {
     max-height: 100% !important;
     scrollbar-gutter: stable;
     scrollbar-width: auto;
-    scrollbar-color: #0284c7 #090d16;
+    scrollbar-color: #e81140 #0c0e14;
 }
 
 .builder-canvas-scroll::-webkit-scrollbar {
@@ -77,23 +291,23 @@ body, input, textarea, select, button {
 }
 
 .builder-canvas-scroll::-webkit-scrollbar-track {
-    background: #090d16 !important;
+    background: #0c0e14 !important;
     border-left: 2px solid #1e293b !important;
 }
 
 .builder-canvas-scroll::-webkit-scrollbar-thumb {
-    background: #0284c7 !important;
+    background: #e81140 !important;
     border-radius: 9999px !important;
-    border: 3px solid #090d16 !important;
+    border: 3px solid #0c0e14 !important;
     min-height: 60px !important;
 }
 
 .builder-canvas-scroll::-webkit-scrollbar-thumb:hover {
-    background: #38bdf8 !important;
+    background: #ff5d88 !important;
 }
 
 .builder-canvas-scroll::-webkit-scrollbar-thumb:active {
-    background: #0369a1 !important;
+    background: #c70d36 !important;
 }
 
 /* -------------------------------------------------------------
@@ -104,7 +318,7 @@ body, input, textarea, select, button {
     overflow-x: hidden !important;
     scrollbar-gutter: stable;
     scrollbar-width: auto;
-    scrollbar-color: #0284c7 #f1f5f9;
+    scrollbar-color: #e81140 #f1f5f9;
 }
 
 .builder-frame-scroll::-webkit-scrollbar {
@@ -119,25 +333,25 @@ body, input, textarea, select, button {
 }
 
 .builder-frame-scroll::-webkit-scrollbar-thumb {
-    background: #0284c7 !important;
+    background: #e81140 !important;
     border-radius: 9999px !important;
     border: 3px solid #f1f5f9 !important;
     min-height: 50px !important;
 }
 
 .builder-frame-scroll::-webkit-scrollbar-thumb:hover {
-    background: #0369a1 !important;
+    background: #c70d36 !important;
 }
 
 .builder-frame-scroll::-webkit-scrollbar-thumb:active {
-    background: #075985 !important;
+    background: #a30b2d !important;
 }
 
 .builder-sidebar-scroll {
     overflow-y: auto !important;
     scrollbar-gutter: stable;
     scrollbar-width: thin;
-    scrollbar-color: #38bdf8 #090d16;
+    scrollbar-color: #e81140 #0c0e14;
 }
 
 .builder-sidebar-scroll::-webkit-scrollbar {
@@ -146,17 +360,17 @@ body, input, textarea, select, button {
 }
 
 .builder-sidebar-scroll::-webkit-scrollbar-track {
-    background: #090d16;
+    background: #0c0e14;
 }
 
 .builder-sidebar-scroll::-webkit-scrollbar-thumb {
     background: #334155;
     border-radius: 9999px;
-    border: 2px solid #090d16;
+    border: 2px solid #0c0e14;
 }
 
 .builder-sidebar-scroll::-webkit-scrollbar-thumb:hover {
-    background: #0284c7;
+    background: #e81140;
 }
 
 /* Smooth color transitions when toggling theme */
@@ -173,9 +387,9 @@ html.dark {
 .math-rendered-content ul { list-style-type: disc; margin-left: 1.25rem; margin-bottom: 0.5rem; }
 .math-rendered-content ol { list-style-type: decimal; margin-left: 1.25rem; margin-bottom: 0.5rem; }
 .math-rendered-content li { margin-bottom: 0.25rem; }
-.math-rendered-content blockquote { border-left: 3px solid #3b82f6; padding: 0.5rem 0.875rem; margin: 0.75rem 0; color: #475569; font-style: italic; background: #f8fafc; border-radius: 0 0.5rem 0.5rem 0; }
-.dark .math-rendered-content blockquote { background: #1e293b; color: #94a3b8; border-left-color: #60a5fa; }
-.math-rendered-content mark { background-color: #fef08a; padding: 0.1rem 0.35rem; border-radius: 0.25rem; }
+.math-rendered-content blockquote { border-left: 3px solid #e81140; padding: 0.5rem 0.875rem; margin: 0.75rem 0; color: #475569; font-style: italic; background: #fff1f4; border-radius: 0 0.5rem 0.5rem 0; }
+.dark .math-rendered-content blockquote { background: #1e293b; color: #94a3b8; border-left-color: #ff5d88; }
+.math-rendered-content mark { background-color: #ffe0e7; color: #850d29; padding: 0.1rem 0.35rem; border-radius: 0.25rem; }
 .math-rendered-content table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.875rem; }
 .math-rendered-content th, .math-rendered-content td { border: 1px solid #cbd5e1; padding: 0.5rem 0.75rem; }
 .dark .math-rendered-content th, .dark .math-rendered-content td { border-color: #334155; }
@@ -183,5 +397,5 @@ html.dark {
 .dark .math-rendered-content th { background-color: #1e293b; }
 .math-rendered-content hr { border: 0; border-top: 1px solid #e2e8f0; margin: 1rem 0; }
 .dark .math-rendered-content hr { border-top-color: #334155; }
-.math-rendered-content a { color: #2563eb; text-decoration: underline; }
-.math-rendered-content a:hover { color: #1d4ed8; }
+.math-rendered-content a { color: #e81140; text-decoration: underline; }
+.math-rendered-content a:hover { color: #c70d36; }

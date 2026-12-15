@@ -350,8 +350,8 @@ export const DashboardLayout: React.FC = () => {
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex transition-colors duration-150">
             {/* Desktop Left Sidebar */}
-            <aside className="hidden lg:flex flex-col w-72 bg-slate-900 border-r border-slate-800 text-slate-300 select-none shrink-0">
-                <div className="h-20 px-6 flex items-center justify-between border-b border-slate-800/80">
+            <aside className="hidden lg:flex flex-col w-72 bg-[#0C0E14] border-r border-white/10 text-slate-300 select-none shrink-0">
+                <div className="h-20 px-6 flex items-center justify-between border-b border-white/10">
                     <Link to={user.role === 'admin' ? '/admin' : user.role === 'teacher' ? '/teacher' : '/student'} className="flex items-center gap-3">
                         {logoUrl && !logoError ? (
                             <img
@@ -362,14 +362,14 @@ export const DashboardLayout: React.FC = () => {
                             />
                         ) : (
                             <>
-                                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-amber-500 flex items-center justify-center text-white shadow-md shadow-sky-500/20">
+                                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#e81140] to-[#c70d36] flex items-center justify-center text-white shadow-md shadow-[#e81140]/30">
                                     <BookOpen className="w-5 h-5" />
                                 </div>
                                 <div>
                                     <span className="text-xl font-black text-white tracking-tight">
                                         {settings?.site_name ? settings.site_name.split(' ')[0] : 'EdGenie'}
                                     </span>
-                                    <span className="block text-[10px] font-bold text-sky-400 uppercase tracking-widest -mt-1">
+                                    <span className="block text-[10px] font-bold text-[#ff5d88] uppercase tracking-widest -mt-1">
                                         {user.custom_role ? user.custom_role.name : user.role === 'admin' ? t.nav.adminPanel : user.role === 'teacher' ? t.nav.instructorPortal : t.nav.studentHub}
                                     </span>
                                 </div>
@@ -476,10 +476,10 @@ export const DashboardLayout: React.FC = () => {
                 </div>
 
                 {/* Bottom User Box */}
-                <div className="p-4 border-t border-slate-800 bg-slate-950/40">
+                <div className="p-4 border-t border-white/10 bg-black/30">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3 truncate">
-                            <div className="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 font-bold flex items-center justify-center text-sm border border-sky-500/30">
+                            <div className="w-10 h-10 rounded-xl bg-[#e81140]/20 text-[#ff5d88] font-bold flex items-center justify-center text-sm border border-[#e81140]/30">
                                 {user.name.charAt(0)}
                             </div>
                             <div className="truncate">
@@ -487,17 +487,17 @@ export const DashboardLayout: React.FC = () => {
                                 <div className="text-xs text-slate-400 capitalize flex items-center gap-1">
                                     {user.custom_role ? (
                                         <>
-                                            <Shield className="w-3 h-3 text-purple-400" />
+                                            <Shield className="w-3 h-3 text-[#ff5d88]" />
                                             <span>{user.custom_role.name}</span>
                                         </>
                                     ) : user.role === 'admin' ? (
                                         <>
-                                            <Shield className="w-3 h-3 text-amber-400" />
+                                            <Shield className="w-3 h-3 text-[#e81140]" />
                                             <span>Admin</span>
                                         </>
                                     ) : (
                                         <>
-                                            <GraduationCap className="w-3 h-3 text-sky-400" />
+                                            <GraduationCap className="w-3 h-3 text-[#ff5d88]" />
                                             <span>{user.role}</span>
                                         </>
                                     )}
@@ -641,8 +641,8 @@ export const DashboardLayout: React.FC = () => {
                         className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs animate-in fade-in"
                         onClick={() => setSidebarOpen(false)}
                     />
-                    <div className="relative w-72 max-w-[80%] bg-slate-900 text-slate-300 flex flex-col h-full shadow-2xl animate-in slide-in-from-left duration-200">
-                        <div className="h-20 px-6 flex items-center justify-between border-b border-slate-800">
+                    <div className="relative w-72 max-w-[80%] bg-[#0C0E14] text-slate-300 flex flex-col h-full shadow-2xl animate-in slide-in-from-left duration-200">
+                        <div className="h-20 px-6 flex items-center justify-between border-b border-white/10">
                             <Link to={user.role === 'admin' ? '/admin' : user.role === 'teacher' ? '/teacher' : '/student'} className="flex items-center gap-3">
                                 {logoUrl && !logoError ? (
                                     <img

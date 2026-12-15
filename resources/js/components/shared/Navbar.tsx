@@ -228,7 +228,7 @@ export const Navbar: React.FC = () => {
             {/* Announcement Top Banner */}
             {headerSettings?.announcement_enabled && announcementText && (
                 <div
-                    style={{ backgroundColor: headerSettings.announcement_bg || '#0284c7' }}
+                    style={{ backgroundColor: headerSettings.announcement_bg || '#e81140' }}
                     className="w-full text-white text-xs font-semibold py-1.5 px-4 text-center shadow-xs transition-colors"
                 >
                     <div className="max-w-7xl mx-auto flex items-center justify-center gap-2">
@@ -801,7 +801,7 @@ export const Navbar: React.FC = () => {
                                             target={headerSettings.banner_link_open_new_tab ? '_blank' : '_self'}
                                             rel="noopener noreferrer"
                                             style={{
-                                                backgroundColor: headerSettings.banner_btn_bg || '#16a34a',
+                                                backgroundColor: headerSettings.banner_btn_bg || '#e81140',
                                                 color: headerSettings.banner_btn_text_color || '#ffffff',
                                             }}
                                             className="px-3 py-1 sm:px-4 sm:py-1.5 rounded-lg text-xs font-black shadow-xs hover:brightness-110 transition-all flex items-center gap-1"
@@ -813,7 +813,7 @@ export const Navbar: React.FC = () => {
                                         <Link
                                             to={headerSettings.banner_btn_link || headerSettings.banner_link || '/courses'}
                                             style={{
-                                                backgroundColor: headerSettings.banner_btn_bg || '#16a34a',
+                                                backgroundColor: headerSettings.banner_btn_bg || '#e81140',
                                                 color: headerSettings.banner_btn_text_color || '#ffffff',
                                             }}
                                             className="px-3 py-1 sm:px-4 sm:py-1.5 rounded-lg text-xs font-black shadow-xs hover:brightness-110 transition-all flex items-center gap-1"

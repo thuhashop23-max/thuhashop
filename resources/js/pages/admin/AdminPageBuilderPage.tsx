@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { CustomPage, PageBlock, BlockType, CourseTabItem, Category } from '../../types';
@@ -1513,7 +1513,7 @@ export const AdminPageBuilderPage: React.FC = () => {
                                                                     type="text"
                                                                     value={selectedBlock.settings.color || ''}
                                                                     onChange={(e) => handleUpdateSelectedSettings('color', e.target.value)}
-                                                                    placeholder="#0284c7 or empty"
+                                                                    placeholder="#e81140 or empty"
                                                                     className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white font-mono"
                                                                 />
                                                             </div>
@@ -2886,7 +2886,7 @@ export const AdminPageBuilderPage: React.FC = () => {
                                                         rows={8}
                                                         value={selectedBlock.settings.scopedCss || ''}
                                                         onChange={(e) => handleUpdateSelectedSettings('scopedCss', e.target.value)}
-                                                        placeholder={`/* Scoped CSS example: */\n.elementor-block-wrapper h2 { color: #0284c7; }`}
+                                                        placeholder={`/* Scoped CSS example: */\n.elementor-block-wrapper h2 { color: #e81140; }`}
                                                         className="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-sky-300 font-mono text-xs leading-relaxed focus:border-sky-500"
                                                     />
                                                 </div>
@@ -2910,7 +2910,7 @@ export const AdminPageBuilderPage: React.FC = () => {
                                     rows={16}
                                     value={customCss}
                                     onChange={(e) => setCustomCss(e.target.value)}
-                                    placeholder="/* Example: */&#10;.custom-title { color: #0284c7; }&#10;section { scroll-margin-top: 80px; }"
+                                    placeholder="/* Example: */&#10;.custom-title { color: #e81140; }&#10;section { scroll-margin-top: 80px; }"
                                     className="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-sky-400 font-mono text-xs leading-relaxed focus:border-sky-500"
                                 />
                             </div>

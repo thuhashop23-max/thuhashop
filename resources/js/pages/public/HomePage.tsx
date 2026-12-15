@@ -75,8 +75,8 @@ const FLOATING_DOCK_ITEMS: FloatingDockItem[] = [
         label: 'ভার্সিটি ক',
         sub: 'DU • JU • RU • GST',
         icon: GraduationCap,
-        iconBg: 'bg-indigo-500/12 dark:bg-indigo-500/20',
-        iconColor: 'text-indigo-600 dark:text-indigo-400',
+        iconBg: 'bg-[#0C0E14]/10 dark:bg-white/10',
+        iconColor: 'text-[#0C0E14] dark:text-white',
         linkTo: '/courses?search=Varsity',
     },
     {
@@ -84,8 +84,8 @@ const FLOATING_DOCK_ITEMS: FloatingDockItem[] = [
         label: "HSC'26 & 2nd Timer",
         sub: 'Full & Exam Batch',
         icon: Flame,
-        iconBg: 'bg-rose-500/12 dark:bg-rose-500/20',
-        iconColor: 'text-rose-600 dark:text-rose-400',
+        iconBg: 'bg-[#e81140]/12 dark:bg-[#e81140]/20',
+        iconColor: 'text-[#e81140]',
         targetTab: 'hsc26',
     },
     {
@@ -93,8 +93,8 @@ const FLOATING_DOCK_ITEMS: FloatingDockItem[] = [
         label: "HSC'27 & 28",
         sub: 'Academic Cycles',
         icon: BookOpen,
-        iconBg: 'bg-emerald-500/12 dark:bg-emerald-500/20',
-        iconColor: 'text-emerald-600 dark:text-emerald-400',
+        iconBg: 'bg-[#0C0E14]/10 dark:bg-white/10',
+        iconColor: 'text-[#0C0E14] dark:text-white',
         targetTab: 'hsc28',
     },
     {
@@ -102,8 +102,8 @@ const FLOATING_DOCK_ITEMS: FloatingDockItem[] = [
         label: 'MCQ এক্সাম',
         sub: '১,৬৮৫+ মডেল টেস্ট',
         icon: ClipboardList,
-        iconBg: 'bg-amber-500/12 dark:bg-amber-500/20',
-        iconColor: 'text-amber-600 dark:text-amber-400',
+        iconBg: 'bg-[#e81140]/12 dark:bg-[#e81140]/20',
+        iconColor: 'text-[#e81140]',
         linkTo: '/student/exams',
     },
 ];
@@ -657,23 +657,23 @@ export const HomePage: React.FC = () => {
                         </div>
                     </button>
 
-                    {/* Right 7-Column Asymmetric Bento Stack (1 Wide Top + 2 Sleek Bottom) */}
+                    {/* Right 7-Column Asymmetric Bento Stack (1 Wide Top + 2 Sleek Bottom — Unified EdGenie Palette) */}
                     <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                         {/* Top Wide Card: Varsity Ka & Question Bank */}
                         <Link
                             to="/courses?search=Varsity"
-                            className="sm:col-span-2 group relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-50/90 via-white to-violet-50/70 dark:from-indigo-950/50 dark:via-slate-900 dark:to-violet-950/40 border border-indigo-200/70 dark:border-indigo-900/60 hover:border-indigo-500/60 p-6 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col sm:flex-row sm:items-center justify-between gap-5"
+                            className="sm:col-span-2 group relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#fff1f4]/90 via-white to-slate-50 dark:from-[#161922] dark:via-[#0C0E14] dark:to-[#1d0b12] border border-slate-200/90 dark:border-slate-800 hover:border-[#e81140]/60 p-6 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col sm:flex-row sm:items-center justify-between gap-5"
                         >
                             <div className="flex items-start gap-4">
-                                <div className="w-13 h-13 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-lg shadow-indigo-600/25 group-hover:scale-105 transition-transform">
+                                <div className="w-13 h-13 rounded-2xl bg-[#0C0E14] dark:bg-[#e81140] text-white flex items-center justify-center shrink-0 shadow-lg shadow-slate-900/20 group-hover:bg-[#e81140] group-hover:scale-105 transition-all">
                                     <GraduationCap className="w-6 h-6" />
                                 </div>
                                 <div>
-                                    <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 mb-1">
+                                    <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#e81140] mb-1">
                                         <Layers className="w-3.5 h-3.5" />
                                         <span>Varsity Ka & Question Bank</span>
                                     </div>
-                                    <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                                    <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white group-hover:text-[#e81140] transition-colors">
                                         ভার্সিটি ক Master Solving ও প্রশ্নব্যাংক
                                     </h3>
                                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
@@ -687,13 +687,13 @@ export const HomePage: React.FC = () => {
                                     {['DU', 'JU', 'RU', 'CU', 'GST'].map((u) => (
                                         <span
                                             key={u}
-                                            className="px-2.5 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-indigo-200/80 dark:border-indigo-800 text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 shadow-2xs"
+                                            className="px-2.5 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-extrabold text-slate-800 dark:text-slate-200 shadow-2xs"
                                         >
                                             {u}
                                         </span>
                                     ))}
                                 </div>
-                                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-indigo-600 dark:text-indigo-400">
+                                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#e81140]">
                                     <span>ব্যাচ দেখুন</span>
                                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                                 </span>
@@ -704,52 +704,53 @@ export const HomePage: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => handleWingClick('hsc28')}
-                            className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50/85 via-white to-teal-50/50 dark:from-emerald-950/40 dark:via-slate-900 dark:to-teal-950/30 border border-emerald-200/70 dark:border-emerald-900/60 hover:border-emerald-500/60 p-6 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 text-left flex flex-col justify-between cursor-pointer"
+                            className="group relative overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-[#e81140]/60 p-6 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 text-left flex flex-col justify-between cursor-pointer"
                         >
                             <div>
                                 <div className="flex items-center justify-between mb-4">
-                                    <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-lg shadow-emerald-600/25 group-hover:scale-105 transition-transform">
+                                    <div className="w-12 h-12 rounded-2xl bg-[#e81140] text-white flex items-center justify-center shadow-lg shadow-[#e81140]/25 group-hover:scale-105 transition-transform">
                                         <BookOpen className="w-6 h-6" />
                                     </div>
-                                    <span className="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold">
+                                    <span className="px-2.5 py-1 rounded-full bg-[#e81140]/10 text-[#e81140] text-[11px] font-extrabold">
                                         HSC'27 • '28
                                     </span>
                                 </div>
-                                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white group-hover:text-[#e81140] transition-colors">
                                     HSC একাডেমিক ও মেন্টরশিপ
                                 </h3>
                                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
                                     সাইকেল ব্যাচ, ফাইনাল রিভিশন প্রোগ্রাম (FRP) ও বোর্ড থেকে এডমিশন ফাউন্ডেশন
                                 </p>
                             </div>
-                            <div className="mt-5 pt-3 border-t border-emerald-200/50 dark:border-emerald-900/50 flex items-center justify-between text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+                            <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-extrabold text-[#e81140]">
                                 <span>সাইকেলসমূহ দেখুন</span>
                                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                             </div>
                         </button>
 
-                        {/* Bottom Right Card: Online MCQ Exam Hub */}
+                        {/* Bottom Right Card: Online MCQ Exam Hub (Obsidian Brand Contrast) */}
                         <Link
                             to="/student/exams"
-                            className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-50/90 via-white to-orange-50/50 dark:from-amber-950/40 dark:via-slate-900 dark:to-orange-950/30 border border-amber-200/80 dark:border-amber-900/60 hover:border-amber-500/60 p-6 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 text-left flex flex-col justify-between"
+                            className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0C0E14] via-[#141722] to-[#230b14] text-white border border-slate-800 hover:border-[#e81140]/60 p-6 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 text-left flex flex-col justify-between"
                         >
-                            <div>
+                            <div className="pointer-events-none absolute -top-12 -right-12 w-32 h-32 rounded-full bg-[#e81140]/20 blur-2xl group-hover:scale-125 transition-transform duration-500" />
+                            <div className="relative z-10">
                                 <div className="flex items-center justify-between mb-4">
-                                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-lg shadow-amber-500/25 group-hover:scale-105 transition-transform">
+                                    <div className="w-12 h-12 rounded-2xl bg-[#e81140] text-white flex items-center justify-center shadow-lg shadow-[#e81140]/30 group-hover:scale-105 transition-transform">
                                         <ClipboardList className="w-6 h-6" />
                                     </div>
-                                    <span className="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 text-[11px] font-extrabold">
+                                    <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-white text-[11px] font-extrabold">
                                         ১,৬৮৫+ এক্সাম
                                     </span>
                                 </div>
-                                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                                <h3 className="text-base sm:text-lg font-extrabold text-white group-hover:text-[#ff5d88] transition-colors">
                                     অনলাইন MCQ এক্সাম হাব
                                 </h3>
-                                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
+                                <p className="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
                                     ৭৪,৫০০+ প্রশ্ন, তাৎক্ষণিক রেজাল্ট, সঠিক উত্তরের ব্যাখ্যা ও লাইভ মেরিট লিস্ট
                                 </p>
                             </div>
-                            <div className="mt-5 pt-3 border-t border-amber-200/60 dark:border-amber-900/50 flex items-center justify-between text-xs font-extrabold text-amber-700 dark:text-amber-400">
+                            <div className="relative z-10 mt-5 pt-3 border-t border-white/10 flex items-center justify-between text-xs font-extrabold text-[#ff5d88]">
                                 <span>এক্সাম রুমে যান</span>
                                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                             </div>
@@ -835,7 +836,7 @@ export const HomePage: React.FC = () => {
                                                     )}
                                                 </div>
                                             ) : (
-                                                <span className="text-base font-extrabold text-emerald-600 dark:text-emerald-400">
+                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#e81140]/10 text-sm font-extrabold text-[#e81140]">
                                                     ফ্রি কোর্স
                                                 </span>
                                             )}

@@ -1472,14 +1472,14 @@ export const PlyrVideoPlayer: React.FC<PlyrVideoPlayerProps> = ({
                     padding: 0 !important;
                 }
 
-                /* Custom Plyr theme color (Sky-600 #0284c7) */
+                /* Custom Plyr theme color (EdGenie Crimson #e81140) */
                 .plyr-protected-wrapper .plyr--full-ui input[type="range"] {
-                    color: #0284c7 !important;
+                    color: #e81140 !important;
                     cursor: pointer !important;
                 }
 
                 .plyr-protected-wrapper .plyr--full-ui input[type="range"]::-webkit-slider-thumb {
-                    box-shadow: 0 0 10px rgba(2, 132, 199, 0.7) !important;
+                    box-shadow: 0 0 10px rgba(232, 17, 64, 0.7) !important;
                     transition: transform 0.15s ease !important;
                 }
 
@@ -1529,7 +1529,7 @@ export const PlyrVideoPlayer: React.FC<PlyrVideoPlayerProps> = ({
                 }
 
                 .plyr-protected-wrapper .plyr__control:focus-visible {
-                    outline: 2px solid #38bdf8 !important;
+                    outline: 2px solid #ff5d88 !important;
                     outline-offset: 2px !important;
                 }
 
@@ -1603,11 +1603,11 @@ export const PlyrVideoPlayer: React.FC<PlyrVideoPlayerProps> = ({
                 }
 
                 .plyr-protected-wrapper .plyr__menu__container .plyr__control[role="menuitemradio"][aria-checked="true"]::before {
-                    background: #0284c7 !important;
+                    background: #e81140 !important;
                 }
 
                 .plyr-protected-wrapper .plyr__menu__container .plyr__control:hover {
-                    background: rgba(2, 132, 199, 0.25) !important;
+                    background: rgba(232, 17, 64, 0.25) !important;
                     color: #ffffff !important;
                 }
 

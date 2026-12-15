@@ -45,7 +45,7 @@ const DEFAULT_HEADER_SETTINGS: HeaderSettings = {
     announcement_text: '🎉 নতুন ব্যাচে ভর্তি চলছে! ২০% ছাড়ে এখনই এনরোল করুন।',
     announcement_text_en: '🎉 New batch admission open! Enroll now with 20% discount.',
     announcement_link: '/courses',
-    announcement_bg: '#0284c7',
+    announcement_bg: '#e81140',
     cta_button_enabled: false,
     cta_button_text: 'ফ্রি ক্লাস',
     cta_button_text_en: 'Free Classes',
@@ -55,13 +55,13 @@ const DEFAULT_HEADER_SETTINGS: HeaderSettings = {
     banner_image_url: null,
     banner_link: '/courses',
     banner_link_open_new_tab: false,
-    banner_bg_color: '#8a0000',
+    banner_bg_color: '#0C0E14',
     banner_text_color: '#ffffff',
     banner_title: 'নতুন ব্যাচে প্রথম ক্লাস একদম ফ্রি!',
     banner_subtitle: 'রেজিস্ট্রার করতে এখনই জয়েন করুন',
     banner_btn_text: 'ক্লিক করুন',
     banner_btn_link: '/courses',
-    banner_btn_bg: '#16a34a',
+    banner_btn_bg: '#e81140',
     banner_btn_text_color: '#ffffff',
     banner_secondary_text: 'কল করুন ১৬৯১০',
     banner_secondary_link: 'tel:16910',
@@ -420,7 +420,7 @@ export const AdminHeaderBuilderPage: React.FC = () => {
                     {/* Announcement Bar Preview */}
                     {headerSettings.announcement_enabled && (
                         <div
-                            style={{ backgroundColor: headerSettings.announcement_bg || '#0284c7' }}
+                            style={{ backgroundColor: headerSettings.announcement_bg || '#e81140' }}
                             className="px-4 py-2 text-white text-xs font-semibold text-center flex items-center justify-center gap-2 truncate"
                         >
                             <span>{previewAnnouncementText}</span>
@@ -529,7 +529,7 @@ export const AdminHeaderBuilderPage: React.FC = () => {
                                         {headerSettings.banner_btn_text && (
                                             <span
                                                 style={{
-                                                    backgroundColor: headerSettings.banner_btn_bg || '#16a34a',
+                                                    backgroundColor: headerSettings.banner_btn_bg || '#e81140',
                                                     color: headerSettings.banner_btn_text_color || '#ffffff',
                                                 }}
                                                 className="px-3 py-1 sm:px-3.5 sm:py-1 rounded-lg text-xs font-bold shadow-xs flex items-center gap-1"
@@ -1210,13 +1210,11 @@ export const AdminHeaderBuilderPage: React.FC = () => {
                                                 </label>
                                                 <div className="flex flex-wrap items-center gap-2 mb-3">
                                                     {[
-                                                        { label: '10MS Crimson Red', color: '#8a0000' },
-                                                        { label: 'Deep Maroon', color: '#680000' },
-                                                        { label: 'Royal Blue', color: '#1e40af' },
-                                                        { label: 'Sky Blue', color: '#0284c7' },
-                                                        { label: 'Emerald Green', color: '#065f46' },
-                                                        { label: 'Dark Slate', color: '#0f172a' },
-                                                        { label: 'Deep Purple', color: '#581c87' },
+                                                        { label: 'EdGenie Crimson', color: '#e81140' },
+                                                        { label: 'Deep Crimson', color: '#c70d36' },
+                                                        { label: 'Crimson Burgundy', color: '#850d29' },
+                                                        { label: 'EdGenie Obsidian', color: '#0C0E14' },
+                                                        { label: 'Obsidian Slate', color: '#171b26' },
                                                     ].map((preset) => (
                                                         <button
                                                             key={preset.color}
@@ -1309,13 +1307,13 @@ export const AdminHeaderBuilderPage: React.FC = () => {
                                                         <div className="flex items-center gap-2">
                                                             <input
                                                                 type="color"
-                                                                value={headerSettings.banner_btn_bg || '#16a34a'}
+                                                                value={headerSettings.banner_btn_bg || '#e81140'}
                                                                 onChange={(e) => handleUpdate('banner_btn_bg', e.target.value)}
                                                                 className="w-8 h-8 rounded-lg border border-slate-200 cursor-pointer p-0.5"
                                                             />
                                                             <input
                                                                 type="text"
-                                                                value={headerSettings.banner_btn_bg || '#16a34a'}
+                                                                value={headerSettings.banner_btn_bg || '#e81140'}
                                                                 onChange={(e) => handleUpdate('banner_btn_bg', e.target.value)}
                                                                 className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono uppercase"
                                                             />
@@ -1452,13 +1450,13 @@ export const AdminHeaderBuilderPage: React.FC = () => {
                                         <div className="flex items-center gap-3">
                                             <input
                                                 type="color"
-                                                value={headerSettings.announcement_bg || '#0284c7'}
+                                                value={headerSettings.announcement_bg || '#e81140'}
                                                 onChange={(e) => handleUpdate('announcement_bg', e.target.value)}
                                                 className="w-10 h-10 rounded-xl cursor-pointer border-0 p-0"
                                             />
                                             <input
                                                 type="text"
-                                                value={headerSettings.announcement_bg || '#0284c7'}
+                                                value={headerSettings.announcement_bg || '#e81140'}
                                                 onChange={(e) => handleUpdate('announcement_bg', e.target.value)}
                                                 className="w-32 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono uppercase"
                                             />
