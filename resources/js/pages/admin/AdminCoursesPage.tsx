@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient, formatBDT } from '../../api/client';
 import { Course } from '../../types';
@@ -9,41 +9,113 @@ import {
     Layers, 
     Trash2, 
     BookOpen, 
-    Users, 
-    CheckCircle2, 
-    Clock, 
-    ExternalLink,
-    RotateCcw 
+    RotateCcw,
+    Loader2
 } from 'lucide-react';
+
+const PER_PAGE = 25;
 
 export const AdminCoursesPage: React.FC = () => {
     const [courses, setCourses] = useState<Course[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [searchInput, setSearchInput] = useState('');
     const [search, setSearch] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
+    const [lastPage, setLastPage] = useState(1);
+    const [totalCourses, setTotalCourses] = useState(0);
     const [statusFilter, setStatusFilter] = useState(() => {
         const p = new URLSearchParams(window.location.search);
         return p.get('status') || '';
     });
 
-    useEffect(() => {
-        fetchCourses();
-    }, [search, statusFilter]);
+    const loadMoreRef = useRef<HTMLDivElement | null>(null);
+    const loadingMoreRef = useRef(false);
+    const requestSeqRef = useRef(0);
 
-    const fetchCourses = async () => {
-        setLoading(true);
+    // Debounce live search input
+    useEffect(() => {
+        const timer = window.setTimeout(() => {
+            setSearch(searchInput.trim());
+        }, 220);
+        return () => window.clearTimeout(timer);
+    }, [searchInput]);
+
+    const fetchCoursesPage = useCallback(async (pageNum: number, append: boolean) => {
+        const seq = ++requestSeqRef.current;
+        if (append) {
+            loadingMoreRef.current = true;
+            setLoadingMore(true);
+        } else {
+            loadingMoreRef.current = false;
+            setLoading(true);
+        }
+
         try {
             const params = new URLSearchParams();
+            params.append('per_page', String(PER_PAGE));
+            params.append('page', String(pageNum));
             if (search) params.append('search', search);
             if (statusFilter) params.append('status', statusFilter);
 
             const { data } = await apiClient.get(`/admin/courses?${params.toString()}`);
-            setCourses(data.data || []);
+            if (seq !== requestSeqRef.current) {
+                return;
+            }
+
+            const incoming: Course[] = data.data || [];
+            setCourses((prev) => {
+                if (!append) {
+                    return incoming;
+                }
+                const seen = new Set(prev.map((c) => c.id));
+                const next = [...prev];
+                for (const item of incoming) {
+                    if (!seen.has(item.id)) {
+                        seen.add(item.id);
+                        next.push(item);
+                    }
+                }
+                return next;
+            });
+            setCurrentPage(data.current_page || pageNum);
+            setLastPage(data.last_page || 1);
+            setTotalCourses(data.total ?? incoming.length);
         } catch {
             // handle error
         } finally {
-            setLoading(false);
+            if (seq === requestSeqRef.current) {
+                setLoading(false);
+                setLoadingMore(false);
+                loadingMoreRef.current = false;
+            }
         }
-    };
+    }, [search, statusFilter]);
+
+    useEffect(() => {
+        setCourses([]);
+        setCurrentPage(1);
+        setLastPage(1);
+        fetchCoursesPage(1, false);
+    }, [fetchCoursesPage]);
+
+    const hasMore = currentPage < lastPage;
+    useEffect(() => {
+        const sentinel = loadMoreRef.current;
+        if (!sentinel || loading || !hasMore) {
+            return;
+        }
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0]?.isIntersecting && !loadingMoreRef.current && currentPage < lastPage) {
+                    fetchCoursesPage(currentPage + 1, true);
+                }
+            },
+            { rootMargin: '180px 0px', threshold: 0.01 }
+        );
+        observer.observe(sentinel);
+        return () => observer.disconnect();
+    }, [loading, hasMore, currentPage, lastPage, fetchCoursesPage]);
 
     const handleDeleteCourse = async (courseId: number) => {
         if (!window.confirm('আপনি কি নিশ্চিতভাবে এই কোর্সটি ট্র্যাশে সরাতে চান? পরবর্তীতে ট্র্যাশ থেকে এটি যেকোনো সময় পুনরুদ্ধার করা যাবে।')) return;
@@ -51,6 +123,7 @@ export const AdminCoursesPage: React.FC = () => {
         try {
             await apiClient.delete(`/admin/courses/${courseId}`);
             setCourses(prev => prev.filter(c => c.id !== courseId));
+            setTotalCourses(prev => Math.max(0, prev - 1));
         } catch (err: any) {
             alert(err.response?.data?.message || 'Failed to delete course.');
         }
@@ -60,6 +133,7 @@ export const AdminCoursesPage: React.FC = () => {
         try {
             await apiClient.post(`/admin/courses/${courseId}/restore`);
             setCourses(prev => prev.filter(c => c.id !== courseId));
+            setTotalCourses(prev => Math.max(0, prev - 1));
             alert('কোর্সটি সফলভাবে পুনরুদ্ধার করা হয়েছে!');
         } catch (err: any) {
             alert(err.response?.data?.message || 'Failed to restore course.');
@@ -72,6 +146,7 @@ export const AdminCoursesPage: React.FC = () => {
         try {
             await apiClient.delete(`/admin/courses/${courseId}/force-delete`);
             setCourses(prev => prev.filter(c => c.id !== courseId));
+            setTotalCourses(prev => Math.max(0, prev - 1));
         } catch (err: any) {
             alert(err.response?.data?.message || 'Failed to permanently delete course.');
         }
@@ -82,7 +157,9 @@ export const AdminCoursesPage: React.FC = () => {
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h2 className="text-2xl font-black text-slate-900 tracking-tight">Course Management</h2>
+                    <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+                        Course Management {totalCourses > 0 ? `(${totalCourses})` : ''}
+                    </h2>
                     <p className="text-xs text-slate-500 mt-0.5">Manage all courses, curriculum visual builder, and course details</p>
                 </div>
                 <Link
@@ -99,8 +176,8 @@ export const AdminCoursesPage: React.FC = () => {
                 <div className="relative w-full sm:max-w-md">
                     <input
                         type="text"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
                         placeholder="Search courses by name..."
                         className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-sky-500"
                     />
@@ -320,6 +397,35 @@ export const AdminCoursesPage: React.FC = () => {
                     </table>
                 </div>
             </div>
+
+            {/* Infinite Scroll / Load More Status */}
+            {!loading && courses.length > 0 && (
+                <div className="flex flex-col items-center gap-2 py-2">
+                    {loadingMore && (
+                        <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+                            <Loader2 className="w-4 h-4 animate-spin text-sky-600" />
+                            <span>আরও কোর্স লোড হচ্ছে... ({courses.length} / {totalCourses})</span>
+                        </div>
+                    )}
+                    {hasMore ? (
+                        <div ref={loadMoreRef} className="flex items-center justify-center py-2">
+                            {!loadingMore && (
+                                <button
+                                    type="button"
+                                    onClick={() => fetchCoursesPage(currentPage + 1, true)}
+                                    className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer transition-colors"
+                                >
+                                    আরও দেখুন ({courses.length} / {totalCourses})
+                                </button>
+                            )}
+                        </div>
+                    ) : (
+                        <p className="text-xs font-semibold text-slate-400">
+                            মোট {totalCourses}টি কোর্সের সবগুলো দেখানো হয়েছে
+                        </p>
+                    )}
+                </div>
+            )}
         </div>
     );
 };
