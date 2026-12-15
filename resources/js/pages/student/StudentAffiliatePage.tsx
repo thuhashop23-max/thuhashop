@@ -67,7 +67,7 @@ export const StudentAffiliatePage: React.FC = () => {
     const fetchStatus = async () => {
         try {
             setLoading(true);
-            const res = await apiClient.get('/affiliate/status');
+            const res = await apiClient.get('/student/affiliate/status');
             const data = res.data;
             setIsEligible(data.is_eligible);
             setIsAffiliate(data.is_affiliate);
@@ -104,7 +104,7 @@ export const StudentAffiliatePage: React.FC = () => {
     const handleApply = async () => {
         try {
             setApplying(true);
-            const res = await apiClient.post('/affiliate/apply');
+            const res = await apiClient.post('/student/affiliate/apply');
             setAlertMessage({ type: 'success', text: res.data.message || 'Congratulations! You have successfully joined as an affiliate partner.' });
             fetchStatus();
         } catch (err: any) {
@@ -132,7 +132,7 @@ export const StudentAffiliatePage: React.FC = () => {
         e.preventDefault();
         try {
             setSavingAccount(true);
-            const res = await apiClient.post('/affiliate/payout-account', accountForm);
+            const res = await apiClient.post('/student/affiliate/payout-account', accountForm);
             setAlertMessage({ type: 'success', text: res.data.message || 'Payout account saved successfully.' });
             setAccountModalOpen(false);
             fetchStatus();
@@ -147,7 +147,7 @@ export const StudentAffiliatePage: React.FC = () => {
         e.preventDefault();
         try {
             setRequestingPayout(true);
-            const res = await apiClient.post('/affiliate/payout-request', {
+            const res = await apiClient.post('/student/affiliate/request-payout', {
                 amount: parseFloat(payoutForm.amount),
                 payment_method: payoutForm.payment_method,
                 account_number: payoutForm.account_number,

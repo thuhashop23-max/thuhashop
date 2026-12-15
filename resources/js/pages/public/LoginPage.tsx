@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSettings } from '../../context/SettingsContext';
@@ -11,6 +11,8 @@ export const LoginPage: React.FC = () => {
     const { t } = useLanguage();
     const { settings } = useSettings();
     const navigate = useNavigate();
+    const location = useLocation();
+    const [searchParams] = useSearchParams();
 
     const logoUrl = settings?.logo_url || settings?.header_settings?.logo_url;
     const [logoError, setLogoError] = useState(false);
@@ -34,8 +36,21 @@ export const LoginPage: React.FC = () => {
 
             login(data.token, data.user);
 
+            // Honor ?redirect=... or location.state.from if it's a safe internal path
+            const queryRedirect = searchParams.get('redirect');
+            const stateFrom = (location.state as any)?.from;
+            const stateRedirect = stateFrom?.pathname
+                ? `${stateFrom.pathname}${stateFrom.search || ''}${stateFrom.hash || ''}`
+                : null;
+            const targetRedirect = queryRedirect || stateRedirect;
+
+            if (targetRedirect && targetRedirect.startsWith('/') && !targetRedirect.startsWith('//') && targetRedirect !== '/login') {
+                navigate(targetRedirect, { replace: true });
+                return;
+            }
+
             // Redirect based on role
-            if (data.user.role === 'admin') {
+            if (data.user.role === 'admin' || data.user.custom_role_id || data.user.custom_role) {
                 navigate('/admin');
             } else if (data.user.role === 'teacher') {
                 navigate('/teacher');

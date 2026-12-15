@@ -99,7 +99,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('auth/me', [AuthController::class, 'me']);
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::put('user/profile', [AuthController::class, 'updateProfile']);
-    Route::put('user/change-password', [AuthController::class, 'changePassword']);
+    Route::match(['put', 'post'], 'user/change-password', [AuthController::class, 'changePassword']);
     Route::get('user/devices', [AuthController::class, 'getDevices']);
     Route::delete('user/devices/{id}', [AuthController::class, 'revokeDevice']);
     Route::post('user/devices/logout-others', [AuthController::class, 'logoutOtherDevices']);

@@ -654,7 +654,7 @@ export const StudentExamsPage: React.FC = () => {
                                                 </button>
                                             ) : !exam.is_enrolled ? (
                                                 <Link
-                                                    to={`/courses/${primaryCourse?.slug || ''}`}
+                                                    to={primaryCourse?.slug ? `/courses/${primaryCourse.slug}` : '/courses'}
                                                     className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-xl transition-colors"
                                                 >
                                                     Enroll Course to Unlock

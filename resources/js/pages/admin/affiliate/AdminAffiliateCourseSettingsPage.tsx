@@ -63,7 +63,7 @@ export const AdminAffiliateCourseSettingsPage: React.FC = () => {
     const fetchCourseSettings = async () => {
         try {
             setLoading(true);
-            const res = await apiClient.get('/admin/affiliate/course-settings');
+            const res = await apiClient.get('/admin/affiliate/courses');
             setCourses(res.data.courses || []);
             setGeneralSettings(res.data.general_settings);
         } catch (err: any) {
@@ -102,7 +102,7 @@ export const AdminAffiliateCourseSettingsPage: React.FC = () => {
 
         try {
             setSaving(true);
-            const res = await apiClient.put(`/admin/affiliate/course-settings/${selectedCourse.id}`, editForm);
+            const res = await apiClient.put(`/admin/affiliate/courses/${selectedCourse.id}`, editForm);
             setAlertMessage({ type: 'success', text: res.data.message || 'Course commission updated successfully.' });
             setModalOpen(false);
             fetchCourseSettings();
@@ -119,7 +119,7 @@ export const AdminAffiliateCourseSettingsPage: React.FC = () => {
         }
 
         try {
-            const res = await apiClient.delete(`/admin/affiliate/course-settings/${course.id}`);
+            const res = await apiClient.delete(`/admin/affiliate/courses/${course.id}`);
             setAlertMessage({ type: 'success', text: res.data.message || 'Reset completed successfully.' });
             fetchCourseSettings();
         } catch (err: any) {

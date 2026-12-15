@@ -839,7 +839,7 @@ export const AdminCourseBuilderPage: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-6">
                 <div className="flex items-center gap-3">
                     <Link
-                        to="/admin/courses"
+                        to={isTeacher ? '/teacher/courses' : '/admin/courses'}
                         className="p-2 text-slate-500 hover:text-slate-800 rounded-xl hover:bg-slate-100 transition-colors"
                     >
                         <ArrowLeft className="w-5 h-5" />
@@ -2128,7 +2128,7 @@ export const AdminCourseBuilderPage: React.FC = () => {
                                             {isClass && (
                                                 <>
                                                     <Link
-                                                        to={`/student/live-class/${item.id}`}
+                                                        to={`/student/live-classes/${item.id}`}
                                                         target="_blank"
                                                         rel="noreferrer"
                                                         className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-lg flex items-center gap-1.5 transition-colors"

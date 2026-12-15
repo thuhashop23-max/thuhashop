@@ -120,15 +120,15 @@ export const StudentDashboardPage: React.FC = () => {
 
                 {/* Profile Completion / Reward Points Badge */}
                 <div className="self-start sm:self-center">
-                    <button
-                        type="button"
-                        className="px-4 py-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-xs shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+                    <Link
+                        to="/student/settings/profile"
+                        className="px-4 py-2 rounded-full bg-[#e81140] hover:bg-[#c70d36] text-white font-extrabold text-xs shadow-xs flex items-center gap-2 transition-all"
                     >
                         <span>প্রোফাইল পূরণ করো</span>
-                        <span className="bg-white/25 px-2 py-0.5 rounded-full text-[10px] tracking-wide font-black">
+                        <span className="bg-white/20 px-2 py-0.5 rounded-full text-[10px] tracking-wide font-black">
                             +৫০ পয়েন্ট
                         </span>
-                    </button>
+                    </Link>
                 </div>
             </div>
 

@@ -178,7 +178,7 @@ export const StudentSettingsPage: React.FC<StudentSettingsPageProps> = ({ defaul
         }
 
         try {
-            const { data } = await apiClient.post('/user/change-password', {
+            const { data } = await apiClient.put('/user/change-password', {
                 current_password: currentPassword,
                 password: newPassword,
                 password_confirmation: newPasswordConfirm

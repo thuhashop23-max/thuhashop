@@ -43,6 +43,7 @@ export const StudentDashboardLayout: React.FC = () => {
     const [notifications, setNotifications] = useState<AppNotification[]>([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
+    const [batchDropdownOpen, setBatchDropdownOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [logoError, setLogoError] = useState(false);
     const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
@@ -461,11 +462,41 @@ export const StudentDashboardLayout: React.FC = () => {
 
                     {/* Right: Academic Pill, Notifications, Profile Avatar */}
                     <div className="flex items-center gap-2 sm:gap-3">
-                        {/* Academic Category Pill */}
-                        <div className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200/80 text-xs font-bold text-slate-700 shadow-2xs">
-                            <span className="w-2 h-2 rounded-full bg-sky-500"></span>
-                            <span>এইচএসসি</span>
-                            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                        {/* Academic Category Pill (Interactive Batch Quick Switcher) */}
+                        <div className="relative hidden sm:block">
+                            <button
+                                type="button"
+                                onClick={() => setBatchDropdownOpen(!batchDropdownOpen)}
+                                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200/80 hover:border-[#e81140]/40 text-xs font-bold text-slate-700 hover:text-[#e81140] shadow-2xs transition-colors cursor-pointer"
+                            >
+                                <span className="w-2 h-2 rounded-full bg-[#e81140]"></span>
+                                <span>ব্যাচসমূহ</span>
+                                <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${batchDropdownOpen ? 'rotate-180 text-[#e81140]' : ''}`} />
+                            </button>
+                            {batchDropdownOpen && (
+                                <div
+                                    className="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-50"
+                                    onMouseLeave={() => setBatchDropdownOpen(false)}
+                                >
+                                    {[
+                                        { label: 'মেডিকেল প্রোগ্রাম', to: '/?tab=highlight#programs' },
+                                        { label: "HSC'25 ব্যাচ", to: '/?tab=hsc25#programs' },
+                                        { label: "HSC'26 ব্যাচ", to: '/?tab=hsc26#programs' },
+                                        { label: "HSC'27 ব্যাচ", to: '/?tab=hsc27#programs' },
+                                        { label: "HSC'28 ব্যাচ", to: '/?tab=hsc28#programs' },
+                                        { label: 'সকল কোর্স দেখুন', to: '/courses' },
+                                    ].map((b) => (
+                                        <Link
+                                            key={b.label}
+                                            to={b.to}
+                                            onClick={() => setBatchDropdownOpen(false)}
+                                            className="block px-4 py-2 text-xs font-bold text-slate-700 hover:bg-[#fff1f4] hover:text-[#e81140] transition-colors"
+                                        >
+                                            {b.label}
+                                        </Link>
+                                    ))}
+                                </div>
+                            )}
                         </div>
 
                         {/* Notification Bell */}

@@ -179,7 +179,7 @@ export const LessonPlayerPage: React.FC = () => {
             <header className="h-16 bg-slate-900 border-b border-slate-800 px-4 sm:px-6 flex items-center justify-between shrink-0 z-20">
                 <div className="flex items-center gap-3 truncate mr-4">
                     <Link
-                        to={isAdminPreview ? `/admin/courses/${courseId}/builder` : '/student/my-courses'}
+                        to={isAdminPreview ? (user?.role === 'teacher' ? `/teacher/courses/${courseId}/builder` : `/admin/courses/${courseId}/builder`) : '/student/my-courses'}
                         className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors flex items-center gap-1.5"
                         title={isAdminPreview ? 'Return to Course Builder' : 'Back to Course List'}
                     >
@@ -209,7 +209,7 @@ export const LessonPlayerPage: React.FC = () => {
                 <div className="flex items-center gap-3 shrink-0">
                     {isAdminPreview && (
                         <Link
-                            to={`/admin/courses/${courseId}/builder`}
+                            to={user?.role === 'teacher' ? `/teacher/courses/${courseId}/builder` : `/admin/courses/${courseId}/builder`}
                             className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 transition-colors"
                             title="বিল্ডার এডিট করুন"
                         >

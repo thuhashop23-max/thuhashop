@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { apiClient, formatBDT } from '../../api/client';
 import { Course } from '../../types';
 import {
@@ -172,7 +172,7 @@ const PROGRAM_TABS_DATA: Record<BatchTabKey, ProgramCardDef[]> = {
         {
             title: 'HSC 27 - Final Revision Program Premium Phase',
             image: '/storage/home-media/2026/09/WhatsApp-Image-2026-09-02-at-17.54.40.jpeg',
-            matchKeyword: 'hsc 27',
+            matchKeyword: 'frp 27 premium',
             fallbackPrice: 1500,
         },
     ],
@@ -294,14 +294,14 @@ const PROGRAM_TABS_DATA: Record<BatchTabKey, ProgramCardDef[]> = {
         {
             title: 'FRP 27 - Final Revision Program Free phase',
             image: '/storage/home-media/2026/09/WhatsApp-Image-2026-09-02-at-17.54.40.jpeg',
-            matchKeyword: 'final revision',
+            matchKeyword: 'frp 27 free',
             fallbackPrice: 0,
             badge: 'Free',
         },
         {
             title: 'HSC 27 - Final Revision Program Premium Phase',
             image: '/storage/home-media/2026/09/WhatsApp-Image-2026-09-02-at-17.54.40.jpeg',
-            matchKeyword: 'hsc 27',
+            matchKeyword: 'frp 27 premium',
             fallbackPrice: 1500,
             badge: "HSC'27",
         },
@@ -414,8 +414,12 @@ const DMC_TOPPERS = [
 ];
 
 export const HomePage: React.FC = () => {
+    const location = useLocation();
     const [searchParams, setSearchParams] = useSearchParams();
-    const initialTab = (searchParams.get('tab') as BatchTabKey) || 'highlight';
+    const hashKey = location.hash.replace('#', '').toLowerCase() as BatchTabKey;
+    const initialTab =
+        (searchParams.get('tab') as BatchTabKey) ||
+        (BATCH_TABS.some((t) => t.key === hashKey) ? hashKey : 'highlight');
     const [activeTab, setActiveTab] = useState<BatchTabKey>(
         BATCH_TABS.some((t) => t.key === initialTab) ? initialTab : 'highlight'
     );
@@ -424,10 +428,28 @@ export const HomePage: React.FC = () => {
 
     useEffect(() => {
         const paramTab = searchParams.get('tab') as BatchTabKey | null;
+        const hashTab = location.hash.replace('#', '').toLowerCase() as BatchTabKey;
+        let shouldScroll = false;
+
         if (paramTab && BATCH_TABS.some((t) => t.key === paramTab)) {
             setActiveTab(paramTab);
+            if (location.hash === '#programs') shouldScroll = true;
+        } else if (hashTab && BATCH_TABS.some((t) => t.key === hashTab)) {
+            setActiveTab(hashTab);
+            shouldScroll = true;
+        } else if (location.hash === '#programs') {
+            shouldScroll = true;
         }
-    }, [searchParams]);
+
+        if (shouldScroll) {
+            setTimeout(() => {
+                const el = document.getElementById('programs');
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }, 60);
+        }
+    }, [searchParams, location.hash]);
 
     // Auto-advance hero banner slider every 5 seconds
     useEffect(() => {
@@ -440,7 +462,7 @@ export const HomePage: React.FC = () => {
     // Fetch real courses so every program card resolves directly to its real course page & price
     useEffect(() => {
         apiClient
-            .get('/courses?per_page=150')
+            .get('/courses?per_page=200')
             .then((res) => {
                 setCourses(res.data?.data || []);
             })

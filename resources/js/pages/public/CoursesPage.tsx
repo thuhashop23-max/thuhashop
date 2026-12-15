@@ -4,7 +4,7 @@ import { apiClient, formatBDT, getImageUrl } from '../../api/client';
 import { Course, Category, CustomPage } from '../../types';
 import { PageBlockRenderer } from '../../components/builder/PageBlockRenderer';
 import { useLanguage } from '../../context/LanguageContext';
-import { Search, BookOpen, Layers, Zap, X, ChevronRight, CheckCircle2, Video, Users } from 'lucide-react';
+import { Search, BookOpen, Layers, Zap, X, ChevronLeft, ChevronRight, CheckCircle2, Video, Users } from 'lucide-react';
 
 export const CoursesPage: React.FC = () => {
     const { t, language } = useLanguage();
@@ -16,6 +16,15 @@ export const CoursesPage: React.FC = () => {
 
     const activeCategory = searchParams.get('category') || '';
     const activeSearch = searchParams.get('search') || '';
+    const activeType = searchParams.get('type') || '';
+    const activePage = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const [searchInput, setSearchInput] = useState(activeSearch);
+    const [lastPage, setLastPage] = useState(1);
+    const [totalCourses, setTotalCourses] = useState(0);
+
+    useEffect(() => {
+        setSearchInput(activeSearch);
+    }, [activeSearch]);
 
     // Fetch page settings from visual page builder/admin page edit
     useEffect(() => {
@@ -59,17 +68,22 @@ export const CoursesPage: React.FC = () => {
 
     useEffect(() => {
         fetchCourses();
-    }, [activeCategory, activeSearch]);
+    }, [activeCategory, activeSearch, activeType, activePage]);
 
     const fetchCourses = async () => {
         setLoading(true);
         try {
             const params = new URLSearchParams();
+            params.append('per_page', '18');
+            params.append('page', String(activePage));
             if (activeCategory) params.append('category', activeCategory);
             if (activeSearch) params.append('search', activeSearch);
+            if (activeType === 'free' || activeType === 'paid') params.append('type', activeType);
 
             const { data } = await apiClient.get(`/courses?${params.toString()}`);
             setCourses(data.data || []);
+            setLastPage(data.last_page || 1);
+            setTotalCourses(data.total || (data.data?.length ?? 0));
         } catch {
             // handle error
         } finally {
@@ -79,9 +93,9 @@ export const CoursesPage: React.FC = () => {
 
     const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        const formData = new FormData(e.currentTarget);
-        const q = formData.get('q') as string;
+        const q = searchInput.trim();
         const newParams = new URLSearchParams(searchParams);
+        newParams.delete('page');
         if (q) newParams.set('search', q);
         else newParams.delete('search');
         setSearchParams(newParams);
@@ -89,12 +103,30 @@ export const CoursesPage: React.FC = () => {
 
     const handleSelectCategory = (categorySlug: string) => {
         const newParams = new URLSearchParams(searchParams);
+        newParams.delete('page');
         if (!categorySlug || categorySlug === 'all') {
             newParams.delete('category');
         } else {
             newParams.set('category', categorySlug);
         }
         setSearchParams(newParams);
+    };
+
+    const handleSelectType = (typeVal: string) => {
+        const newParams = new URLSearchParams(searchParams);
+        newParams.delete('page');
+        if (!typeVal) newParams.delete('type');
+        else newParams.set('type', typeVal);
+        setSearchParams(newParams);
+    };
+
+    const handlePageChange = (nextPage: number) => {
+        const clamped = Math.max(1, Math.min(lastPage, nextPage));
+        const newParams = new URLSearchParams(searchParams);
+        if (clamped <= 1) newParams.delete('page');
+        else newParams.set('page', String(clamped));
+        setSearchParams(newParams);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     // If page is fully customized with custom blocks (beyond standard grid), render builder view
@@ -138,31 +170,71 @@ export const CoursesPage: React.FC = () => {
                     <input
                         type="text"
                         name="q"
-                        defaultValue={activeSearch}
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
                         placeholder={t.courses.searchPlaceholder}
-                        className="w-full pl-11 pr-4 py-3 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-hidden focus:ring-2 focus:ring-sky-500 text-sm shadow-2xs placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                        className="w-full pl-11 pr-10 py-3 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-hidden focus:ring-2 focus:ring-sky-500 text-sm shadow-2xs placeholder:text-slate-400 dark:placeholder:text-slate-500"
                     />
                     <Search className="w-5 h-5 text-slate-400 dark:text-slate-500 absolute left-3.5 top-3.5" />
+                    {searchInput && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchInput('');
+                                const newParams = new URLSearchParams(searchParams);
+                                newParams.delete('search');
+                                newParams.delete('page');
+                                setSearchParams(newParams);
+                            }}
+                            className="absolute right-3 top-3 p-0.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                            aria-label="Clear search"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
+                    )}
                 </form>
             </div>
 
             {/* Category Filter Tabs */}
             <div className="space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                         <Layers className="w-3.5 h-3.5 text-sky-500" />
-                        <span>{t.courses.filterByCategory}</span>
+                        <span>{t.courses.filterByCategory}{totalCourses > 0 ? ` (${totalCourses})` : ''}</span>
                     </span>
-                    {activeCategory && (
-                        <button
-                            type="button"
-                            onClick={() => handleSelectCategory('all')}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-rose-500 hover:text-rose-600 cursor-pointer"
-                        >
-                            <X className="w-3.5 h-3.5" />
-                            <span>Reset Filter</span>
-                        </button>
-                    )}
+                    <div className="flex items-center gap-2">
+                        {[
+                            { val: '', label: 'সব' },
+                            { val: 'paid', label: 'পেইড' },
+                            { val: 'free', label: 'ফ্রি কোর্স' },
+                        ].map((tp) => (
+                            <button
+                                key={tp.label}
+                                type="button"
+                                onClick={() => handleSelectType(tp.val)}
+                                className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                                    activeType === tp.val
+                                        ? 'bg-[#e81140] text-white'
+                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-[#e81140]'
+                                }`}
+                            >
+                                {tp.label}
+                            </button>
+                        ))}
+                        {(activeCategory || activeType || activeSearch) && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSearchInput('');
+                                    setSearchParams(new URLSearchParams());
+                                }}
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-rose-500 hover:text-rose-600 cursor-pointer ml-1"
+                            >
+                                <X className="w-3.5 h-3.5" />
+                                <span>Reset</span>
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 {/* Horizontally Scrollable Category Pill Tabs */}
@@ -232,10 +304,13 @@ export const CoursesPage: React.FC = () => {
                     <p className="text-xs text-slate-400">
                         There are currently no courses in this category or matching your search.
                     </p>
-                    {activeCategory && (
+                    {(activeCategory || activeType || activeSearch) && (
                         <button
                             type="button"
-                            onClick={() => handleSelectCategory('all')}
+                            onClick={() => {
+                                setSearchInput('');
+                                setSearchParams(new URLSearchParams());
+                            }}
                             className="inline-flex items-center gap-1.5 px-4 py-2 bg-sky-600 text-white font-bold text-xs rounded-xl shadow-xs hover:bg-sky-700 transition-colors cursor-pointer"
                         >
                             <span>{t.courses.viewAll}</span>
@@ -384,6 +459,48 @@ export const CoursesPage: React.FC = () => {
                             </div>
                         );
                     })}
+                </div>
+            )}
+
+            {/* Pagination */}
+            {!loading && lastPage > 1 && (
+                <div className="flex items-center justify-center gap-2 pt-4">
+                    <button
+                        type="button"
+                        disabled={activePage <= 1}
+                        onClick={() => handlePageChange(activePage - 1)}
+                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-[#e81140] hover:text-[#e81140] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    >
+                        <ChevronLeft className="w-4 h-4" />
+                        <span>আগের পাতা</span>
+                    </button>
+
+                    <div className="flex items-center gap-1">
+                        {Array.from({ length: lastPage }, (_, i) => i + 1).map((p) => (
+                            <button
+                                key={p}
+                                type="button"
+                                onClick={() => handlePageChange(p)}
+                                className={`w-9 h-9 rounded-xl text-xs font-extrabold transition-colors cursor-pointer ${
+                                    p === activePage
+                                        ? 'bg-[#e81140] text-white shadow-md shadow-[#e81140]/25'
+                                        : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-[#e81140] hover:text-[#e81140]'
+                                }`}
+                            >
+                                {p}
+                            </button>
+                        ))}
+                    </div>
+
+                    <button
+                        type="button"
+                        disabled={activePage >= lastPage}
+                        onClick={() => handlePageChange(activePage + 1)}
+                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-[#e81140] hover:text-[#e81140] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    >
+                        <span>পরের পাতা</span>
+                        <ChevronRight className="w-4 h-4" />
+                    </button>
                 </div>
             )}
         </div>
