@@ -14,6 +14,7 @@ import { ForgotPasswordPage } from '../pages/public/ForgotPasswordPage';
 import { CheckoutPage } from '../pages/public/CheckoutPage';
 import { OrderStatusPage } from '../pages/public/OrderStatusPage';
 import { TeacherProfilePage } from '../pages/public/TeacherProfilePage';
+import { SuccessStoriesPage } from '../pages/public/SuccessStoriesPage';
 
 // Admin pages
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
@@ -103,6 +104,8 @@ export const AppRoutes: React.FC = () => {
                 <Route path="/order-status/:orderNumber" element={<OrderStatusPage />} />
                 <Route path="/teachers/:id" element={<TeacherProfilePage />} />
                 <Route path="/instructors/:id" element={<TeacherProfilePage />} />
+                <Route path="/success-stories" element={<SuccessStoriesPage />} />
+                <Route path="/hsc-26-medical-success-story-page-1" element={<Navigate to="/success-stories" replace />} />
                 <Route path="/p/:slug" element={<CustomPageView />} />
                 <Route path="/privacy-policy" element={<CustomPageView slugOverride="privacy-policy" />} />
                 <Route path="/terms" element={<CustomPageView slugOverride="terms" />} />

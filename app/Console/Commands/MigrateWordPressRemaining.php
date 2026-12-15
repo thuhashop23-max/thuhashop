@@ -23,7 +23,7 @@ use PDO;
 class MigrateWordPressRemaining extends Command
 {
     protected $signature = 'migrate:wp-remaining
-                            {--step=inspect : Step to run: inspect, delta, prices-thumbs, coupons, orders, progress, exam-results, comments, pages-teachers, media-rewrite, all}
+                            {--step=inspect : Step to run: inspect, delta, prices-thumbs, coupons, orders, progress, exam-results, comments, pages-teachers, media-rewrite, success-media, all}
                             {--wp-config=/home/u825551938/domains/thuhashop.com/public_html/wp-config.php : Path to source WP wp-config.php (read-only)}
                             {--wp-root=/home/u825551938/domains/thuhashop.com/public_html : Source WP root (read-only)}
                             {--sleep-ms=15 : Throttle delay in ms between chunks to protect live site}';
@@ -116,6 +116,7 @@ class MigrateWordPressRemaining extends Command
                     'comments' => $this->runComments(),
                     'pages-teachers' => $this->runPagesAndTeachers(),
                     'media-rewrite' => $this->runMediaRewrite(),
+                    'success-media' => $this->runSuccessStoryMedia(),
                     default => ['error' => "Unknown step: {$s}"],
                 };
             }
@@ -1364,6 +1365,47 @@ class MigrateWordPressRemaining extends Command
             'pages_updated' => $pagesUpdated,
             'files_copied_locally' => $filesCopied,
         ];
+    }
+
+    protected function runSuccessStoryMedia(): array
+    {
+        $rels = [
+            '2026/01/614948397_1193905102890057_7597575098728067428_n.jpg',
+            '2026/01/613537609_1193905152890052_6601593178459891654_n.jpg',
+            '2026/01/614532807_1193905099556724_6986124548256865007_n.jpg',
+            '2026/01/612615150_1193905189556715_2335872542468934930_n.jpg',
+            '2026/01/613150831_1193905162890051_8683833089673600858_n1.jpg',
+            '2026/01/612535513_1193905196223381_7589993871173636954_n2.jpg',
+            '2026/01/1.jpg',
+            '2026/01/2.jpg',
+            '2026/01/3.jpg',
+            '2026/01/4.jpg',
+            '2026/01/5.jpg',
+            '2026/01/6.jpg',
+            '2026/01/WhatsApp-Image-2026-01-16-at-1.19.52-AM.jpeg',
+            '2026/01/10.jpeg',
+            '2026/01/11.jpeg',
+            '2026/01/12.jpeg',
+            '2026/01/businessman-character-avatar-isolated_24877-60111.jpg',
+        ];
+
+        $copied = 0;
+        $ready = 0;
+        $missing = 0;
+        foreach ($rels as $rel) {
+            $wasCopied = false;
+            $url = $this->copyWpUploadToLocal($rel, $wasCopied);
+            if ($url !== null) {
+                $ready++;
+                if ($wasCopied) {
+                    $copied++;
+                }
+            } else {
+                $missing++;
+            }
+        }
+
+        return ['copied' => $copied, 'ready' => $ready, 'missing' => $missing];
     }
 
     /* =========================================================================

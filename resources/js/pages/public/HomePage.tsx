@@ -783,10 +783,13 @@ export const HomePage: React.FC = () => {
             <section className="mt-16 sm:mt-24 py-14 sm:py-20 bg-[#F8FAFC] dark:bg-slate-900/50 border-y border-slate-200/70 dark:border-slate-800">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-12">
-                        <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#e81140]/10 text-[#e81140] text-xs font-bold mb-3">
+                        <Link
+                            to="/success-stories"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#e81140]/10 hover:bg-[#e81140]/20 text-[#e81140] text-xs font-bold mb-3 transition-colors"
+                        >
                             <Award className="w-3.5 h-3.5" />
                             <span>এক নজরে সকল শিক্ষার্থী</span>
-                        </span>
+                        </Link>
                         <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                             সাফল্যের সংক্ষিপ্ত চিত্র
                         </h2>
@@ -825,6 +828,16 @@ export const HomePage: React.FC = () => {
                                 </div>
                             </div>
                         ))}
+                    </div>
+
+                    <div className="mt-10 text-center">
+                        <Link
+                            to="/success-stories"
+                            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-[#e81140] hover:bg-[#c80d36] text-white font-bold text-sm shadow-lg shadow-[#e81140]/25 transition-all"
+                        >
+                            <span>এক নজরে সকল শিক্ষার্থী</span>
+                            <ChevronRight className="w-4 h-4" />
+                        </Link>
                     </div>
                 </div>
             </section>
