@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import Plyr from 'plyr';
 import 'plyr/dist/plyr.css';
@@ -62,7 +62,7 @@ const REWIND_10_SVG = `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="plyr__custom-seek-icon" width="20" height="20" fill="none" stroke="currentColor">
     <path d="M 12 4.5 A 7.5 7.5 0 1 0 18.2 8.2" stroke-width="1.8" stroke-linecap="round" fill="none" />
     <polygon points="12.5,1.5 7.5,4.5 12.5,7.5" fill="currentColor" stroke="none" />
-    <text x="12" y="14.6" text-anchor="middle" font-size="7.5" font-family="system-ui, -apple-system, sans-serif" font-weight="800" fill="currentColor" stroke="none" letter-spacing="-0.5px">10</text>
+    <text x="12" y="14.6" text-anchor="middle" font-size="7.5" font-family="'Poppins', 'Hind Siliguri', sans-serif" font-weight="800" fill="currentColor" stroke="none" letter-spacing="-0.5px">10</text>
 </svg>
 <span class="plyr__sr-only">Rewind 10s</span>
 `.trim();
@@ -71,7 +71,7 @@ const FORWARD_10_SVG = `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="plyr__custom-seek-icon" width="20" height="20" fill="none" stroke="currentColor">
     <path d="M 12 4.5 A 7.5 7.5 0 1 1 5.8 8.2" stroke-width="1.8" stroke-linecap="round" fill="none" />
     <polygon points="11.5,1.5 16.5,4.5 11.5,7.5" fill="currentColor" stroke="none" />
-    <text x="12" y="14.6" text-anchor="middle" font-size="7.5" font-family="system-ui, -apple-system, sans-serif" font-weight="800" fill="currentColor" stroke="none" letter-spacing="-0.5px">10</text>
+    <text x="12" y="14.6" text-anchor="middle" font-size="7.5" font-family="'Poppins', 'Hind Siliguri', sans-serif" font-weight="800" fill="currentColor" stroke="none" letter-spacing="-0.5px">10</text>
 </svg>
 <span class="plyr__sr-only">Forward 10s</span>
 `.trim();
@@ -1219,12 +1219,12 @@ export const PlyrVideoPlayer: React.FC<PlyrVideoPlayerProps> = ({
                     <symbol id="plyr-rewind" viewBox="0 0 24 24">
                         <path d="M 12 4.5 A 7.5 7.5 0 1 0 18.2 8.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" fill="none" />
                         <polygon points="12.5,1.5 7.5,4.5 12.5,7.5" fill="currentColor" stroke="none" />
-                        <text x="12" y="14.6" textAnchor="middle" fontSize="7.5" fontFamily="system-ui, -apple-system, sans-serif" fontWeight="800" fill="currentColor" stroke="none" letterSpacing="-0.5px">10</text>
+                        <text x="12" y="14.6" textAnchor="middle" fontSize="7.5" fontFamily="'Poppins', 'Hind Siliguri', sans-serif" fontWeight="800" fill="currentColor" stroke="none" letterSpacing="-0.5px">10</text>
                     </symbol>
                     <symbol id="plyr-fast-forward" viewBox="0 0 24 24">
                         <path d="M 12 4.5 A 7.5 7.5 0 1 1 5.8 8.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" fill="none" />
                         <polygon points="11.5,1.5 16.5,4.5 11.5,7.5" fill="currentColor" stroke="none" />
-                        <text x="12" y="14.6" textAnchor="middle" fontSize="7.5" fontFamily="system-ui, -apple-system, sans-serif" fontWeight="800" fill="currentColor" stroke="none" letterSpacing="-0.5px">10</text>
+                        <text x="12" y="14.6" textAnchor="middle" fontSize="7.5" fontFamily="'Poppins', 'Hind Siliguri', sans-serif" fontWeight="800" fill="currentColor" stroke="none" letterSpacing="-0.5px">10</text>
                     </symbol>
                 </defs>
             </svg>
