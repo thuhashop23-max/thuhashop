@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { apiClient, formatBDT, getImageUrl } from '../../api/client';
 import { Course, Category, CustomPage } from '../../types';

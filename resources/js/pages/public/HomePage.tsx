@@ -9,7 +9,6 @@ import {
     ChevronLeft,
     ChevronRight,
     ClipboardList,
-    Flame,
     GraduationCap,
     Layers,
     Zap,
@@ -46,65 +45,6 @@ const HERO_SLIDES = [
         image: '/storage/home-media/2026/10/WhatsApp-Image-2026-10-10-at-1.51.31-PM.jpeg',
         alt: 'EdGenie Special Admission Batch',
         link: '/courses',
-    },
-];
-
-interface FloatingDockItem {
-    id: string;
-    label: string;
-    sub: string;
-    icon: React.ComponentType<{ className?: string }>;
-    iconBg: string;
-    iconColor: string;
-    targetTab?: BatchTabKey;
-    linkTo?: string;
-}
-
-const FLOATING_DOCK_ITEMS: FloatingDockItem[] = [
-    {
-        id: 'dock-medical',
-        label: 'মেডিকেল',
-        sub: 'Admission & Pre-Med',
-        icon: Stethoscope,
-        iconBg: 'bg-[#e81140]/12 dark:bg-[#e81140]/20',
-        iconColor: 'text-[#e81140]',
-        targetTab: 'highlight',
-    },
-    {
-        id: 'dock-varsity',
-        label: 'ভার্সিটি ক',
-        sub: 'DU • JU • RU • GST',
-        icon: GraduationCap,
-        iconBg: 'bg-[#0C0E14]/10 dark:bg-white/10',
-        iconColor: 'text-[#0C0E14] dark:text-white',
-        linkTo: '/courses?search=Varsity',
-    },
-    {
-        id: 'dock-hsc26',
-        label: "HSC'26 & 2nd Timer",
-        sub: 'Full & Exam Batch',
-        icon: Flame,
-        iconBg: 'bg-[#e81140]/12 dark:bg-[#e81140]/20',
-        iconColor: 'text-[#e81140]',
-        targetTab: 'hsc26',
-    },
-    {
-        id: 'dock-hsc28',
-        label: "HSC'27 & 28",
-        sub: 'Academic Cycles',
-        icon: BookOpen,
-        iconBg: 'bg-[#0C0E14]/10 dark:bg-white/10',
-        iconColor: 'text-[#0C0E14] dark:text-white',
-        targetTab: 'hsc28',
-    },
-    {
-        id: 'dock-exams',
-        label: 'MCQ এক্সাম',
-        sub: '১,৬৮৫+ মডেল টেস্ট',
-        icon: ClipboardList,
-        iconBg: 'bg-[#e81140]/12 dark:bg-[#e81140]/20',
-        iconColor: 'text-[#e81140]',
-        linkTo: '/student/exams',
     },
 ];
 
@@ -557,7 +497,7 @@ export const HomePage: React.FC = () => {
                     </button>
 
                     {/* Dots */}
-                    <div className="absolute bottom-7 sm:bottom-14 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
+                    <div className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
                         {HERO_SLIDES.map((s, idx) => (
                             <button
                                 key={s.id}
@@ -575,59 +515,7 @@ export const HomePage: React.FC = () => {
                 </div>
             </section>
 
-            {/* Section 2A: Floating Quick-Access Dock (10MS-Inspired Overlapping Bar) */}
-            <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-5 sm:-mt-10 relative z-30">
-                <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xl shadow-slate-900/10 dark:shadow-black/40 p-2 sm:p-2.5">
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-2">
-                        {FLOATING_DOCK_ITEMS.map((item) => {
-                            const Icon = item.icon;
-                            const isSelected = Boolean(item.targetTab && activeTab === item.targetTab);
-                            const content = (
-                                <>
-                                    <div className={`w-10 h-10 rounded-xl ${item.iconBg} ${item.iconColor} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}>
-                                        <Icon className="w-5 h-5" />
-                                    </div>
-                                    <div className="min-w-0 text-left">
-                                        <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white group-hover:text-[#e81140] transition-colors truncate">
-                                            {item.label}
-                                        </div>
-                                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                            {item.sub}
-                                        </div>
-                                    </div>
-                                </>
-                            );
-
-                            const cls = `group flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all cursor-pointer border ${
-                                isSelected
-                                    ? 'bg-[#e81140]/[0.06] border-[#e81140]/30 dark:bg-[#e81140]/15'
-                                    : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:border-slate-200/80 dark:hover:border-slate-700'
-                            }`;
-
-                            if (item.linkTo) {
-                                return (
-                                    <Link key={item.id} to={item.linkTo} className={cls}>
-                                        {content}
-                                    </Link>
-                                );
-                            }
-
-                            return (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    onClick={() => handleWingClick(item.targetTab || 'highlight')}
-                                    className={cls}
-                                >
-                                    {content}
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
-            </section>
-
-            {/* Section 2B: Asymmetric Bento Grid Showcase (Flagship Medical Left + 3 Sleek Cards Right) */}
+            {/* Section 2: Asymmetric Bento Grid Showcase (Flagship Medical Left + 3 Sleek Cards Right) */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-11">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
                     {/* Left Flagship Bento Card: Medical Admission */}
