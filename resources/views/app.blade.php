@@ -41,8 +41,53 @@
     </script>
     @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/js/main.tsx'])
+    <style>
+        #app-preloader {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: #f8fafc;
+            color: #475569;
+            font-family: 'Poppins', 'Hind Siliguri', sans-serif;
+            transition: opacity 0.22s ease, visibility 0.22s ease;
+        }
+        html.dark #app-preloader {
+            background: #020617;
+            color: #94a3b8;
+        }
+        #app-preloader.is-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .app-preloader-spinner {
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            border: 2.5px solid rgba(232, 17, 64, 0.16);
+            border-top-color: #e81140;
+            animation: app-preloader-spin 0.7s linear infinite;
+        }
+        .app-preloader-text {
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+        }
+        @keyframes app-preloader-spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-[#e81140] selection:text-white">
+    <div id="app-preloader" role="status" aria-live="polite" aria-label="Loading">
+        <div class="app-preloader-spinner"></div>
+        <span class="app-preloader-text">Loading...</span>
+    </div>
     <div id="root"></div>
 </body>
 </html>

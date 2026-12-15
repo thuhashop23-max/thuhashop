@@ -41,4 +41,12 @@ if (rootElement) {
             </QueryClientProvider>
         </React.StrictMode>
     );
+
+    const preloader = document.getElementById('app-preloader');
+    if (preloader) {
+        requestAnimationFrame(() => {
+            preloader.classList.add('is-hidden');
+            window.setTimeout(() => preloader.remove(), 260);
+        });
+    }
 }
