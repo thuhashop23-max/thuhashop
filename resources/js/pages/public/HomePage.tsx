@@ -8,8 +8,10 @@ import {
     BookOpen,
     ChevronLeft,
     ChevronRight,
+    ClipboardList,
     GraduationCap,
     Sparkles,
+    Stethoscope,
     Users,
     CheckCircle2,
 } from 'lucide-react';
@@ -45,30 +47,68 @@ const HERO_SLIDES = [
     },
 ];
 
-const QUICK_WING_CARDS: { id: string; image: string; alt: string; targetTab: BatchTabKey }[] = [
+interface CategoryHighlightCard {
+    id: string;
+    title: string;
+    subtitle: string;
+    meta: string;
+    icon: React.ComponentType<{ className?: string }>;
+    accentBg: string;
+    accentText: string;
+    hoverBorder: string;
+    glowBg: string;
+    targetTab?: BatchTabKey;
+    linkTo?: string;
+}
+
+const CATEGORY_CARDS: CategoryHighlightCard[] = [
     {
-        id: 'wing-1',
-        image: '/storage/home-media/2026/04/Untitled-design-1-1024x1024.png',
-        alt: 'EdGenie Highlight Programs',
+        id: 'cat-medical',
+        title: 'মেডিকেল অ্যাডমিশন',
+        subtitle: 'Pre-Medical, Full Course & Comeback',
+        meta: 'HSC\'25 • HSC\'26 • 2nd Timer',
+        icon: Stethoscope,
+        accentBg: 'bg-[#e81140]/10 dark:bg-[#e81140]/20',
+        accentText: 'text-[#e81140]',
+        hoverBorder: 'hover:border-[#e81140]/50',
+        glowBg: 'from-[#e81140]/10 to-transparent',
         targetTab: 'highlight',
     },
     {
-        id: 'wing-2',
-        image: '/storage/home-media/2026/04/Untitled-design-1024x1024.png',
-        alt: "HSC'26 Programs",
-        targetTab: 'hsc26',
+        id: 'cat-varsity',
+        title: 'ভার্সিটি ক ও প্রশ্নব্যাংক',
+        subtitle: 'DU • JU • RU • CU • GST সলভিং',
+        meta: 'মাস্টার সলভিং ব্যাচ',
+        icon: GraduationCap,
+        accentBg: 'bg-indigo-500/10 dark:bg-indigo-500/20',
+        accentText: 'text-indigo-600 dark:text-indigo-400',
+        hoverBorder: 'hover:border-indigo-500/50',
+        glowBg: 'from-indigo-500/10 to-transparent',
+        linkTo: '/courses?search=Varsity',
     },
     {
-        id: 'wing-3',
-        image: '/storage/home-media/2026/04/Untitled-design-2-1024x1024.png',
-        alt: "HSC'27 Programs",
-        targetTab: 'hsc27',
-    },
-    {
-        id: 'wing-4',
-        image: '/storage/home-media/2026/04/Untitled-design-3-1024x1024.png',
-        alt: "HSC'28 Programs",
+        id: 'cat-hsc',
+        title: 'HSC একাডেমিক (২৭ ও ২৮)',
+        subtitle: 'একাডেমিক টু এডমিশন ও মেন্টরশিপ',
+        meta: 'সাইকেল ব্যাচ ও FRP',
+        icon: BookOpen,
+        accentBg: 'bg-emerald-500/10 dark:bg-emerald-500/20',
+        accentText: 'text-emerald-600 dark:text-emerald-400',
+        hoverBorder: 'hover:border-emerald-500/50',
+        glowBg: 'from-emerald-500/10 to-transparent',
         targetTab: 'hsc28',
+    },
+    {
+        id: 'cat-exams',
+        title: 'অনলাইন MCQ এক্সাম',
+        subtitle: '১,৬৮৫+ মডেল টেস্ট ও ৭৪,০০০+ প্রশ্ন',
+        meta: 'তাৎক্ষণিক রেজাল্ট ও ব্যাখ্যা',
+        icon: ClipboardList,
+        accentBg: 'bg-amber-500/10 dark:bg-amber-500/20',
+        accentText: 'text-amber-600 dark:text-amber-400',
+        hoverBorder: 'hover:border-amber-500/50',
+        glowBg: 'from-amber-500/10 to-transparent',
+        linkTo: '/student/exams',
     },
 ];
 
@@ -514,24 +554,68 @@ export const HomePage: React.FC = () => {
                 </div>
             </section>
 
-            {/* Section 2: 4 Quick Category / Wing Visual Cards (ThuhaShop 4-Card Row) */}
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                    {QUICK_WING_CARDS.map((card) => (
-                        <button
-                            key={card.id}
-                            type="button"
-                            onClick={() => handleWingClick(card.targetTab)}
-                            className="group relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl hover:border-[#e81140]/60 transition-all duration-300 hover:-translate-y-1 cursor-pointer text-left aspect-square"
-                        >
-                            <img
-                                src={card.image}
-                                alt={card.alt}
-                                loading="lazy"
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                            />
-                        </button>
-                    ))}
+            {/* Section 2: Modern Interactive Category Cards */}
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                    {CATEGORY_CARDS.map((card) => {
+                        const Icon = card.icon;
+                        const inner = (
+                            <>
+                                <div
+                                    className={`pointer-events-none absolute -right-10 -top-10 w-32 h-32 rounded-full bg-gradient-to-br ${card.glowBg} opacity-70 group-hover:scale-125 transition-transform duration-500`}
+                                />
+                                <div className="relative z-10 flex items-start justify-between gap-3">
+                                    <div
+                                        className={`w-12 h-12 rounded-2xl ${card.accentBg} ${card.accentText} flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300`}
+                                    >
+                                        <Icon className="w-6 h-6" />
+                                    </div>
+                                    <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:bg-[#e81140] group-hover:text-white transition-colors">
+                                        <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                                    </span>
+                                </div>
+
+                                <div className="relative z-10 mt-4">
+                                    <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white group-hover:text-[#e81140] transition-colors leading-snug">
+                                        {card.title}
+                                    </h3>
+                                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 line-clamp-1">
+                                        {card.subtitle}
+                                    </p>
+                                </div>
+
+                                <div className="relative z-10 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+                                    <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${card.accentBg} ${card.accentText}`}>
+                                        {card.meta}
+                                    </span>
+                                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 group-hover:text-[#e81140] transition-colors">
+                                        দেখুন
+                                    </span>
+                                </div>
+                            </>
+                        );
+
+                        const cardClasses = `group relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs hover:shadow-xl ${card.hoverBorder} transition-all duration-300 hover:-translate-y-1 text-left flex flex-col justify-between cursor-pointer`;
+
+                        if (card.linkTo) {
+                            return (
+                                <Link key={card.id} to={card.linkTo} className={cardClasses}>
+                                    {inner}
+                                </Link>
+                            );
+                        }
+
+                        return (
+                            <button
+                                key={card.id}
+                                type="button"
+                                onClick={() => handleWingClick(card.targetTab || 'highlight')}
+                                className={cardClasses}
+                            >
+                                {inner}
+                            </button>
+                        );
+                    })}
                 </div>
             </section>
 
