@@ -23,12 +23,12 @@ use PDO;
 class MigrateWordPressRemaining extends Command
 {
     protected $signature = 'migrate:wp-remaining
-                            {--step=inspect : Step to run: inspect, delta, prices-thumbs, coupons, orders, progress, exam-results, pages-teachers, all}
+                            {--step=inspect : Step to run: inspect, delta, prices-thumbs, coupons, orders, progress, exam-results, comments, pages-teachers, media-rewrite, all}
                             {--wp-config=/home/u825551938/domains/thuhashop.com/public_html/wp-config.php : Path to source WP wp-config.php (read-only)}
                             {--wp-root=/home/u825551938/domains/thuhashop.com/public_html : Source WP root (read-only)}
                             {--sleep-ms=15 : Throttle delay in ms between chunks to protect live site}';
 
-    protected $description = 'Safely migrate remaining read-only data from thuhashop.com (delta, prices/thumbs, coupons, orders, lesson progress, exam history, pages & teacher profiles)';
+    protected $description = 'Safely migrate all remaining read-only data (excluding payment gateway credentials) from thuhashop.com';
 
     private PDO $pdo;
     private string $prefix = 'wp_';
@@ -102,7 +102,7 @@ class MigrateWordPressRemaining extends Command
             $report['inspect'] = $this->runInspect();
         } else {
             $stepsToRun = $step === 'all'
-                ? ['delta', 'prices-thumbs', 'coupons', 'orders', 'progress', 'exam-results', 'pages-teachers']
+                ? ['delta', 'prices-thumbs', 'coupons', 'orders', 'progress', 'exam-results', 'comments', 'pages-teachers', 'media-rewrite']
                 : [$step];
 
             foreach ($stepsToRun as $s) {
@@ -113,7 +113,9 @@ class MigrateWordPressRemaining extends Command
                     'orders' => $this->runOrders(),
                     'progress' => $this->runLessonProgress(),
                     'exam-results' => $this->runExamResults(),
+                    'comments' => $this->runComments(),
                     'pages-teachers' => $this->runPagesAndTeachers(),
+                    'media-rewrite' => $this->runMediaRewrite(),
                     default => ['error' => "Unknown step: {$s}"],
                 };
             }
@@ -159,18 +161,40 @@ class MigrateWordPressRemaining extends Command
                 ? (int) $this->pdo->query("SELECT COUNT(*) FROM `{$p}learndash_pro_quiz_statistic_ref`")->fetchColumn()
                 : 0,
             'wp_policy_pages' => $this->pdo->query(
-                "SELECT ID, post_title, post_name FROM `{$p}posts` WHERE post_type='page' AND post_status='publish' AND (LOWER(post_name) LIKE '%term%' OR LOWER(post_name) LIKE '%privacy%' OR LOWER(post_name) LIKE '%refund%' OR LOWER(post_name) LIKE '%return%' OR LOWER(post_title) LIKE '%term%' OR LOWER(post_title) LIKE '%privacy%' OR LOWER(post_title) LIKE '%refund%') LIMIT 20"
+                "SELECT ID, post_title, post_name FROM `{$p}posts` WHERE post_type='page' AND post_status='publish' AND (LOWER(post_name) LIKE '%term%' OR LOWER(post_name) LIKE '%privacy%' OR LOWER(post_name) LIKE '%refund%' OR LOWER(post_name) LIKE '%return%' OR LOWER(post_name) LIKE '%about%' OR LOWER(post_name) LIKE '%contact%' OR LOWER(post_name) LIKE '%faq%' OR LOWER(post_title) LIKE '%term%' OR LOWER(post_title) LIKE '%privacy%' OR LOWER(post_title) LIKE '%refund%' OR LOWER(post_title) LIKE '%about%' OR LOWER(post_title) LIKE '%contact%') LIMIT 30"
             )->fetchAll(),
+            'wp_blog_posts' => (int) $this->pdo->query("SELECT COUNT(*) FROM `{$p}posts` WHERE post_type='post' AND post_status='publish'")->fetchColumn(),
+            'wp_lesson_comments' => (int) $this->pdo->query(
+                "SELECT COUNT(*) FROM `{$p}comments` c INNER JOIN `{$p}posts` p ON p.ID = c.comment_post_ID WHERE c.comment_approved = '1' AND p.post_type IN ('sfwd-lessons','sfwd-topic')"
+            )->fetchColumn(),
+            'wp_order_coupon_items' => $hasTable("{$p}woocommerce_order_items")
+                ? (int) $this->pdo->query("SELECT COUNT(*) FROM `{$p}woocommerce_order_items` WHERE order_item_type='coupon'")->fetchColumn()
+                : 0,
+            'wp_extra_tables' => array_values(array_filter($tables, static function (string $t): bool {
+                return (bool) preg_match('/affiliate|slicewp|zoom|webinar|live|routine|presto|tutor|learndash/i', $t);
+            })),
             'laravel_current' => [
+                'users' => DB::table('users')->count(),
+                'courses' => DB::table('courses')->count(),
+                'course_bundles' => DB::table('course_bundles')->count(),
+                'lessons' => DB::table('lessons')->count(),
+                'enrollments' => DB::table('enrollments')->count(),
+                'exams' => DB::table('exams')->count(),
+                'exam_questions' => DB::table('exam_questions')->count(),
                 'courses_without_thumb' => DB::table('courses')->whereNull('thumbnail')->orWhere('thumbnail', '')->count(),
                 'courses_zero_price' => DB::table('courses')->where('price', '<=', 0)->count(),
                 'bundles_without_thumb' => DB::table('course_bundles')->whereNull('thumbnail')->orWhere('thumbnail', '')->count(),
                 'bundles_zero_price' => DB::table('course_bundles')->where('regular_price', '<=', 0)->count(),
                 'orders' => DB::table('orders')->count(),
                 'coupons' => DB::table('coupons')->count(),
+                'coupon_usages' => Schema::hasTable('coupon_usages') ? DB::table('coupon_usages')->count() : 0,
                 'lesson_progress' => DB::table('lesson_progress')->count(),
+                'lesson_comments' => Schema::hasTable('lesson_comments') ? DB::table('lesson_comments')->count() : 0,
                 'exam_submissions' => DB::table('exam_submissions')->count(),
                 'teacher_profiles' => DB::table('teacher_profiles')->count(),
+                'pages' => DB::table('pages')->count(),
+                'courses_with_wp_urls' => DB::table('courses')->where('description', 'like', '%thuhashop.com/wp-content/uploads/%')->count(),
+                'lessons_with_wp_urls' => DB::table('lessons')->where('content', 'like', '%thuhashop.com/wp-content/uploads/%')->count(),
             ],
         ];
 
@@ -485,6 +509,12 @@ class MigrateWordPressRemaining extends Command
             && (int) $this->pdo->query("SELECT COUNT(*) FROM `{$p}wc_orders` WHERE type='shop_order'")->fetchColumn() > 0;
 
         $hasBundleIdCol = Schema::hasColumn('orders', 'bundle_id');
+        $hasCouponCols = Schema::hasColumn('orders', 'coupon_id');
+        $hasCouponUsagesT = Schema::hasTable('coupon_usages');
+        $couponByCode = [];
+        foreach (DB::table('coupons')->select('id', 'code')->cursor() as $cp) {
+            $couponByCode[strtoupper(trim((string) $cp->code))] = (int) $cp->id;
+        }
         $fallbackCourseId = (int) (DB::table('courses')->value('id') ?? 0);
         if ($fallbackCourseId <= 0) {
             return ['error' => 'No courses in Laravel DB'];
@@ -504,7 +534,7 @@ class MigrateWordPressRemaining extends Command
             $existingOrderNos[$on] = true;
         }
 
-        // Preload Laravel user email/phone fallback map for guest orders
+        // Preload Laravel user email/phone fallback map + first enrolled course for fast O(1) lookup
         $userByEmail = [];
         $userByPhone = [];
         foreach (DB::table('users')->select('id', 'email', 'phone')->cursor() as $u) {
@@ -513,6 +543,12 @@ class MigrateWordPressRemaining extends Command
             }
             if ($u->phone) {
                 $userByPhone[$u->phone] = (int) $u->id;
+            }
+        }
+        $userFirstCourse = [];
+        foreach (DB::table('enrollments')->select('user_id', 'course_id')->cursor() as $en) {
+            if (! isset($userFirstCourse[(int) $en->user_id])) {
+                $userFirstCourse[(int) $en->user_id] = (int) $en->course_id;
             }
         }
 
@@ -580,8 +616,9 @@ class MigrateWordPressRemaining extends Command
                 }
             }
 
-            // Load order line items -> product_id
+            // Load order line items -> product_id & coupon items -> code/discount
             $orderProducts = [];
+            $orderCoupons = [];
             if ($hasOrderItemsT && $hasOrderItemMetaT) {
                 $itemRows = $this->pdo->query(
                     "SELECT oi.order_id, oim.meta_value AS product_id
@@ -591,6 +628,23 @@ class MigrateWordPressRemaining extends Command
                 )->fetchAll();
                 foreach ($itemRows as $ir) {
                     $orderProducts[(int) $ir['order_id']][] = (int) $ir['product_id'];
+                }
+
+                $couponRows = $this->pdo->query(
+                    "SELECT oi.order_id, oi.order_item_name AS code, oim.meta_value AS discount_amount
+                     FROM `{$p}woocommerce_order_items` oi
+                     LEFT JOIN `{$p}woocommerce_order_itemmeta` oim
+                       ON oim.order_item_id = oi.order_item_id AND oim.meta_key = 'discount_amount'
+                     WHERE oi.order_id IN ({$in}) AND oi.order_item_type = 'coupon'"
+                )->fetchAll();
+                foreach ($couponRows as $cr) {
+                    $oid = (int) $cr['order_id'];
+                    if (! isset($orderCoupons[$oid])) {
+                        $orderCoupons[$oid] = [
+                            'code' => strtoupper(trim((string) ($cr['code'] ?? ''))),
+                            'discount' => is_numeric($cr['discount_amount'] ?? null) ? (float) $cr['discount_amount'] : 0.0,
+                        ];
+                    }
                 }
             }
 
@@ -642,7 +696,7 @@ class MigrateWordPressRemaining extends Command
                 }
                 if (! $courseId) {
                     // Fallback to student's first enrolled course or platform fallback
-                    $courseId = (int) (DB::table('enrollments')->where('user_id', $laravelUserId)->value('course_id') ?? $fallbackCourseId);
+                    $courseId = $userFirstCourse[$laravelUserId] ?? $fallbackCourseId;
                 }
 
                 $finalAmount = (float) ($useHpos ? ($row['total_amount'] ?? 0) : ($m['_order_total'] ?? 0));
@@ -655,6 +709,15 @@ class MigrateWordPressRemaining extends Command
                 $paymentMethod = $this->normalizePaymentMethod($pmRaw, $finalAmount);
                 $trxRef = trim((string) ($useHpos ? ($row['transaction_id'] ?? '') : ($m['_transaction_id'] ?? '')));
                 $createdAt = $this->sanitizeTs($row['date_created_gmt'] ?? null, $now);
+
+                $couponUsed = $orderCoupons[$wpOid] ?? null;
+                $couponCode = ($couponUsed && $couponUsed['code'] !== '') ? mb_substr($couponUsed['code'], 0, 50) : null;
+                $couponId = ($couponCode && isset($couponByCode[$couponCode])) ? $couponByCode[$couponCode] : null;
+                $couponDiscount = $couponUsed ? max(0.0, $couponUsed['discount']) : 0.0;
+                if ($discount <= 0 && $couponDiscount > 0) {
+                    $discount = $couponDiscount;
+                    $originalPrice = max($finalAmount, $finalAmount + $discount);
+                }
 
                 $orderInsert = [
                     'order_number' => $orderNo,
@@ -673,9 +736,25 @@ class MigrateWordPressRemaining extends Command
                 if ($hasBundleIdCol) {
                     $orderInsert['bundle_id'] = $bundleId;
                 }
+                if ($hasCouponCols && $couponId) {
+                    $orderInsert['coupon_id'] = $couponId;
+                    $orderInsert['coupon_code'] = $couponCode;
+                    $orderInsert['coupon_discount'] = $couponDiscount;
+                }
 
                 $newOrderId = DB::table('orders')->insertGetId($orderInsert);
                 $existingOrderNos[$orderNo] = true;
+
+                if ($hasCouponUsagesT && $couponId && $payStatus === Order::PAYMENT_PAID) {
+                    DB::table('coupon_usages')->insert([
+                        'coupon_id' => $couponId,
+                        'user_id' => $laravelUserId,
+                        'order_id' => $newOrderId,
+                        'discount_amount' => $couponDiscount,
+                        'created_at' => $createdAt,
+                        'updated_at' => $createdAt,
+                    ]);
+                }
 
                 DB::table('order_items')->insert([
                     'order_id' => $newOrderId,
@@ -733,26 +812,7 @@ class MigrateWordPressRemaining extends Command
         $this->ensureUserMap();
         $this->ensureCourseAndBundleMaps();
 
-        // Build WP lesson/topic post_id -> [laravel_lesson_id, laravel_course_id]
-        $laravelLessonsByCourseSlug = [];
-        $laravelLessonsByCourseTitle = [];
-        foreach (DB::table('lessons')->select('id', 'course_id', 'slug', 'title')->cursor() as $l) {
-            if ($l->slug) {
-                $laravelLessonsByCourseSlug["{$l->course_id}:{$l->slug}"] = (int) $l->id;
-            }
-            $laravelLessonsByCourseTitle["{$l->course_id}:" . strtolower(trim((string) $l->title))] = (int) $l->id;
-        }
-
-        $wpPosts = $this->pdo->query(
-            "SELECT ID, post_name, post_title FROM `{$p}posts` WHERE post_type IN ('sfwd-lessons','sfwd-topic')"
-        )->fetchAll();
-        $wpLessonMeta = [];
-        foreach ($wpPosts as $wp) {
-            $wpLessonMeta[(int) $wp['ID']] = [
-                'slug' => (string) $wp['post_name'],
-                'title' => strtolower(trim(html_entity_decode((string) $wp['post_title'], ENT_QUOTES | ENT_HTML5, 'UTF-8'))),
-            ];
-        }
+        [$laravelLessonsByCourseSlug, $laravelLessonsByCourseTitle, $wpLessonMeta] = $this->buildWpLessonToLaravelMap();
 
         // Preload existing lesson_progress pairs
         $existingPairs = [];
@@ -1027,14 +1087,134 @@ class MigrateWordPressRemaining extends Command
     }
 
     /* =========================================================================
-     * STEP 7: STATIC POLICY PAGES & TEACHER PROFILES
+     * STEP 7: LESSON COMMENTS / Q&A (Read-only from wp_comments)
+     * ========================================================================= */
+    protected function runComments(): array
+    {
+        if (! Schema::hasTable('lesson_comments')) {
+            return ['skipped' => 'lesson_comments table not present'];
+        }
+
+        $p = $this->prefix;
+        $this->ensureUserMap();
+        $this->ensureCourseAndBundleMaps();
+        [$laravelLessonsByCourseSlug, $laravelLessonsByCourseTitle, $wpLessonMeta, $laravelLessonBySlugGlobal] = $this->buildWpLessonToLaravelMap();
+
+        // Preload user email map as fallback for comments without WP user_id
+        $userByEmail = [];
+        foreach (DB::table('users')->select('id', 'email')->cursor() as $u) {
+            if ($u->email) {
+                $userByEmail[strtolower(trim((string) $u->email))] = (int) $u->id;
+            }
+        }
+
+        // Preload existing comments signature to remain idempotent across reruns
+        $existingSig = [];
+        foreach (DB::table('lesson_comments')->select('lesson_id', 'user_id', 'created_at', 'content')->cursor() as $lc) {
+            $existingSig["{$lc->lesson_id}:{$lc->user_id}:{$lc->created_at}:" . md5((string) $lc->content)] = true;
+        }
+
+        // Resolve WP lesson -> course_id via postmeta when needed
+        $wpLessonCourseMap = [];
+        foreach (
+            $this->pdo->query("SELECT post_id, meta_value FROM `{$p}postmeta` WHERE meta_key = 'course_id'")->fetchAll() as $pm
+        ) {
+            $wpCid = (int) $pm['meta_value'];
+            if (isset($this->wpCourseToLaravel[$wpCid])) {
+                $wpLessonCourseMap[(int) $pm['post_id']] = $this->wpCourseToLaravel[$wpCid];
+            }
+        }
+
+        $wpComments = $this->pdo->query(
+            "SELECT c.comment_ID, c.comment_post_ID, c.user_id, c.comment_author_email, c.comment_date, c.comment_content, c.comment_parent
+             FROM `{$p}comments` c
+             INNER JOIN `{$p}posts` p ON p.ID = c.comment_post_ID
+             WHERE c.comment_approved = '1'
+               AND p.post_type IN ('sfwd-lessons', 'sfwd-topic')
+             ORDER BY c.comment_parent ASC, c.comment_ID ASC"
+        )->fetchAll();
+
+        $wpCommentToLaravel = [];
+        $inserted = 0;
+        $skipped = 0;
+        $now = now()->toDateTimeString();
+
+        // Two passes: parent comments first, then replies (or multi-level replies)
+        foreach ([false, true] as $repliesPass) {
+            foreach ($wpComments as $wc) {
+                $wpCommentId = (int) $wc['comment_ID'];
+                $wpParentId = (int) $wc['comment_parent'];
+                if ($repliesPass && $wpParentId === 0) {
+                    continue;
+                }
+                if (! $repliesPass && $wpParentId > 0) {
+                    continue;
+                }
+
+                $wpPostId = (int) $wc['comment_post_ID'];
+                $lm = $wpLessonMeta[$wpPostId] ?? null;
+                $laravelLessonId = null;
+                if ($lm) {
+                    $laravelCourseId = $wpLessonCourseMap[$wpPostId] ?? null;
+                    if ($laravelCourseId) {
+                        $laravelLessonId = $laravelLessonsByCourseSlug["{$laravelCourseId}:{$lm['slug']}"]
+                            ?? $laravelLessonsByCourseTitle["{$laravelCourseId}:{$lm['title']}"]
+                            ?? null;
+                    }
+                    if (! $laravelLessonId && $lm['slug'] !== '') {
+                        $laravelLessonId = $laravelLessonBySlugGlobal[$lm['slug']] ?? null;
+                    }
+                }
+
+                $wpUid = (int) $wc['user_id'];
+                $email = strtolower(trim((string) ($wc['comment_author_email'] ?? '')));
+                $laravelUserId = ($wpUid > 0 ? ($this->wpUserToLaravel[$wpUid] ?? null) : null)
+                    ?? ($email !== '' ? ($userByEmail[$email] ?? null) : null);
+
+                $content = trim(strip_tags(html_entity_decode((string) $wc['comment_content'], ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+                if (! $laravelLessonId || ! $laravelUserId || $content === '') {
+                    $skipped++;
+                    continue;
+                }
+
+                $dt = $this->sanitizeTs($wc['comment_date'] ?? null, $now);
+                $sig = "{$laravelLessonId}:{$laravelUserId}:{$dt}:" . md5($content);
+                if (isset($existingSig[$sig])) {
+                    continue;
+                }
+
+                $parentId = $wpParentId > 0 ? ($wpCommentToLaravel[$wpParentId] ?? null) : null;
+                $newId = DB::table('lesson_comments')->insertGetId([
+                    'lesson_id' => $laravelLessonId,
+                    'user_id' => $laravelUserId,
+                    'parent_id' => $parentId,
+                    'content' => $content,
+                    'created_at' => $dt,
+                    'updated_at' => $dt,
+                ]);
+                $wpCommentToLaravel[$wpCommentId] = $newId;
+                $existingSig[$sig] = true;
+                $inserted++;
+            }
+        }
+
+        return [
+            'wp_lesson_comments_found' => count($wpComments),
+            'inserted' => $inserted,
+            'skipped' => $skipped,
+            'total_lesson_comments_now' => DB::table('lesson_comments')->count(),
+        ];
+    }
+
+    /* =========================================================================
+     * STEP 8: STATIC POLICY/INFO PAGES & TEACHER PROFILES
      * ========================================================================= */
     protected function runPagesAndTeachers(): array
     {
         $p = $this->prefix;
         $this->ensureUserMap();
 
-        // A) Sync Terms & Conditions, Return/Refund, Privacy Policy from WP pages
+        // A) Sync Terms & Conditions, Return/Refund, Privacy Policy, About, Contact, FAQ from WP pages
         $wpPages = $this->pdo->query(
             "SELECT ID, post_title, post_name, post_content
              FROM `{$p}posts`
@@ -1042,14 +1222,16 @@ class MigrateWordPressRemaining extends Command
                AND (
                     LOWER(post_name) LIKE '%term%' OR LOWER(post_name) LIKE '%privacy%'
                  OR LOWER(post_name) LIKE '%refund%' OR LOWER(post_name) LIKE '%return%'
+                 OR LOWER(post_name) LIKE '%about%' OR LOWER(post_name) LIKE '%contact%' OR LOWER(post_name) LIKE '%faq%'
                  OR LOWER(post_title) LIKE '%term%' OR LOWER(post_title) LIKE '%privacy%'
-                 OR LOWER(post_title) LIKE '%refund%'
+                 OR LOWER(post_title) LIKE '%refund%' OR LOWER(post_title) LIKE '%about%' OR LOWER(post_title) LIKE '%contact%'
                )"
         )->fetchAll();
 
         $pagesUpdated = [];
         $termsChunks = [];
-        $privacyChunks = [];
+        $bestPrivacyHtml = '';
+        $extraPages = [];
 
         foreach ($wpPages as $wp) {
             $slugL = strtolower((string) $wp['post_name']);
@@ -1059,19 +1241,31 @@ class MigrateWordPressRemaining extends Command
                 continue;
             }
             if (str_contains($slugL, 'privacy') || str_contains($titleL, 'privacy')) {
-                $privacyChunks[] = "<h2>" . e($this->rebrandText((string) $wp['post_title'])) . "</h2>\n" . $cleanHtml;
+                if (mb_strlen($cleanHtml) > mb_strlen($bestPrivacyHtml)) {
+                    $bestPrivacyHtml = "<h2>" . e($this->rebrandText((string) $wp['post_title'])) . "</h2>\n" . $cleanHtml;
+                }
             } elseif (str_contains($slugL, 'term') || str_contains($slugL, 'refund') || str_contains($slugL, 'return') || str_contains($titleL, 'term') || str_contains($titleL, 'refund')) {
                 $termsChunks[] = "<h2>" . e($this->rebrandText((string) $wp['post_title'])) . "</h2>\n" . $cleanHtml;
+            } elseif (str_contains($slugL, 'about') || str_contains($titleL, 'about')) {
+                $extraPages['about-us'] = ['title' => 'About EdGenie', 'html' => $cleanHtml];
+            } elseif (str_contains($slugL, 'contact') || str_contains($titleL, 'contact')) {
+                $extraPages['contact'] = ['title' => 'Contact Us', 'html' => $cleanHtml];
+            } elseif (str_contains($slugL, 'faq') || str_contains($titleL, 'faq')) {
+                $extraPages['faq'] = ['title' => 'Frequently Asked Questions', 'html' => $cleanHtml];
             }
         }
 
-        if (! empty($privacyChunks)) {
-            $this->upsertPolicyPage('privacy-policy', 'Privacy Policy', implode("\n<hr />\n", $privacyChunks));
+        if ($bestPrivacyHtml !== '') {
+            $this->upsertPolicyPage('privacy-policy', 'Privacy Policy', $bestPrivacyHtml);
             $pagesUpdated[] = 'privacy-policy';
         }
         if (! empty($termsChunks)) {
             $this->upsertPolicyPage('terms', 'Terms, Conditions & Refund Policy', implode("\n<hr />\n", $termsChunks));
             $pagesUpdated[] = 'terms';
+        }
+        foreach ($extraPages as $slug => $data) {
+            $this->upsertPolicyPage($slug, $data['title'], $data['html'], false);
+            $pagesUpdated[] = $slug;
         }
 
         // B) Teacher Profiles from WP course authors
@@ -1121,8 +1315,90 @@ class MigrateWordPressRemaining extends Command
     }
 
     /* =========================================================================
+     * STEP 9: REWRITE & COPY INLINE WP MEDIA URLS LOCALLY (Courses, Lessons, Pages)
+     * ========================================================================= */
+    protected function runMediaRewrite(): array
+    {
+        $coursesUpdated = 0;
+        $lessonsUpdated = 0;
+        $pagesUpdated = 0;
+        $filesCopied = 0;
+
+        foreach (DB::table('courses')->where('description', 'like', '%thuhashop.com/wp-content/uploads/%')->select('id', 'description')->cursor() as $c) {
+            [$rewritten, $copied] = $this->rewriteWpMediaUrlsInText((string) $c->description);
+            $filesCopied += $copied;
+            if ($rewritten !== (string) $c->description) {
+                DB::table('courses')->where('id', $c->id)->update(['description' => $rewritten]);
+                $coursesUpdated++;
+            }
+        }
+
+        foreach (DB::table('lessons')->where('content', 'like', '%thuhashop.com/wp-content/uploads/%')->select('id', 'content')->cursor() as $l) {
+            [$rewritten, $copied] = $this->rewriteWpMediaUrlsInText((string) $l->content);
+            $filesCopied += $copied;
+            if ($rewritten !== (string) $l->content) {
+                DB::table('lessons')->where('id', $l->id)->update(['content' => $rewritten]);
+                $lessonsUpdated++;
+            }
+        }
+
+        foreach (Page::all() as $page) {
+            $json = json_encode($page->blocks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if (! is_string($json) || ! str_contains($json, 'thuhashop.com/wp-content/uploads/')) {
+                continue;
+            }
+            [$rewrittenJson, $copied] = $this->rewriteWpMediaUrlsInText($json);
+            $filesCopied += $copied;
+            if ($rewrittenJson !== $json) {
+                $decoded = json_decode($rewrittenJson, true);
+                if (is_array($decoded)) {
+                    $page->update(['blocks' => $decoded]);
+                    $pagesUpdated++;
+                }
+            }
+        }
+
+        return [
+            'courses_updated' => $coursesUpdated,
+            'lessons_updated' => $lessonsUpdated,
+            'pages_updated' => $pagesUpdated,
+            'files_copied_locally' => $filesCopied,
+        ];
+    }
+
+    /* =========================================================================
      * SHARED READ-ONLY MAPPING HELPERS
      * ========================================================================= */
+    /**
+     * @return array{0:array<string,int>,1:array<string,int>,2:array<int,array{slug:string,title:string}>,3:array<string,int>}
+     */
+    protected function buildWpLessonToLaravelMap(): array
+    {
+        $p = $this->prefix;
+        $laravelLessonsByCourseSlug = [];
+        $laravelLessonsByCourseTitle = [];
+        $laravelLessonBySlugGlobal = [];
+        foreach (DB::table('lessons')->select('id', 'course_id', 'slug', 'title')->cursor() as $l) {
+            if ($l->slug) {
+                $laravelLessonsByCourseSlug["{$l->course_id}:{$l->slug}"] = (int) $l->id;
+                $laravelLessonBySlugGlobal[(string) $l->slug] = (int) $l->id;
+            }
+            $laravelLessonsByCourseTitle["{$l->course_id}:" . strtolower(trim((string) $l->title))] = (int) $l->id;
+        }
+
+        $wpPosts = $this->pdo->query(
+            "SELECT ID, post_name, post_title FROM `{$p}posts` WHERE post_type IN ('sfwd-lessons','sfwd-topic')"
+        )->fetchAll();
+        $wpLessonMeta = [];
+        foreach ($wpPosts as $wp) {
+            $wpLessonMeta[(int) $wp['ID']] = [
+                'slug' => (string) $wp['post_name'],
+                'title' => strtolower(trim(html_entity_decode((string) $wp['post_title'], ENT_QUOTES | ENT_HTML5, 'UTF-8'))),
+            ];
+        }
+
+        return [$laravelLessonsByCourseSlug, $laravelLessonsByCourseTitle, $wpLessonMeta, $laravelLessonBySlugGlobal];
+    }
     protected function ensureUserMap(): void
     {
         if (! empty($this->wpUserToLaravel)) {
@@ -1261,7 +1537,7 @@ class MigrateWordPressRemaining extends Command
         }
     }
 
-    protected function upsertPolicyPage(string $slug, string $title, string $html): void
+    protected function upsertPolicyPage(string $slug, string $title, string $html, bool $isSystem = true): void
     {
         $blocks = [
             [
@@ -1293,7 +1569,7 @@ class MigrateWordPressRemaining extends Command
                 'title' => $title,
                 'status' => 'published',
                 'layout_type' => 'builder',
-                'is_system' => true,
+                'is_system' => $isSystem,
                 'meta_title' => "{$title} - EdGenie",
                 'blocks' => $blocks,
             ]
@@ -1304,7 +1580,60 @@ class MigrateWordPressRemaining extends Command
     {
         $html = preg_replace('/<!--.*?-->/s', '', $raw) ?? $raw;
         $html = preg_replace('/\[\/?[a-zA-Z0-9_-]+[^\]]*\]/', '', $html) ?? $html;
+        [$html] = $this->rewriteWpMediaUrlsInText($html);
         return trim($this->rebrandText($html));
+    }
+
+    /**
+     * @return array{0:string,1:int}
+     */
+    protected function rewriteWpMediaUrlsInText(string $text): array
+    {
+        $copied = 0;
+        $rewritten = preg_replace_callback(
+            '#https?://(?:www\.)?thuhashop\.com/wp-content/uploads/([^\s"\'<>\\\\)]+)#i',
+            function (array $m) use (&$copied): string {
+                $rawRel = preg_replace('/[?#].*$/', '', $m[1]) ?? $m[1];
+                $relRaw = ltrim(rawurldecode($rawRel), '/');
+                if ($relRaw === '' || str_contains($relRaw, '..')) {
+                    return $m[0];
+                }
+                $localUrl = $this->copyWpUploadToLocal($relRaw, $wasCopied);
+                if ($wasCopied) {
+                    $copied++;
+                }
+                return $localUrl ?? $m[0];
+            },
+            $text
+        );
+
+        return [$rewritten ?? $text, $copied];
+    }
+
+    protected function copyWpUploadToLocal(string $relPath, ?bool &$wasCopied = false): ?string
+    {
+        $wasCopied = false;
+        if ($this->wpRoot === '' || str_contains($relPath, '..')) {
+            return null;
+        }
+        $src = $this->wpRoot . '/wp-content/uploads/' . $relPath;
+        if (! is_file($src)) {
+            return null;
+        }
+        $destRoot = storage_path('app/public/wp-media');
+        $dest = $destRoot . '/' . $relPath;
+        if (! is_file($dest)) {
+            $dir = dirname($dest);
+            if (! is_dir($dir)) {
+                @mkdir($dir, 0755, true);
+            }
+            if (! @copy($src, $dest)) {
+                return null;
+            }
+            $wasCopied = true;
+        }
+        $encoded = implode('/', array_map('rawurlencode', explode('/', $relPath)));
+        return '/storage/wp-media/' . $encoded;
     }
 
     protected function rebrandText(string $text): string
