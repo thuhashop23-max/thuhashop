@@ -248,25 +248,17 @@ export const LessonPlayerPage: React.FC = () => {
             <div className="flex-1 flex overflow-hidden relative">
                 {/* Center Content Scroll Area */}
                 <div className="flex-1 overflow-y-auto">
-                    {/* Video Player Box */}
-                    {/* Video Player Box with Plyr.js */}
-                    <div className="w-full bg-black aspect-video max-h-[65vh] flex items-center justify-center relative">
-                        {lesson.video_url ? (
+                    {/* Video Player Box with Plyr.js (only rendered when a video lecture URL exists) */}
+                    {Boolean(lesson.video_url && lesson.video_url.trim()) && (
+                        <div className="w-full bg-black aspect-video max-h-[65vh] flex items-center justify-center relative">
                             <PlyrVideoPlayer
-                                url={lesson.video_url}
+                                url={lesson.video_url!}
                                 title={lesson.title}
                                 onEnded={handleToggleComplete}
                                 className="w-full h-full"
                             />
-                        ) : (
-                            <div className="text-center p-8 text-slate-500 space-y-2">
-                                <PlayCircle className="w-12 h-12 mx-auto text-slate-600" />
-                                <p className="text-xs">
-                                    No video is attached to this lesson. Please read the notes below.
-                                </p>
-                            </div>
-                        )}
-                    </div>
+                        </div>
+                    )}
 
                     {/* Navigation Bar (Prev / Next) */}
                     <div className="bg-slate-900 border-b border-slate-800 px-6 py-3 flex items-center justify-between">
