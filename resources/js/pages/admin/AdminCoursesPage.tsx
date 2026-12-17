@@ -118,18 +118,6 @@ export const AdminCoursesPage: React.FC = () => {
         return () => observer.disconnect();
     }, [loading, hasMore, currentPage, lastPage, fetchCoursesPage]);
 
-    const handleDeleteCourse = async (courseId: number) => {
-        if (!window.confirm('আপনি কি নিশ্চিতভাবে এই কোর্সটি ট্র্যাশে সরাতে চান? পরবর্তীতে ট্র্যাশ থেকে এটি যেকোনো সময় পুনরুদ্ধার করা যাবে।')) return;
-
-        try {
-            await apiClient.delete(`/admin/courses/${courseId}`);
-            setCourses(prev => prev.filter(c => c.id !== courseId));
-            setTotalCourses(prev => Math.max(0, prev - 1));
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to delete course.');
-        }
-    };
-
     const handleRestoreCourse = async (courseId: number) => {
         try {
             await apiClient.post(`/admin/courses/${courseId}/restore`);
@@ -426,13 +414,6 @@ export const AdminCoursesPage: React.FC = () => {
                                                         >
                                                             <Edit className="w-4 h-4" />
                                                         </Link>
-                                                        <button
-                                                            onClick={() => handleDeleteCourse(course.id)}
-                                                            title="Delete Course"
-                                                            className="p-1.5 hover:bg-rose-50 text-rose-500 rounded-lg transition-colors cursor-pointer"
-                                                        >
-                                                            <Trash2 className="w-4 h-4" />
-                                                        </button>
                                                     </>
                                                 )}
                                             </div>

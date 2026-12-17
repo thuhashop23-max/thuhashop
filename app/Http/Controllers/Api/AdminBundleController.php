@@ -155,7 +155,7 @@ class AdminBundleController extends Controller
 
     public function forceDelete($id): JsonResponse
     {
-        $bundle = CourseBundle::withTrashed()->findOrFail($id);
+        $bundle = CourseBundle::onlyTrashed()->findOrFail($id);
         $bundle->courses()->detach();
         $bundle->forceDelete();
 

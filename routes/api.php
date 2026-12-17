@@ -454,6 +454,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('media', [MediaController::class, 'index']);
         Route::post('media', [MediaController::class, 'store']);
         Route::delete('media/{media}', [MediaController::class, 'destroy']);
+        Route::post('media/{id}/restore', [MediaController::class, 'restore']);
+        Route::delete('media/{id}/force-delete', [MediaController::class, 'forceDelete']);
 
         // Pages Management & Visual Page Builder
         Route::get('pages', [AdminPageController::class, 'index']);

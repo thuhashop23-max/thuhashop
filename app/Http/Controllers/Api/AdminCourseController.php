@@ -264,7 +264,7 @@ class AdminCourseController extends Controller
 
     public function forceDelete($id): JsonResponse
     {
-        $course = Course::withTrashed()->findOrFail($id);
+        $course = Course::onlyTrashed()->findOrFail($id);
         $oldValues = $course->toArray();
 
         // Detach relations safely

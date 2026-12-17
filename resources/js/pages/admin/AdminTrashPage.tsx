@@ -12,16 +12,17 @@ import {
     AlertTriangle,
     Layers,
     Calendar,
-    Tag
+    Tag,
+    Image as ImageIcon
 } from 'lucide-react';
 
-type TrashTab = 'courses' | 'bundles' | 'exams' | 'coupons';
+type TrashTab = 'courses' | 'bundles' | 'exams' | 'coupons' | 'media';
 
 export const AdminTrashPage: React.FC = () => {
     const [activeTab, setActiveTab] = useState<TrashTab>(() => {
         const p = new URLSearchParams(window.location.search);
         const tab = p.get('tab') as TrashTab;
-        return ['courses', 'bundles', 'exams', 'coupons'].includes(tab) ? tab : 'courses';
+        return ['courses', 'bundles', 'exams', 'coupons', 'media'].includes(tab) ? tab : 'courses';
     });
 
     const [items, setItems] = useState<any[]>([]);
@@ -49,6 +50,9 @@ export const AdminTrashPage: React.FC = () => {
                 url = '/exams';
             } else if (activeTab === 'coupons') {
                 url = '/admin/coupons';
+            } else if (activeTab === 'media') {
+                url = '/admin/media';
+                params.per_page = 50;
             }
 
             const res = await apiClient.get(url, { params });
@@ -76,6 +80,7 @@ export const AdminTrashPage: React.FC = () => {
             else if (activeTab === 'bundles') url = `/admin/bundles/${id}/restore`;
             else if (activeTab === 'exams') url = `/exams/${id}/restore`;
             else if (activeTab === 'coupons') url = `/admin/coupons/${id}/restore`;
+            else if (activeTab === 'media') url = `/admin/media/${id}/restore`;
 
             await apiClient.post(url);
             setItems(prev => prev.filter(item => item.id !== id));
@@ -99,6 +104,7 @@ export const AdminTrashPage: React.FC = () => {
             else if (activeTab === 'bundles') url = `/admin/bundles/${id}/force-delete`;
             else if (activeTab === 'exams') url = `/exams/${id}/force-delete`;
             else if (activeTab === 'coupons') url = `/admin/coupons/${id}/force-delete`;
+            else if (activeTab === 'media') url = `/admin/media/${id}/force-delete`;
 
             await apiClient.delete(url);
             setItems(prev => prev.filter(item => item.id !== id));
@@ -114,6 +120,7 @@ export const AdminTrashPage: React.FC = () => {
         { id: 'bundles' as TrashTab, label: 'বান্ডেল (Bundles)', icon: Boxes, color: 'text-sky-600' },
         { id: 'exams' as TrashTab, label: 'পরীক্ষা (Exams)', icon: ClipboardList, color: 'text-purple-600' },
         { id: 'coupons' as TrashTab, label: 'কুপন (Coupons)', icon: TicketPercent, color: 'text-emerald-600' },
+        { id: 'media' as TrashTab, label: 'মিডিয়া (Media)', icon: ImageIcon, color: 'text-rose-600' },
     ];
 
     return (
@@ -126,7 +133,7 @@ export const AdminTrashPage: React.FC = () => {
                         <span>রিসাইকেল বিন / ট্র্যাশ (Recycle Bin)</span>
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        মুছে ফেলা কোর্স, বান্ডেল, পরীক্ষা ও কুপনগুলো এখানে সাময়িকভাবে সংরক্ষিত থাকে। এখান থেকে পুনরুদ্ধার (Restore) অথবা চিরতরে মুছে ফেলতে পারেন।
+                        মুছে ফেলা কোর্স, বান্ডেল, পরীক্ষা, কুপন ও মিডিয়াগুলো এখানে সাময়িকভাবে সংরক্ষিত থাকে। এখান থেকে পুনরুদ্ধার (Restore) অথবা চিরতরে মুছে ফেলতে পারেন।
                     </p>
                 </div>
             </div>
@@ -208,26 +215,37 @@ export const AdminTrashPage: React.FC = () => {
                                 </tr>
                             ) : (
                                 items.map((item) => {
-                                    const title = item.title || item.code || `Item #${item.id}`;
+                                    const title = item.title || item.file_name || item.code || `Item #${item.id}`;
                                     const deletedAt = item.deleted_at ? new Date(item.deleted_at).toLocaleString() : 'N/A';
 
                                     return (
                                         <tr key={item.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors">
                                             {/* Details */}
                                             <td className="py-4 px-6">
-                                                <div className="font-bold text-sm text-slate-900 dark:text-white leading-snug">
-                                                    {title}
-                                                </div>
-                                                {item.code && (
-                                                    <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 font-semibold mt-1 inline-block">
-                                                        Code: {item.code}
-                                                    </span>
-                                                )}
-                                                {item.short_description && (
-                                                    <div className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
-                                                        {item.short_description}
+                                                <div className="flex items-center gap-3">
+                                                    {activeTab === 'media' && item.file_type === 'image' && item.url && (
+                                                        <img
+                                                            src={item.url}
+                                                            alt={title}
+                                                            className="w-10 h-10 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                                                        />
+                                                    )}
+                                                    <div className="min-w-0">
+                                                        <div className="font-bold text-sm text-slate-900 dark:text-white leading-snug truncate max-w-md">
+                                                            {title}
+                                                        </div>
+                                                        {item.code && (
+                                                            <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 font-semibold mt-1 inline-block">
+                                                                Code: {item.code}
+                                                            </span>
+                                                        )}
+                                                        {item.short_description && (
+                                                            <div className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
+                                                                {item.short_description}
+                                                            </div>
+                                                        )}
                                                     </div>
-                                                )}
+                                                </div>
                                             </td>
 
                                             {/* Value / Info */}
@@ -251,6 +269,12 @@ export const AdminTrashPage: React.FC = () => {
                                                     <div className="space-y-0.5 text-[11px] text-slate-500">
                                                         <div>পূর্ণমান: {item.total_marks}</div>
                                                         <div>সময়: {item.duration_minutes} মিনিট</div>
+                                                    </div>
+                                                )}
+                                                {activeTab === 'media' && (
+                                                    <div className="space-y-0.5 text-[11px] text-slate-500">
+                                                        <div className="uppercase font-bold text-slate-700 dark:text-slate-300">{item.file_type}</div>
+                                                        <div>{item.formatted_size || `${Math.round((item.file_size || 0) / 1024)} KB`}</div>
                                                     </div>
                                                 )}
                                             </td>

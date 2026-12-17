@@ -303,7 +303,7 @@ class ExamController extends Controller
 
     public function forceDelete(Request $request, $id): JsonResponse
     {
-        $exam = Exam::withTrashed()->findOrFail($id);
+        $exam = Exam::onlyTrashed()->findOrFail($id);
         $this->authorizeExam($request->user(), $exam);
         $exam->courses()->detach();
         $exam->forceDelete();

@@ -347,7 +347,7 @@ class AdminCouponController extends Controller
 
     public function forceDelete($id): JsonResponse
     {
-        $coupon = Coupon::withTrashed()->findOrFail($id);
+        $coupon = Coupon::onlyTrashed()->findOrFail($id);
         $coupon->courses()->detach();
         $coupon->categories()->detach();
         $coupon->forceDelete();

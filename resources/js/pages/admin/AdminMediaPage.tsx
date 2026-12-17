@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { MediaItem } from '../../types';
 import {
@@ -120,7 +121,7 @@ export const AdminMediaPage: React.FC = () => {
         setDeleting(true);
         try {
             await apiClient.delete(`/admin/media/${deleteModalItem.id}`);
-            showToast('File deleted successfully');
+            showToast('ফাইলটি ট্র্যাশে সরানো হয়েছে (ট্র্যাশ থেকে পুনরুদ্ধার বা স্থায়ীভাবে মুছতে পারবেন)');
             setMediaItems(prev => prev.filter(item => item.id !== deleteModalItem.id));
             if (selectedItem?.id === deleteModalItem.id) {
                 setSelectedItem(null);
@@ -202,6 +203,13 @@ export const AdminMediaPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-3">
+                    <Link
+                        to="/admin/trash?tab=media"
+                        className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold transition"
+                    >
+                        <Trash2 className="w-4 h-4" />
+                        <span>ট্র্যাশ (Trash Bin)</span>
+                    </Link>
                     <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
@@ -512,7 +520,7 @@ export const AdminMediaPage: React.FC = () => {
                                 className="text-xs font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-1.5"
                             >
                                 <Trash2 className="w-4 h-4" />
-                                <span>Delete File</span>
+                                <span>Move to Trash</span>
                             </button>
                             <a
                                 href={selectedItem.url}
@@ -535,9 +543,9 @@ export const AdminMediaPage: React.FC = () => {
                         <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
                             <Trash2 className="w-6 h-6" />
                         </div>
-                        <h3 className="text-base font-bold text-slate-800">Are you sure?</h3>
+                        <h3 className="text-base font-bold text-slate-800">ট্র্যাশে পাঠাবেন?</h3>
                         <p className="text-xs text-slate-500 mt-1.5">
-                            "{deleteModalItem.file_name}" will be permanently deleted and will no longer appear where it was used.
+                            "{deleteModalItem.file_name}" ফাইলটি ট্র্যাশে (Recycle Bin) সরানো হবে। ট্র্যাশ থেকে চাইলে পুনরুদ্ধার করতে বা স্থায়ীভাবে মুছে ফেলতে পারবেন।
                         </p>
                         <div className="flex items-center justify-center gap-3 mt-6">
                             <button
@@ -554,7 +562,7 @@ export const AdminMediaPage: React.FC = () => {
                                 className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold disabled:opacity-50 flex items-center gap-1.5 shadow-xs"
                             >
                                 {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                                <span>Yes, Delete</span>
+                                <span>Yes, Move to Trash</span>
                             </button>
                         </div>
                     </div>
