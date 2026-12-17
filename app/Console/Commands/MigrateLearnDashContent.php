@@ -204,7 +204,7 @@ class MigrateLearnDashContent extends Command
                     'sale_price' => $priceInfo['sale_price'],
                     'is_featured' => false,
                     'enable_manual_payment' => true,
-                    'enable_shurjopay' => true,
+                    'enable_sslcommerz' => true,
                     'status' => $status,
                 ]);
                 if ($defaultInstructorId) {

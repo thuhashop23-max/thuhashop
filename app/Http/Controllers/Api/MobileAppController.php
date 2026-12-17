@@ -31,7 +31,7 @@ class MobileAppController extends Controller
             : WebsiteSetting::defaultManualPaymentSettings();
 
         $bkashSettings = is_array($settings->bkash_settings) ? $settings->bkash_settings : [];
-        $shurjopaySettings = is_array($settings->shurjopay_settings) ? $settings->shurjopay_settings : [];
+        $sslcommerzSettings = is_array($settings->sslcommerz_settings) ? $settings->sslcommerz_settings : [];
         $plyrSettings = array_merge(
             WebsiteSetting::defaultPlyrSettings(),
             is_array($settings->plyr_settings) ? $settings->plyr_settings : []
@@ -51,7 +51,7 @@ class MobileAppController extends Controller
                 'manual_enabled' => (bool) ($manualPayment['enabled'] ?? true),
                 'manual_settings' => $manualPayment,
                 'bkash_enabled' => (bool) ($bkashSettings['enabled'] ?? false),
-                'shurjopay_enabled' => (bool) ($shurjopaySettings['enabled'] ?? false),
+                'sslcommerz_enabled' => (bool) ($sslcommerzSettings['enabled'] ?? false),
             ],
             'server_now' => now()->toISOString(),
         ]);

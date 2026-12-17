@@ -122,6 +122,7 @@ class MigrateWordPressRemaining extends Command
                     'media-audit' => $this->runMediaAudit(),
                     'deep-media-verify' => $this->runDeepMediaVerify(),
                     'inspect-sslcommerz' => $this->runInspectSslcommerz(),
+                    'import-sslcommerz' => $this->runImportSslcommerz(),
                     default => ['error' => "Unknown step: {$s}"],
                 };
             }
@@ -2251,6 +2252,64 @@ class MigrateWordPressRemaining extends Command
         ];
     }
 
+    /**
+     * Strictly read-only import of SSLCommerz configuration from thuhashop.com into WebsiteSetting.
+     */
+    protected function runImportSslcommerz(): array
+    {
+        $p = $this->prefix;
+        $raw = (string) ($this->pdo->query(
+            "SELECT option_value FROM `{$p}options` WHERE option_name = 'woocommerce_sslcommerz_settings' LIMIT 1"
+        )->fetchColumn() ?: '');
+
+        $wp = @unserialize($raw, ['allowed_classes' => false]);
+        if (! is_array($wp) || empty($wp['store_id']) || empty($wp['store_password'])) {
+            return ['imported' => false, 'reason' => 'woocommerce_sslcommerz_settings not found or incomplete on source WP'];
+        }
+
+        $isLive = strtolower((string) ($wp['testmode'] ?? 'no')) !== 'yes';
+        $enabled = strtolower((string) ($wp['enabled'] ?? 'yes')) === 'yes';
+
+        $setting = \App\Models\WebsiteSetting::current();
+        $defaults = \App\Models\WebsiteSetting::defaultSslcommerzSettings();
+        $current = is_array($setting->sslcommerz_settings) ? $setting->sslcommerz_settings : [];
+
+        $merged = array_merge($defaults, $current, [
+            'enabled' => $enabled,
+            'environment' => $isLive ? 'live' : 'sandbox',
+            'display_name' => 'Pay Online',
+            'description' => trim((string) ($wp['description'] ?? $defaults['description'])) ?: $defaults['description'],
+        ]);
+
+        if ($isLive) {
+            $merged['live_store_id'] = trim((string) $wp['store_id']);
+            $merged['live_store_password'] = (string) $wp['store_password'];
+        } else {
+            $merged['sandbox_store_id'] = trim((string) $wp['store_id']);
+            $merged['sandbox_store_password'] = (string) $wp['store_password'];
+        }
+
+        $setting->update([
+            'sslcommerz_settings' => $merged,
+        ]);
+
+        // Also update any historical imported orders tagged 'shurjopay' -> 'sslcommerz' cleanly
+        $ordersRenamed = DB::table('orders')->where('payment_method', 'shurjopay')->update(['payment_method' => 'sslcommerz']);
+        $paymentsRenamed = DB::table('payments')->where('payment_method', 'shurjopay')->update(['payment_method' => 'sslcommerz']);
+
+        \Illuminate\Support\Facades\Cache::forget('website_setting_current_v1');
+
+        return [
+            'imported' => true,
+            'enabled' => $enabled,
+            'environment' => $merged['environment'],
+            'store_id' => trim((string) $wp['store_id']),
+            'has_password' => ! empty($wp['store_password']),
+            'orders_renamed' => $ordersRenamed,
+            'payments_renamed' => $paymentsRenamed,
+        ];
+    }
+
     /* =========================================================================
      * SHARED READ-ONLY MAPPING HELPERS
      * ========================================================================= */
@@ -2596,7 +2655,7 @@ class MigrateWordPressRemaining extends Command
             return 'rocket';
         }
         if (str_contains($raw, 'shurjo') || str_contains($raw, 'ssl') || str_contains($raw, 'uddokta')) {
-            return 'shurjopay';
+            return 'sslcommerz';
         }
         return 'manual';
     }

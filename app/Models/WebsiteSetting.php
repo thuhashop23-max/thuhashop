@@ -22,7 +22,7 @@ class WebsiteSetting extends Model
         'header_settings',
         'footer_settings',
         'manual_payment_settings',
-        'shurjopay_settings',
+        'sslcommerz_settings',
         'bkash_settings',
         'openai_settings',
         'plyr_settings',
@@ -32,14 +32,14 @@ class WebsiteSetting extends Model
     protected $hidden = [
         'openai_settings',
         'bkash_settings',
-        'shurjopay_settings',
+        'sslcommerz_settings',
     ];
 
     protected $casts = [
         'header_settings' => 'array',
         'footer_settings' => 'array',
         'manual_payment_settings' => 'array',
-        'shurjopay_settings' => 'array',
+        'sslcommerz_settings' => 'array',
         'bkash_settings' => 'array',
         'openai_settings' => 'array',
         'plyr_settings' => 'array',
@@ -238,21 +238,17 @@ class WebsiteSetting extends Model
         ];
     }
 
-    public static function defaultShurjopaySettings(): array
+    public static function defaultSslcommerzSettings(): array
     {
         return [
             'enabled' => false,
-            'environment' => 'sandbox', // 'sandbox' or 'live'
-            'live_api_url' => 'https://engine.shurjopayment.com',
-            'live_username' => '',
-            'live_password' => '',
-            'live_prefix' => 'EDG',
-            'sandbox_api_url' => 'https://sandbox.shurjopayment.com',
-            'sandbox_username' => 'sp_sandbox',
-            'sandbox_password' => '',
-            'sandbox_prefix' => 'sp',
-            'display_name' => 'Pay with shurjoPay',
-            'description' => 'bKash, Nagad, Rocket, Cards',
+            'environment' => 'live',
+            'live_store_id' => '',
+            'live_store_password' => '',
+            'sandbox_store_id' => '',
+            'sandbox_store_password' => '',
+            'display_name' => 'Pay Online',
+            'description' => 'Credit/Debit Card, bKash, Nagad, Rocket or Net Banking via SSLCommerz',
         ];
     }
 
@@ -304,7 +300,7 @@ class WebsiteSetting extends Model
      */
     public function toPublicArray(): array
     {
-        $shurjo = is_array($this->shurjopay_settings) ? $this->shurjopay_settings : [];
+        $ssl = is_array($this->sslcommerz_settings) ? $this->sslcommerz_settings : [];
         $bkash = is_array($this->bkash_settings) ? $this->bkash_settings : [];
 
         return [
@@ -324,10 +320,10 @@ class WebsiteSetting extends Model
             'manual_payment_settings' => $this->manual_payment_settings,
             'plyr_settings' => $this->plyr_settings,
             'mobile_app_settings' => $this->mobile_app_settings,
-            'shurjopay_settings' => [
-                'enabled' => (bool) ($shurjo['enabled'] ?? false),
-                'display_name' => $shurjo['display_name'] ?? 'Pay with shurjoPay',
-                'description' => $shurjo['description'] ?? 'bKash, Nagad, Rocket, Cards',
+            'sslcommerz_settings' => [
+                'enabled' => (bool) ($ssl['enabled'] ?? false),
+                'display_name' => $ssl['display_name'] ?? 'Pay Online',
+                'description' => $ssl['description'] ?? 'Credit/Debit Card, bKash, Nagad, Rocket or Net Banking via SSLCommerz',
             ],
             'bkash_settings' => [
                 'enabled' => (bool) ($bkash['enabled'] ?? false),
@@ -370,7 +366,7 @@ class WebsiteSetting extends Model
                 'header_settings' => static::defaultHeaderSettings(),
                 'footer_settings' => static::defaultFooterSettings(),
                 'manual_payment_settings' => static::defaultManualPaymentSettings(),
-                'shurjopay_settings' => static::defaultShurjopaySettings(),
+                'sslcommerz_settings' => static::defaultSslcommerzSettings(),
                 'openai_settings' => static::defaultOpenaiSettings(),
                 'plyr_settings' => static::defaultPlyrSettings(),
             ]);
@@ -410,9 +406,8 @@ class WebsiteSetting extends Model
         if (empty($setting->openai_settings)) {
             $setting->openai_settings = static::defaultOpenaiSettings();
         }
-        if (empty($setting->shurjopay_settings) || ($setting->shurjopay_settings['live_username'] ?? '') === 'Monologue Edu') {
-            $setting->shurjopay_settings = static::defaultShurjopaySettings();
-            $setting->saveQuietly();
+        if (empty($setting->sslcommerz_settings)) {
+            $setting->sslcommerz_settings = static::defaultSslcommerzSettings();
         }
         if (empty($setting->bkash_settings)) {
             $setting->bkash_settings = static::defaultBkashSettings();

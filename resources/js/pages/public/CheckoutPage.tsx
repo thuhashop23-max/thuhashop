@@ -61,10 +61,10 @@ export const CheckoutPage: React.FC = () => {
     const [course, setCourse] = useState<Course | null>(null);
     const [loading, setLoading] = useState(true);
     const [includeNexPilot, setIncludeNexPilot] = useState(true);
-    const isShurjopayAllowed = settings?.shurjopay_settings ? settings.shurjopay_settings.enabled : true;
+    const isSslcommerzAllowed = settings?.sslcommerz_settings ? settings.sslcommerz_settings.enabled : true;
     const isBkashAllowed = settings?.bkash_settings ? settings.bkash_settings.enabled : false;
 
-    const [paymentMethod, setPaymentMethod] = useState<'bkash' | 'shurjopay' | 'manual_bkash' | 'manual_nagad' | 'manual_rocket'>('shurjopay');
+    const [paymentMethod, setPaymentMethod] = useState<'bkash' | 'sslcommerz' | 'manual_bkash' | 'manual_nagad' | 'manual_rocket'>('sslcommerz');
     const [transactionRef, setTransactionRef] = useState('');
     const [senderPhone, setSenderPhone] = useState(user?.phone || '');
     const [notes, setNotes] = useState('');
@@ -139,27 +139,27 @@ export const CheckoutPage: React.FC = () => {
     // Automatically select gateway based on availability
     useEffect(() => {
         if (paymentMethod === 'bkash' && !isBkashAllowed) {
-            if (isShurjopayAllowed) {
-                setPaymentMethod('shurjopay');
+            if (isSslcommerzAllowed) {
+                setPaymentMethod('sslcommerz');
             } else if (availableGateways.length > 0) {
                 setPaymentMethod(availableGateways[0].id);
             }
-        } else if (paymentMethod === 'shurjopay' && !isShurjopayAllowed) {
+        } else if (paymentMethod === 'sslcommerz' && !isSslcommerzAllowed) {
             if (isBkashAllowed) {
                 setPaymentMethod('bkash');
             } else if (availableGateways.length > 0) {
                 setPaymentMethod(availableGateways[0].id);
             }
-        } else if (paymentMethod !== 'bkash' && paymentMethod !== 'shurjopay' && !availableGateways.some(gw => gw.id === paymentMethod)) {
+        } else if (paymentMethod !== 'bkash' && paymentMethod !== 'sslcommerz' && !availableGateways.some(gw => gw.id === paymentMethod)) {
             if (isBkashAllowed) {
                 setPaymentMethod('bkash');
-            } else if (isShurjopayAllowed) {
-                setPaymentMethod('shurjopay');
+            } else if (isSslcommerzAllowed) {
+                setPaymentMethod('sslcommerz');
             } else if (availableGateways.length > 0) {
                 setPaymentMethod(availableGateways[0].id);
             }
         }
-    }, [isBkashAllowed, isShurjopayAllowed, availableGateways, paymentMethod]);
+    }, [isBkashAllowed, isSslcommerzAllowed, availableGateways, paymentMethod]);
 
     useEffect(() => {
         if (!user) {
@@ -377,7 +377,7 @@ export const CheckoutPage: React.FC = () => {
         }
     };
 
-    const handleShurjopayCheckout = async (e?: React.FormEvent) => {
+    const handleSslcommerzCheckout = async (e?: React.FormEvent) => {
         if (e) e.preventDefault();
         if (!course) return;
 
@@ -385,7 +385,7 @@ export const CheckoutPage: React.FC = () => {
         setSubmitting(true);
 
         try {
-            const { data } = await apiClient.post('/orders/shurjopay/checkout', {
+            const { data } = await apiClient.post('/orders/sslcommerz/checkout', {
                 course_id: course.id,
                 notes,
                 include_nexpilot: hasActivePilot && includeNexPilot,
@@ -404,7 +404,7 @@ export const CheckoutPage: React.FC = () => {
             if (data.checkout_url) {
                 window.location.href = data.checkout_url;
             } else {
-                setError('shurjoPay checkout URL could not be generated. Please try again.');
+                setError('SSLCommerz checkout URL could not be generated. Please try again.');
                 setSubmitting(false);
             }
         } catch (err: any) {
@@ -480,7 +480,7 @@ export const CheckoutPage: React.FC = () => {
 
                                 <button
                                     type="button"
-                                    onClick={handleShurjopayCheckout}
+                                    onClick={handleSslcommerzCheckout}
                                     disabled={submitting}
                                     className="w-full py-4 bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-base rounded-2xl shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
                                 >
@@ -543,14 +543,14 @@ export const CheckoutPage: React.FC = () => {
                                     </div>
                                 )}
 
-                                {/* shurjoPay Online Payment Option */}
-                                {isShurjopayAllowed && (
+                                {/* SSLCommerz Online Payment Option */}
+                                {isSslcommerzAllowed && (
                                     <div className="space-y-2">
                                         <button
                                             type="button"
-                                            onClick={() => setPaymentMethod('shurjopay')}
+                                            onClick={() => setPaymentMethod('sslcommerz')}
                                             className={`w-full p-4.5 rounded-2xl border-2 text-left transition-all cursor-pointer relative overflow-hidden ${
-                                                paymentMethod === 'shurjopay'
+                                                paymentMethod === 'sslcommerz'
                                                     ? 'border-sky-500 bg-sky-50/70 text-sky-950 shadow-xs ring-2 ring-sky-500/20'
                                                     : 'border-slate-200 hover:border-slate-300 bg-white'
                                             }`}
@@ -596,7 +596,7 @@ export const CheckoutPage: React.FC = () => {
                                 {/* Manual Payment Section */}
                                 {availableGateways.length > 0 && (
                                     <div className="space-y-3 pt-2">
-                                        {isShurjopayAllowed && (
+                                        {isSslcommerzAllowed && (
                                             <div className="flex items-center gap-3">
                                                 <div className="h-px bg-slate-200 flex-1"></div>
                                                 <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
@@ -630,7 +630,7 @@ export const CheckoutPage: React.FC = () => {
                                     </div>
                                 )}
 
-                                {!isShurjopayAllowed && availableGateways.length === 0 && (
+                                {!isSslcommerzAllowed && availableGateways.length === 0 && (
                                     <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
                                         <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
                                         <span>এই কোর্সের জন্য বর্তমানে কোনো পেমেন্ট মেথড সক্রিয় নেই। অনুগ্রহ করে সাপোর্টে যোগাযোগ করুন।</span>
@@ -644,7 +644,7 @@ export const CheckoutPage: React.FC = () => {
                                     </div>
                                 )}
 
-                                {/* Conditional Form: bKash VS shurjoPay VS Manual */}
+                                {/* Conditional Form: bKash VS SSLCommerz VS Manual */}
                                 {paymentMethod === 'bkash' ? (
                                     <div className="space-y-4 pt-1">
                                         <div className="p-3.5 rounded-2xl bg-pink-50/80 border border-pink-200 text-xs text-slate-700 flex items-center gap-2.5">
@@ -687,12 +687,12 @@ export const CheckoutPage: React.FC = () => {
                                             )}
                                         </button>
                                     </div>
-                                ) : paymentMethod === 'shurjopay' ? (
+                                ) : paymentMethod === 'sslcommerz' ? (
                                     <div className="space-y-4 pt-1">
                                         <div className="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-100 text-xs text-slate-700 flex items-center gap-2.5">
                                             <ShieldCheck className="w-4 h-4 text-sky-600 shrink-0" />
                                             <span>
-                                                Pay securely with bKash, Nagad, Rocket, or Cards via shurjoPay. Course access will unlock automatically.
+                                                Pay securely with bKash, Nagad, Rocket, or Cards via SSLCommerz. Course access will unlock automatically.
                                             </span>
                                         </div>
 
@@ -711,19 +711,19 @@ export const CheckoutPage: React.FC = () => {
 
                                         <button
                                             type="button"
-                                            onClick={handleShurjopayCheckout}
+                                            onClick={handleSslcommerzCheckout}
                                             disabled={submitting}
                                             className="w-full py-4 bg-gradient-to-r from-sky-500 via-sky-600 to-sky-700 hover:from-sky-600 hover:to-sky-800 text-white font-black text-base rounded-2xl shadow-lg shadow-sky-600/30 flex items-center justify-center gap-2 transition-all disabled:opacity-50 mt-4 cursor-pointer"
                                         >
                                             {submitting ? (
                                                 <>
                                                     <Loader2 className="w-5 h-5 animate-spin" />
-                                                    <span>shurjoPay গেটওয়েতে সংযোগ হচ্ছে...</span>
+                                                    <span>SSLCommerz গেটওয়েতে সংযোগ হচ্ছে...</span>
                                                 </>
                                             ) : (
                                                 <>
                                                     <ShieldCheck className="w-5 h-5" />
-                                                    <span>Pay {formatBDT(totalPayable)} with shurjoPay</span>
+                                                    <span>Pay {formatBDT(totalPayable)} with SSLCommerz</span>
                                                     <ArrowRight className="w-5 h-5 ml-1" />
                                                 </>
                                             )}

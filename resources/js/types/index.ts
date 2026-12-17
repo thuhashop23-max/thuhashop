@@ -70,7 +70,7 @@ export interface Course {
     thumbnail?: string | null;
     is_featured: boolean;
     enable_manual_payment?: boolean;
-    enable_shurjopay?: boolean;
+    enable_sslcommerz?: boolean;
     status: 'draft' | 'published' | 'archived';
     features?: string[] | null;
     fake_enrollment_count?: number;
@@ -312,17 +312,13 @@ export interface ManualPaymentSettings {
     rocket: ManualPaymentGatewayConfig;
 }
 
-export interface ShurjopaySettings {
+export interface SslcommerzSettings {
     enabled: boolean;
     environment: 'sandbox' | 'live';
-    live_api_url: string;
-    live_username: string;
-    live_password?: string;
-    live_prefix: string;
-    sandbox_api_url: string;
-    sandbox_username: string;
-    sandbox_password?: string;
-    sandbox_prefix: string;
+    live_store_id: string;
+    live_store_password?: string;
+    sandbox_store_id: string;
+    sandbox_store_password?: string;
     display_name?: string;
     description?: string;
 }
@@ -372,7 +368,7 @@ export interface WebsiteSetting {
     header_settings?: HeaderSettings;
     footer_settings?: FooterSettings;
     manual_payment_settings?: ManualPaymentSettings;
-    shurjopay_settings?: ShurjopaySettings;
+    sslcommerz_settings?: SslcommerzSettings;
     bkash_settings?: BkashSettings;
     plyr_settings?: PlyrSettings;
 }

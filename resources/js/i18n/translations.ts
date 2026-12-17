@@ -163,7 +163,7 @@ const enTranslations = {
         payments: 'Payments',
         manualPayment: 'Manual Payment',
         bkashIntegration: 'bKash Integration',
-        shurjopayIntegration: 'shurjoPay Integration',
+        sslcommerzIntegration: 'SSLCommerz Integration',
         analytics: 'Revenue & Analytics',
         sms: 'SMS Gateway',
         smsConfig: 'SMS Configuration',

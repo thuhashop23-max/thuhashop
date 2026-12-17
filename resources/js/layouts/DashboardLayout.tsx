@@ -253,7 +253,7 @@ export const DashboardLayout: React.FC = () => {
                     children: [
                         { title: t.sidebar.manualPayment, path: '/admin/payments/manual', permission: 'payments.manual' },
                         { title: (t.sidebar as any).bkashIntegration || 'bKash Integration', path: '/admin/payments/bkash', permission: 'payments.bkash' },
-                        { title: (t.sidebar as any).shurjopayIntegration || 'shurjoPay Integration', path: '/admin/payments/shurjopay', permission: 'payments.shurjopay' },
+                        { title: (t.sidebar as any).sslcommerzIntegration || 'SSLCommerz Integration', path: '/admin/payments/sslcommerz', permission: 'payments.sslcommerz' },
                     ]
                 },
                 { title: t.sidebar.analytics, path: '/admin/analytics', icon: BarChart3, permission: 'analytics.view' },

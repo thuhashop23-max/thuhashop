@@ -37,7 +37,7 @@ use App\Http\Controllers\Api\CouponValidationController;
 use App\Http\Controllers\Api\AnnouncementController;
 use App\Http\Controllers\Api\RoutineController;
 use App\Http\Controllers\Api\LiveClassController;
-use App\Http\Controllers\Api\ShurjopayController;
+use App\Http\Controllers\Api\SslcommerzController;
 use App\Http\Controllers\Api\BkashController;
 use App\Http\Controllers\Api\AdminRoleController;
 use App\Http\Controllers\Api\AdminManualEnrollmentController;
@@ -74,9 +74,11 @@ Route::middleware('throttle:api-public')->group(function () {
     Route::get('instructors/{id}', [TeacherPublicController::class, 'getTeacherProfile']);
 });
 
-// shurjoPay Public Redirect Callback & Cancel
-Route::match(['get', 'post'], 'payment/shurjopay/callback', [ShurjopayController::class, 'callback']);
-Route::match(['get', 'post'], 'payment/shurjopay/cancel', [ShurjopayController::class, 'cancel']);
+// SSLCommerz Public Redirect Callbacks & IPN
+Route::match(['get', 'post'], 'payment/sslcommerz/success', [SslcommerzController::class, 'success']);
+Route::match(['get', 'post'], 'payment/sslcommerz/fail', [SslcommerzController::class, 'fail']);
+Route::match(['get', 'post'], 'payment/sslcommerz/cancel', [SslcommerzController::class, 'cancel']);
+Route::match(['get', 'post'], 'payment/sslcommerz/ipn', [SslcommerzController::class, 'ipn']);
 
 // bKash Public Redirect Callback
 Route::match(['get', 'post'], 'payment/bkash/callback', [BkashController::class, 'callback']);
@@ -129,7 +131,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Orders & Checkout
     Route::post('orders/checkout', [OrderController::class, 'checkout']);
-    Route::post('orders/shurjopay/checkout', [ShurjopayController::class, 'initiate']);
+    Route::post('orders/sslcommerz/checkout', [SslcommerzController::class, 'initiate']);
     Route::post('orders/bkash/checkout', [BkashController::class, 'initiate']);
     Route::post('payment/bkash/initiate', [BkashController::class, 'initiate']);
     Route::get('orders/my-orders', [OrderController::class, 'myOrders']);
@@ -436,11 +438,11 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('{backup}', [AdminBackupController::class, 'destroy']);
         });
 
-        // shurjoPay Integration Settings
-        Route::prefix('payments/shurjopay')->group(function () {
-            Route::get('/', [ShurjopayController::class, 'getSettings']);
-            Route::put('/', [ShurjopayController::class, 'updateSettings']);
-            Route::post('test-connection', [ShurjopayController::class, 'testConnection']);
+        // SSLCommerz Integration Settings
+        Route::prefix('payments/sslcommerz')->group(function () {
+            Route::get('/', [SslcommerzController::class, 'getSettings']);
+            Route::put('/', [SslcommerzController::class, 'updateSettings']);
+            Route::post('test-connection', [SslcommerzController::class, 'testConnection']);
         });
 
         // bKash Integration Settings

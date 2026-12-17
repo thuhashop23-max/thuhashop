@@ -140,7 +140,7 @@ class Role extends Model
                 'icon' => 'CreditCard',
                 'permissions' => [
                     ['key' => 'payments.manual', 'label' => 'ম্যানুয়াল পেমেন্ট মেথড পরিচালনা (Manual Gateways)'],
-                    ['key' => 'payments.shurjopay', 'label' => 'shurjoPay গেটওয়ে কনফিগারেশন (shurjoPay Integration)'],
+                    ['key' => 'payments.sslcommerz', 'label' => 'SSLCommerz Integration'],
                 ],
             ],
             [

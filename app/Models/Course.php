@@ -40,7 +40,7 @@ class Course extends Model
         'how_to_buy_url',
         'is_featured',
         'enable_manual_payment',
-        'enable_shurjopay',
+        'enable_sslcommerz',
         'status',
     ];
 
@@ -55,7 +55,7 @@ class Course extends Model
         'is_featured' => 'boolean',
         'enable_discount_timer' => 'boolean',
         'enable_manual_payment' => 'boolean',
-        'enable_shurjopay' => 'boolean',
+        'enable_sslcommerz' => 'boolean',
     ];
 
     protected $appends = [

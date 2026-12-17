@@ -54,7 +54,7 @@ const AdminFooterBuilderPage = lazyNamed(() => import('../pages/admin/AdminFoote
 const AdminAppearanceGeneralPage = lazyNamed(() => import('../pages/admin/AdminAppearanceGeneralPage'), 'AdminAppearanceGeneralPage');
 const AdminManualPaymentPage = lazyNamed(() => import('../pages/admin/AdminManualPaymentPage'), 'AdminManualPaymentPage');
 const AdminBkashPage = lazyNamed(() => import('../pages/admin/AdminBkashPage'), 'AdminBkashPage');
-const AdminShurjopayPage = lazyNamed(() => import('../pages/admin/AdminShurjopayPage'), 'AdminShurjopayPage');
+const AdminSslcommerzPage = lazyNamed(() => import('../pages/admin/AdminSslcommerzPage'), 'AdminSslcommerzPage');
 const AdminNexPilotsPage = lazyNamed(() => import('../pages/admin/AdminNexPilotsPage'), 'AdminNexPilotsPage');
 const AdminNexPilotEditPage = lazyNamed(() => import('../pages/admin/AdminNexPilotEditPage'), 'AdminNexPilotEditPage');
 const AdminNexPilotBuilderPage = lazyNamed(() => import('../pages/admin/AdminNexPilotBuilderPage'), 'AdminNexPilotBuilderPage');
@@ -178,7 +178,7 @@ export const AppRoutes: React.FC = () => {
                 <Route path="payments" element={<Navigate to="/admin/payments/manual" replace />} />
                 <Route path="payments/manual" element={<AdminManualPaymentPage />} />
                 <Route path="payments/bkash" element={<AdminBkashPage />} />
-                <Route path="payments/shurjopay" element={<AdminShurjopayPage />} />
+                <Route path="payments/sslcommerz" element={<AdminSslcommerzPage />} />
                 {/* Affiliate Management */}
                 <Route path="affiliate" element={<Navigate to="/admin/affiliate/settings" replace />} />
                 <Route path="affiliate/settings" element={<AdminAffiliateGeneralSettingsPage />} />
