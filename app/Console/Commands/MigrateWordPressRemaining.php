@@ -120,6 +120,7 @@ class MigrateWordPressRemaining extends Command
                     'sync-all-media' => $this->runSyncAllMedia(),
                     'import-all-media' => $this->runImportAllMedia(),
                     'media-audit' => $this->runMediaAudit(),
+                    'deep-media-verify' => $this->runDeepMediaVerify(),
                     default => ['error' => "Unknown step: {$s}"],
                 };
             }
@@ -1994,6 +1995,218 @@ class MigrateWordPressRemaining extends Command
         }
 
         $stats['total_media_library_now'] = DB::table('media')->count();
+        return $stats;
+    }
+
+    /**
+     * Deep-verify EVERY table (including JSON-escaped strings like exam_questions.options),
+     * auto-fix any remaining wp-content/thuhashop.com URLs, and check local storage files on disk.
+     */
+    protected function runDeepMediaVerify(): array
+    {
+        $stats = [
+            'wp_urls_auto_fixed_rows' => 0,
+            'wp_files_copied_now' => 0,
+            'wp_missing_on_source_disk' => [],
+            'remaining_old_domain_hits' => [],
+            'remaining_wp_content_hits' => [],
+            'exam_questions_total' => 0,
+            'exam_questions_with_media' => 0,
+            'exam_options_with_media' => 0,
+            'exam_questions_external_img_urls' => [],
+            'local_storage_refs_checked' => 0,
+            'local_storage_missing_on_disk' => [],
+        ];
+
+        $rewriteAnyWpUrl = function (string $text) use (&$stats): string {
+            $hadEscaped = str_contains($text, '\\/');
+            $working = $hadEscaped ? str_replace('\\/', '/', $text) : $text;
+
+            $working = preg_replace_callback(
+                '#(?:https?://(?:www\.)?thuhashop\.com)?/wp-content/uploads/([^\s"\'<>\\\\)]+)#i',
+                function (array $m) use (&$stats): string {
+                    $rawRel = preg_replace('/[?#].*$/', '', $m[1]) ?? $m[1];
+                    $relRaw = ltrim(rawurldecode($rawRel), '/');
+                    if ($relRaw === '' || str_contains($relRaw, '..')) {
+                        return $m[0];
+                    }
+                    $wasCopied = false;
+                    $local = $this->copyWpUploadToLocal($relRaw, $wasCopied);
+                    if ($local !== null) {
+                        if ($wasCopied) {
+                            $stats['wp_files_copied_now']++;
+                        }
+                        return $local;
+                    }
+                    if (count($stats['wp_missing_on_source_disk']) < 15) {
+                        $stats['wp_missing_on_source_disk'][] = $relRaw;
+                    }
+                    return $m[0];
+                },
+                $working
+            ) ?? $working;
+
+            // Strip srcset pointing to old thuhashop.com/wp-content
+            $working = preg_replace('/\s+srcset="[^"]*\/wp-content\/[^"]*"/i', '', $working) ?? $working;
+
+            if ($hadEscaped && ! str_contains($text, '<')) {
+                $decoded = json_decode($working, true);
+                if (is_array($decoded)) {
+                    return json_encode($decoded, JSON_UNESCAPED_UNICODE) ?: $working;
+                }
+            }
+
+            return $working;
+        };
+
+        // 1. Check lesson_attachments (including escaped slashes)
+        if (Schema::hasTable('lesson_attachments')) {
+            foreach (DB::table('lesson_attachments')->select('id', 'file_path', 'file_size')->cursor() as $att) {
+                $fp = (string) ($att->file_path ?? '');
+                $unesc = str_replace('\\/', '/', $fp);
+                if (preg_match('#(?:https?://(?:www\.)?thuhashop\.com)?/wp-content/uploads/([^\s"\'<>\\\\)]+)#i', $unesc, $m)) {
+                    $rawRel = preg_replace('/[?#].*$/', '', $m[1]) ?? $m[1];
+                    $relPath = ltrim(rawurldecode($rawRel), '/');
+                    $wasCopied = false;
+                    $fileSize = 0;
+                    $privateRel = $this->copyWpUploadToPrivateAttachment($relPath, $wasCopied, $fileSize);
+                    if ($privateRel) {
+                        if ($wasCopied) {
+                            $stats['wp_files_copied_now']++;
+                        }
+                        DB::table('lesson_attachments')->where('id', $att->id)->update([
+                            'file_path' => $privateRel,
+                            'is_private' => true,
+                            'file_size' => $fileSize > 0 ? $fileSize : $att->file_size,
+                        ]);
+                        $stats['wp_urls_auto_fixed_rows']++;
+                    }
+                }
+            }
+        }
+
+        // 2. Auto-fix & audit every text/HTML/JSON column across all tables
+        $specs = [
+            'exam_questions' => ['question_text', 'explanation', 'options', 'attachment_url'],
+            'exams' => ['description'],
+            'courses' => ['thumbnail', 'short_description', 'description', 'action_buttons', 'enrolled_action_buttons', 'how_to_buy_url'],
+            'course_bundles' => ['thumbnail', 'short_description', 'description'],
+            'lessons' => ['content', 'video_url'],
+            'pages' => ['blocks'],
+            'website_settings' => ['logo_url', 'favicon_url', 'header_settings', 'footer_settings'],
+            'teacher_profiles' => ['photo_url', 'bio'],
+            'course_routines' => ['description', 'link_url', 'meta'],
+            'live_classes' => ['description', 'live_url'],
+            'categories' => ['image', 'thumbnail', 'icon', 'description'],
+            'notifications' => ['data'],
+            'media' => ['url'],
+        ];
+
+        $checkLocalStorageFile = function (string $storageUrl) use (&$stats): void {
+            $decodedPath = rawurldecode(preg_replace('/[?#].*$/', '', $storageUrl) ?? $storageUrl);
+            if (! str_starts_with($decodedPath, '/storage/')) {
+                return;
+            }
+            $rel = ltrim(substr($decodedPath, strlen('/storage/')), '/');
+            if ($rel === '' || str_contains($rel, '..')) {
+                return;
+            }
+            $stats['local_storage_refs_checked']++;
+            $abs = storage_path('app/public/' . $rel);
+            if (! is_file($abs) && count($stats['local_storage_missing_on_disk']) < 20) {
+                $stats['local_storage_missing_on_disk'][] = $decodedPath;
+            }
+        };
+
+        foreach ($specs as $table => $cols) {
+            if (! Schema::hasTable($table)) {
+                continue;
+            }
+            $validCols = array_values(array_filter($cols, static fn ($c) => Schema::hasColumn($table, $c)));
+            if (empty($validCols)) {
+                continue;
+            }
+
+            foreach (DB::table($table)->select(array_merge(['id'], $validCols))->cursor() as $row) {
+                $updates = [];
+                foreach ($validCols as $col) {
+                    $val = $row->{$col};
+                    if (! is_string($val) || $val === '') {
+                        continue;
+                    }
+                    $unesc = str_replace('\\/', '/', $val);
+
+                    // Fix any wp-content/uploads URL (full or relative, raw or JSON-escaped)
+                    if (stripos($unesc, '/wp-content/uploads/') !== false) {
+                        $fixed = $rewriteAnyWpUrl($val);
+                        if ($fixed !== $val) {
+                            $updates[$col] = $fixed;
+                            $val = $fixed;
+                            $unesc = str_replace('\\/', '/', $val);
+                        }
+                    }
+
+                    // Audit old domain (exclude main.thuhashop.com)
+                    $withoutMain = str_ireplace('main.thuhashop.com', '', $unesc);
+                    if (stripos($withoutMain, 'thuhashop.com') !== false) {
+                        $key = "{$table}.{$col}";
+                        $stats['remaining_old_domain_hits'][$key] = ($stats['remaining_old_domain_hits'][$key] ?? 0) + 1;
+                    }
+
+                    // Audit any remaining wp-content reference
+                    if (stripos($unesc, 'wp-content/') !== false) {
+                        $key = "{$table}.{$col}";
+                        $stats['remaining_wp_content_hits'][$key] = ($stats['remaining_wp_content_hits'][$key] ?? 0) + 1;
+                    }
+
+                    // Track exam_questions stats & external image links
+                    if ($table === 'exam_questions') {
+                        if ($col === 'options' && (stripos($unesc, '<img') !== false || stripos($unesc, '/storage/') !== false || preg_match('#https?://#i', $unesc))) {
+                            $stats['exam_options_with_media']++;
+                        }
+                        if (preg_match_all('#/storage/[^\s"\'<>\\\\)]+#', $unesc, $sm)) {
+                            foreach ($sm[0] as $sp) {
+                                $checkLocalStorageFile($sp);
+                            }
+                        }
+                        if (preg_match_all('#src=["\'](https?://[^"\']+)["\']#i', $unesc, $em)) {
+                            foreach ($em[1] as $extUrl) {
+                                if (! str_contains($extUrl, 'main.thuhashop.com')) {
+                                    if (count($stats['exam_questions_external_img_urls']) < 20) {
+                                        $stats['exam_questions_external_img_urls'][] = [
+                                            'id' => $row->id,
+                                            'col' => $col,
+                                            'url' => $extUrl,
+                                        ];
+                                    }
+                                }
+                            }
+                        }
+                    } elseif (in_array($col, ['thumbnail', 'photo_url', 'logo_url', 'favicon_url'], true) && str_starts_with($unesc, '/storage/')) {
+                        $checkLocalStorageFile($unesc);
+                    }
+                }
+
+                if ($table === 'exam_questions') {
+                    $stats['exam_questions_total']++;
+                    $joined = str_replace('\\/', '/', ($row->question_text ?? '') . ' ' . ($row->explanation ?? '') . ' ' . ($row->options ?? '') . ' ' . ($row->attachment_url ?? ''));
+                    if (stripos($joined, '<img') !== false || stripos($joined, '/storage/') !== false) {
+                        $stats['exam_questions_with_media']++;
+                    }
+                }
+
+                if (! empty($updates)) {
+                    DB::table($table)->where('id', $row->id)->update($updates);
+                    $stats['wp_urls_auto_fixed_rows']++;
+                }
+            }
+        }
+
+        if ($stats['wp_urls_auto_fixed_rows'] > 0) {
+            \Illuminate\Support\Facades\Cache::increment('public_courses_cache_version');
+            \Illuminate\Support\Facades\Cache::forget('website_setting_current_v1');
+        }
+
         return $stats;
     }
 

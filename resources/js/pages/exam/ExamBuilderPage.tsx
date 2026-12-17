@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { apiClient } from '../../api/client';
@@ -59,7 +59,7 @@ export const ExamBuilderPage: React.FC = () => {
     const [editingQuestion, setEditingQuestion] = useState<ExamQuestion | null>(null);
     const [saving, setSaving] = useState(false);
     const [uploadingImage, setUploadingImage] = useState(false);
-    const [mediaPickerTarget, setMediaPickerTarget] = useState<'attachment' | 'question_text' | null>(null);
+    const [mediaPickerTarget, setMediaPickerTarget] = useState<'attachment' | 'question_text' | { type: 'option'; index: number } | null>(null);
 
     // Question form state
     const [questionForm, setQuestionForm] = useState({
@@ -963,8 +963,17 @@ export const ExamBuilderPage: React.FC = () => {
                                                             >
                                                                 <span>∑ Formula</span>
                                                             </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setMediaPickerTarget({ type: 'option', index: idx })}
+                                                                className="px-2 py-1 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 text-xs font-semibold rounded-lg border border-indigo-200 dark:border-indigo-800 flex items-center gap-1 shrink-0"
+                                                                title="Insert image from Media Library into this option"
+                                                            >
+                                                                <ImageIcon className="w-3.5 h-3.5" />
+                                                                <span className="hidden sm:inline">Media</span>
+                                                            </button>
                                                         </div>
-                                                        {opt.text && (opt.text.includes('$') || opt.text.includes('\\')) && (
+                                                        {opt.text && (opt.text.includes('$') || opt.text.includes('\\') || opt.text.includes('<img')) && (
                                                             <div className="text-xs px-2.5 py-1 bg-sky-50/80 dark:bg-sky-950/40 rounded-lg text-sky-900 dark:text-sky-200 border border-sky-100 dark:border-sky-900/40">
                                                                 <span className="text-[10px] text-slate-400 mr-2 font-bold uppercase">Option Preview:</span>
                                                                 <MathView content={opt.text} inline />
@@ -1229,12 +1238,18 @@ export const ExamBuilderPage: React.FC = () => {
                 }}
             />
 
-            {/* Media Library Picker Modal for Question Diagram / Inline Image */}
+            {/* Media Library Picker Modal for Question Diagram / Inline Image / Option Image */}
             <MediaPickerModal
                 isOpen={mediaPickerTarget !== null}
                 onClose={() => setMediaPickerTarget(null)}
                 filterType="image"
-                title={mediaPickerTarget === 'question_text' ? 'Insert Question Image from Media Library' : 'Select Question Diagram from Media Library'}
+                title={
+                    mediaPickerTarget === 'question_text'
+                        ? 'Insert Question Image from Media Library'
+                        : typeof mediaPickerTarget === 'object' && mediaPickerTarget !== null
+                            ? `Insert Option ${String.fromCharCode(65 + mediaPickerTarget.index)} Image from Media Library`
+                            : 'Select Question Diagram from Media Library'
+                }
                 onSelect={(url, item) => {
                     const portableUrl = item?.file_path
                         ? `/storage/${item.file_path.replace(/^public\//, '')}`
@@ -1249,6 +1264,20 @@ export const ExamBuilderPage: React.FC = () => {
                                 ? `${prev.question_text}\n${imgTag}`
                                 : imgTag,
                         }));
+                    } else if (typeof mediaPickerTarget === 'object' && mediaPickerTarget !== null) {
+                        const optIdx = mediaPickerTarget.index;
+                        const imgTag = `<img src="${portableUrl}" alt="Option image" class="max-h-32 rounded my-1 inline-block" />`;
+                        setQuestionForm(prev => {
+                            const updated = [...prev.options];
+                            if (updated[optIdx]) {
+                                const existing = updated[optIdx].text || '';
+                                updated[optIdx] = {
+                                    ...updated[optIdx],
+                                    text: existing ? `${existing} ${imgTag}` : imgTag,
+                                };
+                            }
+                            return { ...prev, options: updated };
+                        });
                     }
                 }}
             />
