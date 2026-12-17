@@ -1969,10 +1969,10 @@ class MigrateWordPressRemaining extends Command
                 $encoded = implode('/', array_map('rawurlencode', explode('/', $filePath)));
                 $insertBatch[] = [
                     'user_id' => $adminId,
-                    'file_name' => mb_substr($fileInfo->getFilename(), 0, 250),
-                    'file_path' => mb_substr($filePath, 0, 255),
+                    'file_name' => mb_substr($fileInfo->getFilename(), 0, 500),
+                    'file_path' => mb_substr($filePath, 0, 500),
                     'file_type' => $fileType,
-                    'mime_type' => $mime,
+                    'mime_type' => mb_substr($mime, 0, 100),
                     'file_size' => (int) $fileInfo->getSize(),
                     'url' => '/storage/' . $encoded,
                     'created_at' => $now,
