@@ -297,6 +297,12 @@ Route::middleware('auth:sanctum')->group(function () {
         });
     });
 
+    // Shared Media Library Picker (Admin & Teacher for Exam/Course Builders)
+    Route::middleware('role:teacher,admin')->group(function () {
+        Route::get('media-library', [MediaController::class, 'index']);
+        Route::post('media-library', [MediaController::class, 'store']);
+    });
+
     // Admin Specific Routes
     Route::prefix('admin')->middleware('role:admin')->group(function () {
         // Course Management
@@ -304,6 +310,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('courses', [AdminCourseController::class, 'store']);
         Route::get('courses/{course}', [AdminCourseController::class, 'show']);
         Route::put('courses/{course}', [AdminCourseController::class, 'update']);
+        Route::patch('courses/{id}/status', [AdminCourseController::class, 'updateStatus']);
         Route::delete('courses/{course}', [AdminCourseController::class, 'destroy']);
         Route::post('courses/{id}/restore', [AdminCourseController::class, 'restore']);
         Route::delete('courses/{id}/force-delete', [AdminCourseController::class, 'forceDelete']);

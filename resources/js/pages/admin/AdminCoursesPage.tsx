@@ -24,6 +24,7 @@ export const AdminCoursesPage: React.FC = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [lastPage, setLastPage] = useState(1);
     const [totalCourses, setTotalCourses] = useState(0);
+    const [updatingStatusId, setUpdatingStatusId] = useState<number | null>(null);
     const [statusFilter, setStatusFilter] = useState(() => {
         const p = new URLSearchParams(window.location.search);
         return p.get('status') || '';
@@ -149,6 +150,40 @@ export const AdminCoursesPage: React.FC = () => {
             setTotalCourses(prev => Math.max(0, prev - 1));
         } catch (err: any) {
             alert(err.response?.data?.message || 'Failed to permanently delete course.');
+        }
+    };
+
+    const handleChangeCourseStatus = async (course: Course, nextStatus: string) => {
+        const currentRowStatus = statusFilter === 'trashed' ? 'trashed' : course.status;
+        if (nextStatus === currentRowStatus) {
+            return;
+        }
+        if (nextStatus === 'trashed') {
+            if (!window.confirm(`"${course.title}" কোর্সটি ট্র্যাশে সরাতে চান?`)) {
+                return;
+            }
+        }
+
+        setUpdatingStatusId(course.id);
+        try {
+            await apiClient.patch(`/admin/courses/${course.id}/status`, { status: nextStatus });
+
+            if (statusFilter === 'trashed' && nextStatus !== 'trashed') {
+                setCourses(prev => prev.filter(c => c.id !== course.id));
+                setTotalCourses(prev => Math.max(0, prev - 1));
+            } else if (statusFilter !== 'trashed' && nextStatus === 'trashed') {
+                setCourses(prev => prev.filter(c => c.id !== course.id));
+                setTotalCourses(prev => Math.max(0, prev - 1));
+            } else if (statusFilter !== '' && statusFilter !== nextStatus) {
+                setCourses(prev => prev.filter(c => c.id !== course.id));
+                setTotalCourses(prev => Math.max(0, prev - 1));
+            } else {
+                setCourses(prev => prev.map(c => c.id === course.id ? { ...c, status: nextStatus as Course['status'] } : c));
+            }
+        } catch (err: any) {
+            alert(err.response?.data?.message || 'স্ট্যাটাস আপডেট করা যায়নি।');
+        } finally {
+            setUpdatingStatusId(null);
         }
     };
 
@@ -325,19 +360,31 @@ export const AdminCoursesPage: React.FC = () => {
 
                                         {/* Status */}
                                         <td className="py-4 px-4">
-                                            {course.status === 'published' ? (
-                                                <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800">
-                                                    Published
-                                                </span>
-                                            ) : course.status === 'draft' ? (
-                                                <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-700">
-                                                    Draft
-                                                </span>
-                                            ) : (
-                                                <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-rose-100 text-rose-800">
-                                                    Archived
-                                                </span>
-                                            )}
+                                            <div className="inline-flex items-center gap-1.5">
+                                                <select
+                                                    value={statusFilter === 'trashed' ? 'trashed' : course.status}
+                                                    disabled={updatingStatusId === course.id}
+                                                    onChange={(e) => handleChangeCourseStatus(course, e.target.value)}
+                                                    aria-label={`Change status for ${course.title}`}
+                                                    className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-sky-500 transition-colors disabled:opacity-50 ${
+                                                        statusFilter === 'trashed'
+                                                            ? 'bg-rose-50 text-rose-800 border-rose-200'
+                                                            : course.status === 'published'
+                                                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                                                : course.status === 'draft'
+                                                                    ? 'bg-slate-100 text-slate-700 border-slate-200'
+                                                                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                                                    }`}
+                                                >
+                                                    <option value="published">Published</option>
+                                                    <option value="draft">Draft</option>
+                                                    <option value="archived">Archived</option>
+                                                    <option value="trashed">Trash (ট্র্যাশ)</option>
+                                                </select>
+                                                {updatingStatusId === course.id && (
+                                                    <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-600 shrink-0" />
+                                                )}
+                                            </div>
                                         </td>
 
                                         {/* Actions */}

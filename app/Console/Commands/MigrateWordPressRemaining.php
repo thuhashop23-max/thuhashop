@@ -23,7 +23,7 @@ use PDO;
 class MigrateWordPressRemaining extends Command
 {
     protected $signature = 'migrate:wp-remaining
-                            {--step=inspect : Step to run: inspect, delta, prices-thumbs, coupons, orders, progress, exam-results, comments, pages-teachers, media-rewrite, success-media, sync-all-media, media-audit, all}
+                            {--step=inspect : Step to run: inspect, delta, prices-thumbs, coupons, orders, progress, exam-results, comments, pages-teachers, media-rewrite, success-media, sync-all-media, import-all-media, media-audit, all}
                             {--wp-config=/home/u825551938/domains/thuhashop.com/public_html/wp-config.php : Path to source WP wp-config.php (read-only)}
                             {--wp-root=/home/u825551938/domains/thuhashop.com/public_html : Source WP root (read-only)}
                             {--sleep-ms=15 : Throttle delay in ms between chunks to protect live site}';
@@ -118,6 +118,7 @@ class MigrateWordPressRemaining extends Command
                     'media-rewrite' => $this->runMediaRewrite(),
                     'success-media' => $this->runSuccessStoryMedia(),
                     'sync-all-media' => $this->runSyncAllMedia(),
+                    'import-all-media' => $this->runImportAllMedia(),
                     'media-audit' => $this->runMediaAudit(),
                     default => ['error' => "Unknown step: {$s}"],
                 };
@@ -1787,6 +1788,212 @@ class MigrateWordPressRemaining extends Command
         \Illuminate\Support\Facades\Cache::forget('website_setting_current_v1');
 
         $stats['audit_after'] = $this->runMediaAudit();
+        return $stats;
+    }
+
+    protected function runImportAllMedia(): array
+    {
+        $p = $this->prefix;
+        $adminId = User::where('role', User::ROLE_ADMIN)->value('id') ?? 1;
+
+        $stats = [
+            'wp_attachments_scanned' => 0,
+            'wp_files_copied' => 0,
+            'wp_files_already_local' => 0,
+            'wp_files_missing_on_disk' => 0,
+            'media_records_inserted' => 0,
+            'exam_questions_fixed' => 0,
+        ];
+
+        // 1. Copy every WordPress attachment post (_wp_attached_file) read-only into storage/app/public/wp-media/
+        $lastId = 0;
+        $chunkSize = 500;
+        while (true) {
+            $rows = $this->pdo->prepare(
+                "SELECT p.ID, p.post_title, p.post_mime_type, pm.meta_value AS attached_file
+                 FROM `{$p}posts` p
+                 INNER JOIN `{$p}postmeta` pm ON pm.post_id = p.ID AND pm.meta_key = '_wp_attached_file'
+                 WHERE p.post_type = 'attachment' AND p.ID > ?
+                 ORDER BY p.ID ASC
+                 LIMIT {$chunkSize}"
+            );
+            $rows->execute([$lastId]);
+            $batch = $rows->fetchAll();
+            if (empty($batch)) {
+                break;
+            }
+
+            foreach ($batch as $r) {
+                $lastId = (int) $r['ID'];
+                $stats['wp_attachments_scanned']++;
+                $rel = ltrim(trim((string) ($r['attached_file'] ?? '')), '/');
+                if ($rel === '' || str_contains($rel, '..')) {
+                    continue;
+                }
+                // Skip Elementor generated CSS/font artifacts
+                if (str_starts_with($rel, 'elementor/') || str_starts_with($rel, 'wp-rocket/')) {
+                    continue;
+                }
+
+                $wasCopied = false;
+                $localUrl = $this->copyWpUploadToLocal($rel, $wasCopied);
+                if ($localUrl !== null) {
+                    if ($wasCopied) {
+                        $stats['wp_files_copied']++;
+                    } else {
+                        $stats['wp_files_already_local']++;
+                    }
+                } else {
+                    $stats['wp_files_missing_on_disk']++;
+                }
+            }
+
+            if ($this->sleepUs > 0) {
+                usleep($this->sleepUs);
+            }
+        }
+
+        // 2. Also fix any relative /wp-content/uploads/... links inside exam_questions
+        foreach (
+            DB::table('exam_questions')
+                ->where('question_text', 'like', '%/wp-content/uploads/%')
+                ->orWhere('explanation', 'like', '%/wp-content/uploads/%')
+                ->orWhere('options', 'like', '%/wp-content/uploads/%')
+                ->orWhere('attachment_url', 'like', '%/wp-content/uploads/%')
+                ->select('id', 'question_text', 'explanation', 'options', 'attachment_url')
+                ->cursor() as $eq
+        ) {
+            $updates = [];
+            foreach (['question_text', 'explanation', 'options', 'attachment_url'] as $col) {
+                $val = $eq->{$col};
+                if (! is_string($val) || $val === '' || ! str_contains($val, '/wp-content/uploads/')) {
+                    continue;
+                }
+                $unescaped = str_contains($val, '\/') ? str_replace('\/', '/', $val) : $val;
+                $rewritten = preg_replace_callback(
+                    '#(?:https?://(?:www\.)?thuhashop\.com)?/wp-content/uploads/([^\s"\'<>\\\\)]+)#i',
+                    function (array $m) use (&$stats): string {
+                        $rawRel = preg_replace('/[?#].*$/', '', $m[1]) ?? $m[1];
+                        $relRaw = ltrim(rawurldecode($rawRel), '/');
+                        if ($relRaw === '' || str_contains($relRaw, '..')) {
+                            return $m[0];
+                        }
+                        $wasCopied = false;
+                        $local = $this->copyWpUploadToLocal($relRaw, $wasCopied);
+                        if ($wasCopied) {
+                            $stats['wp_files_copied']++;
+                        }
+                        return $local ?? $m[0];
+                    },
+                    $unescaped
+                ) ?? $unescaped;
+                $rewritten = preg_replace('/\s+srcset="[^"]*\/wp-content\/[^"]*"/i', '', $rewritten) ?? $rewritten;
+                if (str_contains($val, '\/') && ! str_contains($val, '<')) {
+                    $dec = json_decode($rewritten, true);
+                    if (is_array($dec)) {
+                        $rewritten = json_encode($dec, JSON_UNESCAPED_UNICODE);
+                    }
+                }
+                if ($rewritten !== $val) {
+                    $updates[$col] = $rewritten;
+                }
+            }
+            if (! empty($updates)) {
+                DB::table('exam_questions')->where('id', $eq->id)->update($updates);
+                $stats['exam_questions_fixed']++;
+            }
+        }
+
+        // 3. Register all local media files into `media` table so Media Library & Exam MediaPickerModal show everything
+        $existingPaths = [];
+        foreach (DB::table('media')->select('file_path')->cursor() as $m) {
+            $existingPaths[(string) $m->file_path] = true;
+        }
+
+        $folders = ['wp-media', 'exam-media', 'course-media', 'home-media', 'exam-attachments'];
+        $imageExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'bmp', 'ico'];
+        $docExts = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'zip'];
+        $videoExts = ['mp4', 'webm', 'ogg', 'mov', 'avi', 'mkv'];
+        $audioExts = ['mp3', 'wav', 'ogg', 'm4a', 'aac'];
+
+        $insertBatch = [];
+        $now = now()->toDateTimeString();
+
+        foreach ($folders as $folder) {
+            $baseDir = storage_path('app/public/' . $folder);
+            if (! is_dir($baseDir)) {
+                continue;
+            }
+            $it = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($baseDir, \FilesystemIterator::SKIP_DOTS)
+            );
+            foreach ($it as $fileInfo) {
+                /** @var \SplFileInfo $fileInfo */
+                if (! $fileInfo->isFile()) {
+                    continue;
+                }
+                $absPath = $fileInfo->getPathname();
+                $relInsideFolder = ltrim(str_replace('\\', '/', substr($absPath, strlen($baseDir))), '/');
+                $filePath = $folder . '/' . $relInsideFolder;
+                if (isset($existingPaths[$filePath])) {
+                    continue;
+                }
+
+                $ext = strtolower($fileInfo->getExtension());
+                if (in_array($ext, ['php', 'html', 'htm', 'js', 'css', 'woff', 'woff2', 'ttf'], true)) {
+                    continue;
+                }
+
+                $fileType = 'other';
+                if (in_array($ext, $imageExts, true)) {
+                    $fileType = 'image';
+                } elseif (in_array($ext, $docExts, true)) {
+                    $fileType = 'document';
+                } elseif (in_array($ext, $videoExts, true)) {
+                    $fileType = 'video';
+                } elseif (in_array($ext, $audioExts, true)) {
+                    $fileType = 'audio';
+                }
+
+                $mime = match ($ext) {
+                    'jpg', 'jpeg' => 'image/jpeg',
+                    'png' => 'image/png',
+                    'webp' => 'image/webp',
+                    'gif' => 'image/gif',
+                    'pdf' => 'application/pdf',
+                    'mp4' => 'video/mp4',
+                    'mp3' => 'audio/mpeg',
+                    default => 'application/octet-stream',
+                };
+
+                $encoded = implode('/', array_map('rawurlencode', explode('/', $filePath)));
+                $insertBatch[] = [
+                    'user_id' => $adminId,
+                    'file_name' => mb_substr($fileInfo->getFilename(), 0, 250),
+                    'file_path' => mb_substr($filePath, 0, 255),
+                    'file_type' => $fileType,
+                    'mime_type' => $mime,
+                    'file_size' => (int) $fileInfo->getSize(),
+                    'url' => '/storage/' . $encoded,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+                $existingPaths[$filePath] = true;
+
+                if (count($insertBatch) >= 250) {
+                    DB::table('media')->insert($insertBatch);
+                    $stats['media_records_inserted'] += count($insertBatch);
+                    $insertBatch = [];
+                }
+            }
+        }
+
+        if (! empty($insertBatch)) {
+            DB::table('media')->insert($insertBatch);
+            $stats['media_records_inserted'] += count($insertBatch);
+        }
+
+        $stats['total_media_library_now'] = DB::table('media')->count();
         return $stats;
     }
 

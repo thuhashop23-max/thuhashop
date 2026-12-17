@@ -59,7 +59,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
             if (search) {
                 params.search = search;
             }
-            const res = await apiClient.get('/admin/media', { params });
+            const res = await apiClient.get('/media-library', { params });
             if (res.data && res.data.data) {
                 setItems(res.data.data);
                 setPage(res.data.current_page || 1);
@@ -84,7 +84,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
         formData.append('file', file);
 
         try {
-            const res = await apiClient.post('/admin/media', formData, {
+            const res = await apiClient.post('/media-library', formData, {
                 headers: { 'Content-Type': 'multipart/form-data' },
             });
             const newMedia = res.data.media;

@@ -200,6 +200,43 @@ class AdminCourseController extends Controller
         ]);
     }
 
+    public function updateStatus(Request $request, $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => ['required', 'in:published,draft,archived,trashed'],
+        ]);
+
+        $course = Course::withTrashed()->findOrFail($id);
+        $nextStatus = $validated['status'];
+        $oldValues = $course->toArray();
+
+        if ($nextStatus === 'trashed') {
+            if (! $course->trashed()) {
+                $course->delete();
+                AuditLog::log('course_trashed', 'Course', $course->id, $oldValues, null);
+            }
+
+            return response()->json([
+                'message' => 'কোর্সটি ট্র্যাশে সরানো হয়েছে।',
+                'status' => 'trashed',
+                'course' => $course->fresh(['instructors', 'categories']),
+            ]);
+        }
+
+        if ($course->trashed()) {
+            $course->restore();
+        }
+
+        $course->update(['status' => $nextStatus]);
+        AuditLog::log('course_status_updated', 'Course', $course->id, $oldValues, ['status' => $nextStatus]);
+
+        return response()->json([
+            'message' => 'কোর্সের স্ট্যাটাস আপডেট করা হয়েছে।',
+            'status' => $nextStatus,
+            'course' => $course->fresh(['instructors', 'categories']),
+        ]);
+    }
+
     public function destroy(Course $course): JsonResponse
     {
         $oldValues = $course->toArray();
