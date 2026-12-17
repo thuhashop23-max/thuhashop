@@ -10,8 +10,13 @@ export const Footer: React.FC = () => {
     const { settings } = useSettings();
     const footer = settings?.footer_settings;
     const [logoError, setLogoError] = React.useState(false);
+    const [bannerError, setBannerError] = React.useState(false);
 
     const logoUrl = footer?.logo_url || settings?.logo_url || settings?.header_settings?.logo_url;
+    const tradeLicense = footer?.trade_license !== undefined ? footer.trade_license : 'TRAD/DSCC/022070/2025';
+    const paymentBannerUrl = footer?.payment_banner_url !== undefined
+        ? footer.payment_banner_url
+        : '/storage/wp-media/2026/02/Payment-Banner-5-1024x34.png';
 
     const bgColor = footer?.bg_color || '#0C0E14';
     const brandTitle = getLocalizedText(footer?.brand_title, footer?.brand_title_en, language)
@@ -95,6 +100,11 @@ export const Footer: React.FC = () => {
                         <p className="text-sm text-slate-400 leading-relaxed">
                             {description}
                         </p>
+                        {tradeLicense && !description.includes(tradeLicense) && (
+                            <p className="text-xs font-medium text-slate-300">
+                                Trade License Number : {tradeLicense}
+                            </p>
+                        )}
                         {showBadge && (
                             <div className="flex items-center gap-2 text-xs text-emerald-400 font-semibold bg-emerald-950/60 border border-emerald-800/60 px-3 py-1.5 rounded-lg w-fit">
                                 <ShieldCheck className="w-4 h-4" />
@@ -192,6 +202,18 @@ export const Footer: React.FC = () => {
                         )}
                     </div>
                 </div>
+
+                {/* SSLCommerz / Verified Payment Gateways Banner */}
+                {paymentBannerUrl && !bannerError && (
+                    <div className="pt-6 pb-6 border-t border-slate-800/80 flex justify-center">
+                        <img
+                            src={paymentBannerUrl}
+                            alt="SSLCommerz Verified Payment Methods"
+                            onError={() => setBannerError(true)}
+                            className="max-w-full h-auto max-h-12 object-contain"
+                        />
+                    </div>
+                )}
 
                 {/* Bottom Copyright Bar */}
                 <div className="pt-8 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">

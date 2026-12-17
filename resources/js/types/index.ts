@@ -293,6 +293,8 @@ export interface FooterSettings {
     copyright_text_en?: string;
     bottom_credit?: string;
     bottom_credit_en?: string;
+    trade_license?: string;
+    payment_banner_url?: string;
 }
 
 export type ManualPaymentType = 'send_money' | 'payment' | 'cash_out';

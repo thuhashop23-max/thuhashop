@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -68,6 +68,7 @@ export const CheckoutPage: React.FC = () => {
     const [transactionRef, setTransactionRef] = useState('');
     const [senderPhone, setSenderPhone] = useState(user?.phone || '');
     const [notes, setNotes] = useState('');
+    const [agreedToPolicies, setAgreedToPolicies] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [copied, setCopied] = useState(false);
@@ -309,6 +310,10 @@ export const CheckoutPage: React.FC = () => {
     const handleSubmitOrder = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!course) return;
+        if (!agreedToPolicies) {
+            setError('Please read and agree to the Terms and Conditions, Privacy Policy, and Return & Refund Policy before continuing.');
+            return;
+        }
 
         setError(null);
         setSubmitting(true);
@@ -344,6 +349,10 @@ export const CheckoutPage: React.FC = () => {
     const handleBkashCheckout = async (e?: React.FormEvent) => {
         if (e) e.preventDefault();
         if (!course) return;
+        if (!agreedToPolicies) {
+            setError('Please read and agree to the Terms and Conditions, Privacy Policy, and Return & Refund Policy before continuing.');
+            return;
+        }
 
         setError(null);
         setSubmitting(true);
@@ -380,6 +389,10 @@ export const CheckoutPage: React.FC = () => {
     const handleSslcommerzCheckout = async (e?: React.FormEvent) => {
         if (e) e.preventDefault();
         if (!course) return;
+        if (!agreedToPolicies) {
+            setError('Please read and agree to the Terms and Conditions, Privacy Policy, and Return & Refund Policy before continuing.');
+            return;
+        }
 
         setError(null);
         setSubmitting(true);
@@ -478,11 +491,35 @@ export const CheckoutPage: React.FC = () => {
                                     </div>
                                 )}
 
+                                <label className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 cursor-pointer select-none">
+                                    <input
+                                        type="checkbox"
+                                        checked={agreedToPolicies}
+                                        onChange={(e) => setAgreedToPolicies(e.target.checked)}
+                                        className="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                                    />
+                                    <span className="text-xs text-slate-600 leading-relaxed">
+                                        I have read and agree to the website{' '}
+                                        <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-sky-600 hover:underline">
+                                            Terms and Conditions
+                                        </Link>
+                                        ,{' '}
+                                        <Link to="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-bold text-sky-600 hover:underline">
+                                            Privacy Policy
+                                        </Link>
+                                        , and{' '}
+                                        <Link to="/refund-policy" target="_blank" rel="noopener noreferrer" className="font-bold text-sky-600 hover:underline">
+                                            Return and Refund Policy
+                                        </Link>
+                                        .
+                                    </span>
+                                </label>
+
                                 <button
                                     type="button"
                                     onClick={handleSslcommerzCheckout}
-                                    disabled={submitting}
-                                    className="w-full py-4 bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-base rounded-2xl shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+                                    disabled={submitting || !agreedToPolicies}
+                                    className="w-full py-4 bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-base rounded-2xl shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                 >
                                     {submitting ? (
                                         <>
@@ -667,11 +704,35 @@ export const CheckoutPage: React.FC = () => {
                                             />
                                         </div>
 
+                                        <label className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 cursor-pointer select-none">
+                                            <input
+                                                type="checkbox"
+                                                checked={agreedToPolicies}
+                                                onChange={(e) => setAgreedToPolicies(e.target.checked)}
+                                                className="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#E2136E] focus:ring-[#E2136E] cursor-pointer"
+                                            />
+                                            <span className="text-xs text-slate-600 leading-relaxed">
+                                                I have read and agree to the website{' '}
+                                                <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-[#E2136E] hover:underline">
+                                                    Terms and Conditions
+                                                </Link>
+                                                ,{' '}
+                                                <Link to="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-bold text-[#E2136E] hover:underline">
+                                                    Privacy Policy
+                                                </Link>
+                                                , and{' '}
+                                                <Link to="/refund-policy" target="_blank" rel="noopener noreferrer" className="font-bold text-[#E2136E] hover:underline">
+                                                    Return and Refund Policy
+                                                </Link>
+                                                .
+                                            </span>
+                                        </label>
+
                                         <button
                                             type="button"
                                             onClick={handleBkashCheckout}
-                                            disabled={submitting}
-                                            className="w-full py-4 bg-[#E2136E] hover:bg-[#c20f5e] text-white font-black text-base rounded-2xl shadow-lg shadow-pink-600/30 flex items-center justify-center gap-2 transition-all disabled:opacity-50 mt-4 cursor-pointer"
+                                            disabled={submitting || !agreedToPolicies}
+                                            className="w-full py-4 bg-[#E2136E] hover:bg-[#c20f5e] text-white font-black text-base rounded-2xl shadow-lg shadow-pink-600/30 flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed mt-4 cursor-pointer"
                                         >
                                             {submitting ? (
                                                 <>
@@ -709,11 +770,35 @@ export const CheckoutPage: React.FC = () => {
                                             />
                                         </div>
 
+                                        <label className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 cursor-pointer select-none">
+                                            <input
+                                                type="checkbox"
+                                                checked={agreedToPolicies}
+                                                onChange={(e) => setAgreedToPolicies(e.target.checked)}
+                                                className="mt-0.5 w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer"
+                                            />
+                                            <span className="text-xs text-slate-600 leading-relaxed">
+                                                I have read and agree to the website{' '}
+                                                <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-sky-600 hover:underline">
+                                                    Terms and Conditions
+                                                </Link>
+                                                ,{' '}
+                                                <Link to="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-bold text-sky-600 hover:underline">
+                                                    Privacy Policy
+                                                </Link>
+                                                , and{' '}
+                                                <Link to="/refund-policy" target="_blank" rel="noopener noreferrer" className="font-bold text-sky-600 hover:underline">
+                                                    Return and Refund Policy
+                                                </Link>
+                                                .
+                                            </span>
+                                        </label>
+
                                         <button
                                             type="button"
                                             onClick={handleSslcommerzCheckout}
-                                            disabled={submitting}
-                                            className="w-full py-4 bg-gradient-to-r from-sky-500 via-sky-600 to-sky-700 hover:from-sky-600 hover:to-sky-800 text-white font-black text-base rounded-2xl shadow-lg shadow-sky-600/30 flex items-center justify-center gap-2 transition-all disabled:opacity-50 mt-4 cursor-pointer"
+                                            disabled={submitting || !agreedToPolicies}
+                                            className="w-full py-4 bg-gradient-to-r from-sky-500 via-sky-600 to-sky-700 hover:from-sky-600 hover:to-sky-800 text-white font-black text-base rounded-2xl shadow-lg shadow-sky-600/30 flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed mt-4 cursor-pointer"
                                         >
                                             {submitting ? (
                                                 <>
@@ -827,10 +912,34 @@ export const CheckoutPage: React.FC = () => {
                                         />
                                     </div>
 
+                                    <label className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 cursor-pointer select-none">
+                                        <input
+                                            type="checkbox"
+                                            checked={agreedToPolicies}
+                                            onChange={(e) => setAgreedToPolicies(e.target.checked)}
+                                            className="mt-0.5 w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer"
+                                        />
+                                        <span className="text-xs text-slate-600 leading-relaxed">
+                                            I have read and agree to the website{' '}
+                                            <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-sky-600 hover:underline">
+                                                Terms and Conditions
+                                            </Link>
+                                            ,{' '}
+                                            <Link to="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-bold text-sky-600 hover:underline">
+                                                Privacy Policy
+                                            </Link>
+                                            , and{' '}
+                                            <Link to="/refund-policy" target="_blank" rel="noopener noreferrer" className="font-bold text-sky-600 hover:underline">
+                                                Return and Refund Policy
+                                            </Link>
+                                            .
+                                        </span>
+                                    </label>
+
                                     <button
                                         type="submit"
-                                        disabled={submitting}
-                                        className="w-full py-4 bg-sky-600 hover:bg-sky-700 text-white font-bold text-base rounded-xl shadow-lg shadow-sky-600/30 flex items-center justify-center gap-2 transition-all disabled:opacity-50 mt-4 cursor-pointer"
+                                        disabled={submitting || !agreedToPolicies}
+                                        className="w-full py-4 bg-sky-600 hover:bg-sky-700 text-white font-bold text-base rounded-xl shadow-lg shadow-sky-600/30 flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed mt-4 cursor-pointer"
                                     >
                                         <span>{submitting ? 'Processing Order...' : 'Payment Completed & Confirm Order'}</span>
                                         <ArrowRight className="w-5 h-5" />

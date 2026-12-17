@@ -1236,7 +1236,8 @@ class MigrateWordPressRemaining extends Command
         )->fetchAll();
 
         $pagesUpdated = [];
-        $termsChunks = [];
+        $termsHtml = '';
+        $refundHtml = '';
         $bestPrivacyHtml = '';
         $extraPages = [];
 
@@ -1251,10 +1252,16 @@ class MigrateWordPressRemaining extends Command
                 if (mb_strlen($cleanHtml) > mb_strlen($bestPrivacyHtml)) {
                     $bestPrivacyHtml = "<h2>" . e($this->rebrandText((string) $wp['post_title'])) . "</h2>\n" . $cleanHtml;
                 }
-            } elseif (str_contains($slugL, 'term') || str_contains($slugL, 'refund') || str_contains($slugL, 'return') || str_contains($titleL, 'term') || str_contains($titleL, 'refund')) {
-                $termsChunks[] = "<h2>" . e($this->rebrandText((string) $wp['post_title'])) . "</h2>\n" . $cleanHtml;
+            } elseif (str_contains($slugL, 'refund') || str_contains($slugL, 'return') || str_contains($titleL, 'refund') || str_contains($titleL, 'return')) {
+                if (mb_strlen($cleanHtml) > mb_strlen($refundHtml)) {
+                    $refundHtml = "<h2>" . e($this->rebrandText((string) $wp['post_title'])) . "</h2>\n" . $cleanHtml;
+                }
+            } elseif (str_contains($slugL, 'term') || str_contains($titleL, 'term')) {
+                if (mb_strlen($cleanHtml) > mb_strlen($termsHtml)) {
+                    $termsHtml = "<h2>" . e($this->rebrandText((string) $wp['post_title'])) . "</h2>\n" . $cleanHtml;
+                }
             } elseif (str_contains($slugL, 'about') || str_contains($titleL, 'about')) {
-                $extraPages['about-us'] = ['title' => 'About EdGenie', 'html' => $cleanHtml];
+                $extraPages['about-us'] = ['title' => 'About Us', 'html' => $cleanHtml];
             } elseif (str_contains($slugL, 'contact') || str_contains($titleL, 'contact')) {
                 $extraPages['contact'] = ['title' => 'Contact Us', 'html' => $cleanHtml];
             } elseif (str_contains($slugL, 'faq') || str_contains($titleL, 'faq')) {
@@ -1266,9 +1273,13 @@ class MigrateWordPressRemaining extends Command
             $this->upsertPolicyPage('privacy-policy', 'Privacy Policy', $bestPrivacyHtml);
             $pagesUpdated[] = 'privacy-policy';
         }
-        if (! empty($termsChunks)) {
-            $this->upsertPolicyPage('terms', 'Terms, Conditions & Refund Policy', implode("\n<hr />\n", $termsChunks));
+        if ($termsHtml !== '') {
+            $this->upsertPolicyPage('terms', 'Terms and Conditions', $termsHtml);
             $pagesUpdated[] = 'terms';
+        }
+        if ($refundHtml !== '') {
+            $this->upsertPolicyPage('refund-policy', 'Return and Refund Policy', $refundHtml);
+            $pagesUpdated[] = 'refund-policy';
         }
         foreach ($extraPages as $slug => $data) {
             $this->upsertPolicyPage($slug, $data['title'], $data['html'], false);
@@ -2293,6 +2304,36 @@ class MigrateWordPressRemaining extends Command
             'sslcommerz_settings' => $merged,
         ]);
 
+        // Copy SSLCommerz footer payment banner locally from WP (read-only) & sync compliance footer
+        $bannerCopied = false;
+        $bannerUrl = $this->copyWpUploadToLocal('2026/02/Payment-Banner-5-1024x34.png', $bannerCopied)
+            ?? $this->copyWpUploadToLocal('2026/02/Payment-Banner-5.png', $bannerCopied)
+            ?? '/storage/wp-media/2026/02/Payment-Banner-5-1024x34.png';
+
+        $footerDefaults = \App\Models\WebsiteSetting::defaultFooterSettings();
+        $footerCurrent = is_array($setting->footer_settings) ? $setting->footer_settings : [];
+        $mergedFooter = array_merge($footerDefaults, $footerCurrent, [
+            'trade_license' => ! empty($footerCurrent['trade_license']) ? $footerCurrent['trade_license'] : 'TRAD/DSCC/022070/2025',
+            'payment_banner_url' => $bannerUrl,
+            'email' => $footerCurrent['email'] ?? 'support@thuhashop.com',
+            'phone' => $footerCurrent['phone'] ?? '01643211561',
+            'address' => $footerCurrent['address'] ?? '37/2, Pritam Zaman Tower (Level-10), Room No.-1104, Purana Paltan, Kalvert Road, Dhaka-1000',
+        ]);
+        $mergedFooter['column_2_links'] = [
+            ['id' => '1', 'label' => 'Terms and Conditions', 'url' => '/terms'],
+            ['id' => '2', 'label' => 'Return and Refund Policy', 'url' => '/refund-policy'],
+            ['id' => '3', 'label' => 'Privacy Policy', 'url' => '/privacy-policy'],
+            ['id' => '4', 'label' => 'About Us', 'url' => '/p/about-us'],
+            ['id' => '5', 'label' => 'Contact Us', 'url' => '/p/contact'],
+        ];
+
+        $setting->update([
+            'footer_settings' => $mergedFooter,
+        ]);
+
+        // Also sync Terms, Return & Refund Policy, Privacy Policy, About & Contact pages read-only from WP
+        $pagesReport = $this->runPagesAndTeachers();
+
         // Also update any historical imported orders tagged 'shurjopay' -> 'sslcommerz' cleanly
         $ordersRenamed = DB::table('orders')->where('payment_method', 'shurjopay')->update(['payment_method' => 'sslcommerz']);
         $paymentsRenamed = DB::table('payments')->where('payment_method', 'shurjopay')->update(['payment_method' => 'sslcommerz']);
@@ -2305,6 +2346,10 @@ class MigrateWordPressRemaining extends Command
             'environment' => $merged['environment'],
             'store_id' => trim((string) $wp['store_id']),
             'has_password' => ! empty($wp['store_password']),
+            'payment_banner_url' => $bannerUrl,
+            'banner_copied' => $bannerCopied,
+            'trade_license' => $mergedFooter['trade_license'],
+            'policy_pages_synced' => $pagesReport['pages_updated'] ?? [],
             'orders_renamed' => $ordersRenamed,
             'payments_renamed' => $paymentsRenamed,
         ];

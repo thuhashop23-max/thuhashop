@@ -122,6 +122,8 @@ export const AppRoutes: React.FC = () => {
                 <Route path="/p/:slug" element={<CustomPageView />} />
                 <Route path="/privacy-policy" element={<CustomPageView slugOverride="privacy-policy" />} />
                 <Route path="/terms" element={<CustomPageView slugOverride="terms" />} />
+                <Route path="/refund-policy" element={<CustomPageView slugOverride="refund-policy" />} />
+                <Route path="/return-and-refund-policy" element={<CustomPageView slugOverride="refund-policy" />} />
             </Route>
 
             {/* Visual Page Builder (Full-Screen) */}

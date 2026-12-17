@@ -294,6 +294,11 @@ export const AdminFooterBuilderPage: React.FC = () => {
                             <p className="text-xs text-slate-400 leading-relaxed">
                                 {previewDescription}
                             </p>
+                            {footerSettings.trade_license && !previewDescription.includes(footerSettings.trade_license) && (
+                                <p className="text-[11px] font-medium text-slate-300">
+                                    Trade License Number : {footerSettings.trade_license}
+                                </p>
+                            )}
                             {footerSettings.show_badge && (
                                 <div className="inline-flex items-center gap-1.5 text-[11px] text-emerald-400 font-semibold bg-emerald-950/60 border border-emerald-800/60 px-2.5 py-1 rounded-md">
                                     <ShieldCheck className="w-3.5 h-3.5" />
@@ -362,6 +367,17 @@ export const AdminFooterBuilderPage: React.FC = () => {
                             </div>
                         </div>
                     </div>
+
+                    {/* Payment Banner Preview */}
+                    {footerSettings.payment_banner_url && (
+                        <div className="pt-4 pb-4 border-t border-slate-800 flex justify-center">
+                            <img
+                                src={footerSettings.payment_banner_url}
+                                alt="SSLCommerz Payment Banner"
+                                className="max-w-full h-auto max-h-10 object-contain"
+                            />
+                        </div>
+                    )}
 
                     {/* Bottom Bar Preview */}
                     <div className="pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-400">
@@ -499,6 +515,19 @@ export const AdminFooterBuilderPage: React.FC = () => {
                                     onChange={(e) => handleUpdate('description', e.target.value)}
                                     className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium leading-relaxed"
                                     placeholder="Write footer introduction description..."
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                                    Trade License Number
+                                </label>
+                                <input
+                                    type="text"
+                                    value={footerSettings.trade_license ?? ''}
+                                    onChange={(e) => handleUpdate('trade_license', e.target.value)}
+                                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono"
+                                    placeholder="TRAD/DSCC/022070/2025"
                                 />
                             </div>
 
@@ -828,6 +857,19 @@ export const AdminFooterBuilderPage: React.FC = () => {
                                             onChange={(e) => handleUpdate('bottom_credit', e.target.value)}
                                             placeholder="e.g. Crafted with ❤️ for passionate learners"
                                             className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-sky-500"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                                            SSLCommerz / Payment Banner Image URL
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={footerSettings.payment_banner_url ?? ''}
+                                            onChange={(e) => handleUpdate('payment_banner_url', e.target.value)}
+                                            placeholder="/storage/wp-media/2026/02/Payment-Banner-5-1024x34.png"
+                                            className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-xs font-mono focus:ring-2 focus:ring-sky-500"
                                         />
                                     </div>
                                 </div>
