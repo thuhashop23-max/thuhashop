@@ -927,32 +927,6 @@ export const AdminCourseBuilderPage: React.FC = () => {
                             </button>
                         </div>
                     )}
-
-                    {activeTab === 'routine' && (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <button
-                                onClick={openAddLiveClass}
-                                className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
-                            >
-                                <Radio className="w-3.5 h-3.5" />
-                                <span>+ লাইভ ক্লাস</span>
-                            </button>
-                            <button
-                                onClick={() => openAddExam('live')}
-                                className="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
-                            >
-                                <Clock className="w-3.5 h-3.5" />
-                                <span>+ লাইভ এক্সাম</span>
-                            </button>
-                            <button
-                                onClick={() => openAddRoutineItem()}
-                                className="px-3.5 py-2 bg-[#0B4B34] hover:bg-[#083827] text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
-                            >
-                                <Plus className="w-3.5 h-3.5" />
-                                <span>+ নতুন সূচী (ক্লাস আপলোড / ম্যাটেরিয়াল / পার্সেল)</span>
-                            </button>
-                        </div>
-                    )}
                 </div>
             </div>
 
