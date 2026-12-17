@@ -116,11 +116,11 @@ export const AdminTrashPage: React.FC = () => {
     };
 
     const tabConfig = [
-        { id: 'courses' as TrashTab, label: 'কোর্স (Courses)', icon: BookOpen, color: 'text-indigo-600' },
-        { id: 'bundles' as TrashTab, label: 'বান্ডেল (Bundles)', icon: Boxes, color: 'text-sky-600' },
-        { id: 'exams' as TrashTab, label: 'পরীক্ষা (Exams)', icon: ClipboardList, color: 'text-purple-600' },
-        { id: 'coupons' as TrashTab, label: 'কুপন (Coupons)', icon: TicketPercent, color: 'text-emerald-600' },
-        { id: 'media' as TrashTab, label: 'মিডিয়া (Media)', icon: ImageIcon, color: 'text-rose-600' },
+        { id: 'courses' as TrashTab, label: 'কোর্স', icon: BookOpen, color: 'text-indigo-600' },
+        { id: 'bundles' as TrashTab, label: 'বান্ডেল', icon: Boxes, color: 'text-sky-600' },
+        { id: 'exams' as TrashTab, label: 'পরীক্ষা', icon: ClipboardList, color: 'text-purple-600' },
+        { id: 'coupons' as TrashTab, label: 'কুপন', icon: TicketPercent, color: 'text-emerald-600' },
+        { id: 'media' as TrashTab, label: 'মিডিয়া', icon: ImageIcon, color: 'text-rose-600' },
     ];
 
     return (
@@ -130,10 +130,10 @@ export const AdminTrashPage: React.FC = () => {
                 <div>
                     <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
                         <Trash2 className="w-7 h-7 text-rose-600" />
-                        <span>রিসাইকেল বিন / ট্র্যাশ (Recycle Bin)</span>
+                        <span>ট্র্যাশ</span>
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        মুছে ফেলা কোর্স, বান্ডেল, পরীক্ষা, কুপন ও মিডিয়াগুলো এখানে সাময়িকভাবে সংরক্ষিত থাকে। এখান থেকে পুনরুদ্ধার (Restore) অথবা চিরতরে মুছে ফেলতে পারেন।
+                        মুছে ফেলা কোর্স, বান্ডেল, পরীক্ষা, কুপন ও মিডিয়াগুলো এখানে সাময়িকভাবে সংরক্ষিত থাকে। এখান থেকে পুনরুদ্ধার অথবা চিরতরে মুছে ফেলতে পারেন।
                     </p>
                 </div>
             </div>
@@ -190,7 +190,7 @@ export const AdminTrashPage: React.FC = () => {
                                 <th className="py-4 px-6">আইটেমের বিবরণ</th>
                                 <th className="py-4 px-4">মূল্য / তথ্য</th>
                                 <th className="py-4 px-4">মুছে ফেলার সময়</th>
-                                <th className="py-4 px-6 text-right">পদক্ষেপ (Actions)</th>
+                                <th className="py-4 px-6 text-right">পদক্ষেপ</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 font-medium">
@@ -295,7 +295,7 @@ export const AdminTrashPage: React.FC = () => {
                                                         onClick={() => handleRestore(item.id, title)}
                                                         disabled={actionLoadingId === item.id}
                                                         className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 font-bold rounded-xl flex items-center gap-1.5 text-xs transition-colors cursor-pointer border border-emerald-200 dark:border-emerald-800 disabled:opacity-50"
-                                                        title="পুনরুদ্ধার করুন (Restore)"
+                                                        title="পুনরুদ্ধার করুন"
                                                     >
                                                         <RotateCcw className="w-3.5 h-3.5" />
                                                         <span>পুনরুদ্ধার</span>
@@ -305,7 +305,7 @@ export const AdminTrashPage: React.FC = () => {
                                                         onClick={() => handleForceDelete(item.id, title)}
                                                         disabled={actionLoadingId === item.id}
                                                         className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900 text-rose-700 dark:text-rose-300 font-bold rounded-xl flex items-center gap-1.5 text-xs transition-colors cursor-pointer border border-rose-200 dark:border-rose-800 disabled:opacity-50"
-                                                        title="স্থায়ীভাবে মুছে ফেলুন (Permanent Delete)"
+                                                        title="স্থায়ীভাবে মুছে ফেলুন"
                                                     >
                                                         <Trash2 className="w-3.5 h-3.5" />
                                                         <span>স্থায়ী মুছুন</span>

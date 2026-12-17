@@ -329,7 +329,7 @@ export const StudentRoutinePage: React.FC = () => {
                 <div>
                     <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
                         <CalendarIcon className="w-7 h-7 text-[#0B4B34]" />
-                        <span>রুটিন (Routine)</span>
+                        <span>রুটিন</span>
                     </h1>
                     <div className="flex items-center gap-2 mt-1">
                         <button
@@ -384,7 +384,7 @@ export const StudentRoutinePage: React.FC = () => {
                                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                             }`}
                         >
-                            আমার সকল কোর্স (All)
+                            আমার সকল কোর্স
                         </button>
 
                         {enrolledCourses.map((c) => (

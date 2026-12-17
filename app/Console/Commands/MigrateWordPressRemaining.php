@@ -121,6 +121,7 @@ class MigrateWordPressRemaining extends Command
                     'import-all-media' => $this->runImportAllMedia(),
                     'media-audit' => $this->runMediaAudit(),
                     'deep-media-verify' => $this->runDeepMediaVerify(),
+                    'inspect-sslcommerz' => $this->runInspectSslcommerz(),
                     default => ['error' => "Unknown step: {$s}"],
                 };
             }
@@ -2208,6 +2209,46 @@ class MigrateWordPressRemaining extends Command
         }
 
         return $stats;
+    }
+
+    /**
+     * Strictly read-only inspection of WooCommerce SSLCommerz settings on thuhashop.com.
+     */
+    protected function runInspectSslcommerz(): array
+    {
+        $p = $this->prefix;
+        $rows = $this->pdo->query(
+            "SELECT option_name, option_value
+             FROM `{$p}options`
+             WHERE option_name LIKE '%ssl%'
+                OR option_name LIKE 'woocommerce_%_settings'"
+        )->fetchAll();
+
+        $sslOptions = [];
+        $gatewayOptionNames = [];
+        foreach ($rows as $row) {
+            $name = (string) $row['option_name'];
+            $gatewayOptionNames[] = $name;
+            if (stripos($name, 'ssl') !== false) {
+                $raw = (string) ($row['option_value'] ?? '');
+                $decoded = @unserialize($raw, ['allowed_classes' => false]);
+                $sslOptions[$name] = is_array($decoded) ? $decoded : $raw;
+            }
+        }
+
+        $activePluginsRaw = (string) ($this->pdo->query(
+            "SELECT option_value FROM `{$p}options` WHERE option_name = 'active_plugins' LIMIT 1"
+        )->fetchColumn() ?: '');
+        $activePlugins = @unserialize($activePluginsRaw, ['allowed_classes' => false]);
+        $sslPlugins = is_array($activePlugins)
+            ? array_values(array_filter($activePlugins, static fn ($pl) => stripos((string) $pl, 'ssl') !== false || stripos((string) $pl, 'payment') !== false))
+            : [];
+
+        return [
+            'gateway_option_names' => $gatewayOptionNames,
+            'ssl_options' => $sslOptions,
+            'matching_plugins' => $sslPlugins,
+        ];
     }
 
     /* =========================================================================

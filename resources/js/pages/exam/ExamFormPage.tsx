@@ -237,7 +237,7 @@ export const ExamFormPage: React.FC = () => {
                 {/* Exam Type Selector (Practice Exam vs Live Exam) */}
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
                     <label className="block text-sm font-bold text-slate-900 dark:text-white">
-                        পরীক্ষার ধরন (Exam Type)
+                        পরীক্ষার ধরন
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label className={`p-3.5 rounded-xl border flex items-start gap-3 cursor-pointer transition-all ${
@@ -254,7 +254,7 @@ export const ExamFormPage: React.FC = () => {
                                 className="mt-1 text-sky-600 focus:ring-sky-500"
                             />
                             <div>
-                                <span className="text-sm font-bold block">📝 প্র্যাকটিস এক্সাম (Practice Exam)</span>
+                                <span className="text-sm font-bold block">📝 প্র্যাকটিস এক্সাম</span>
                                 <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 block">
                                     শিক্ষার্থীরা যেকোনো সময় অনুশীলনের অংশ হিসেবে এই পরীক্ষা দিতে পারবে।
                                 </span>
@@ -275,7 +275,7 @@ export const ExamFormPage: React.FC = () => {
                                 className="mt-1 text-amber-600 focus:ring-amber-500"
                             />
                             <div>
-                                <span className="text-sm font-bold block">⏰ লাইভ এক্সাম (Live Exam)</span>
+                                <span className="text-sm font-bold block">⏰ লাইভ এক্সাম</span>
                                 <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 block">
                                     নির্দিষ্ট সময়সীমার মধ্যে লাইভ চলবে। সময় শেষ হলে স্বয়ংক্রিয়ভাবে প্র্যাকটিস এক্সামে চলে যাবে।
                                 </span>
@@ -288,7 +288,7 @@ export const ExamFormPage: React.FC = () => {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                        লাইভ শুরুর সময় (Start Time) <span className="text-rose-500">*</span>
+                                        লাইভ শুরুর সময় <span className="text-rose-500">*</span>
                                     </label>
                                     <input
                                         type="datetime-local"
@@ -300,7 +300,7 @@ export const ExamFormPage: React.FC = () => {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                        লাইভ শেষের সময় (End Time) <span className="text-rose-500">*</span>
+                                        লাইভ শেষের সময় <span className="text-rose-500">*</span>
                                     </label>
                                     <input
                                         type="datetime-local"

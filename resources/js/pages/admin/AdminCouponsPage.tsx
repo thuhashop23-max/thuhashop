@@ -599,11 +599,11 @@ export const AdminCouponsPage: React.FC<AdminCouponsPageProps> = ({ autoOpenCrea
                                 : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
                         }`}
                     >
-                        <option value="">All Status (সকল সক্রিয়)</option>
+                        <option value="">All Status</option>
                         <option value="active">Active</option>
                         <option value="inactive">Inactive</option>
                         <option value="expired">Expired</option>
-                        <option value="trashed">🗑️ ট্র্যাশ / Trash ({stats.trashed_coupons || 0})</option>
+                        <option value="trashed">Trash ({stats.trashed_coupons || 0})</option>
                     </select>
 
                     <button
@@ -617,10 +617,10 @@ export const AdminCouponsPage: React.FC<AdminCouponsPageProps> = ({ autoOpenCrea
                                 ? 'bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-950 dark:text-rose-200'
                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 border border-slate-200 dark:border-slate-700'
                         }`}
-                        title="Trash / রিসাইকেল বিন"
+                        title="Trash"
                     >
                         <Trash2 className="w-3.5 h-3.5 text-rose-500" />
-                        <span>{statusFilter === 'trashed' ? 'সব কুপনে ফিরুন' : `ট্র্যাশ (${stats.trashed_coupons || 0})`}</span>
+                        <span>{statusFilter === 'trashed' ? 'All Coupons' : `Trash (${stats.trashed_coupons || 0})`}</span>
                     </button>
 
                     <button
@@ -641,7 +641,7 @@ export const AdminCouponsPage: React.FC<AdminCouponsPageProps> = ({ autoOpenCrea
                     <div className="flex items-center gap-2">
                         <Trash2 className="w-4 h-4 text-rose-600 shrink-0" />
                         <span className="font-semibold">
-                            ট্র্যাশ মোড (Trash Bin): এখানে মুছে ফেলা কুপন সংরক্ষিত রয়েছে। আপনি কুপন পুনরুদ্ধার (Restore) করতে পারেন অথবা ডাটাবেজ থেকে স্থায়ীভাবে মুছে ফেলতে পারেন।
+                            ট্র্যাশ মোড: এখানে মুছে ফেলা কুপন সংরক্ষিত রয়েছে। আপনি কুপন পুনরুদ্ধার করতে পারেন অথবা ডাটাবেজ থেকে স্থায়ীভাবে মুছে ফেলতে পারেন।
                         </span>
                     </div>
                 </div>
@@ -852,7 +852,7 @@ export const AdminCouponsPage: React.FC<AdminCouponsPageProps> = ({ autoOpenCrea
                                                         <button
                                                             onClick={() => handleRestoreCoupon(coupon)}
                                                             className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 rounded-lg transition-colors cursor-pointer"
-                                                            title="পুনরুদ্ধার করুন (Restore)"
+                                                            title="পুনরুদ্ধার করুন"
                                                         >
                                                             <RotateCcw className="w-3.5 h-3.5" />
                                                             <span>পুনরুদ্ধার</span>
@@ -860,7 +860,7 @@ export const AdminCouponsPage: React.FC<AdminCouponsPageProps> = ({ autoOpenCrea
                                                         <button
                                                             onClick={() => handleForceDeleteCoupon(coupon)}
                                                             className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300 rounded-lg transition-colors cursor-pointer"
-                                                            title="স্থায়ীভাবে মুছুন (Permanent Delete)"
+                                                            title="স্থায়ীভাবে মুছুন"
                                                         >
                                                             <Trash2 className="w-3.5 h-3.5" />
                                                             <span>স্থায়ী মুছুন</span>

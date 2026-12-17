@@ -215,11 +215,11 @@ export const AdminCoursesPage: React.FC = () => {
                             statusFilter === 'trashed' ? 'border-rose-300 text-rose-700 bg-rose-50' : 'border-slate-200 text-slate-700'
                         }`}
                     >
-                        <option value="">All Statuses (সকল স্ট্যাটাস)</option>
+                        <option value="">All Statuses</option>
                         <option value="published">Published</option>
                         <option value="draft">Draft</option>
                         <option value="archived">Archived</option>
-                        <option value="trashed">🗑️ ট্র্যাশ (Trash)</option>
+                        <option value="trashed">Trash</option>
                     </select>
 
                     <button
@@ -230,10 +230,10 @@ export const AdminCoursesPage: React.FC = () => {
                                 ? 'bg-rose-100 text-rose-800 border border-rose-300'
                                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
                         }`}
-                        title="Trash / রিসাইকেল বিন"
+                        title="Trash"
                     >
                         <Trash2 className="w-3.5 h-3.5 text-rose-500" />
-                        <span>{statusFilter === 'trashed' ? 'সব কোর্সে ফিরুন' : 'ট্র্যাশ (Trash)'}</span>
+                        <span>{statusFilter === 'trashed' ? 'All Courses' : 'Trash'}</span>
                     </button>
                 </div>
             </div>
@@ -243,7 +243,7 @@ export const AdminCoursesPage: React.FC = () => {
                 <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl flex items-center gap-2 text-xs text-rose-800">
                     <Trash2 className="w-4 h-4 text-rose-600 shrink-0" />
                     <span className="font-semibold">
-                        ট্র্যাশ মোড (Trash Bin): এখানে পূর্বে মুছে ফেলা কোর্সগুলো সংরক্ষিত আছে। আপনি যেকোনো সময় কোর্স পুনরুদ্ধার (Restore) করতে পারেন অথবা ডাটাবেজ থেকে স্থায়ীভাবে মুছে ফেলতে পারেন।
+                        ট্র্যাশ মোড: এখানে পূর্বে মুছে ফেলা কোর্সগুলো সংরক্ষিত আছে। আপনি যেকোনো সময় কোর্স পুনরুদ্ধার করতে পারেন অথবা ডাটাবেজ থেকে স্থায়ীভাবে মুছে ফেলতে পারেন।
                     </span>
                 </div>
             )}
@@ -367,7 +367,7 @@ export const AdminCoursesPage: React.FC = () => {
                                                     <option value="published">Published</option>
                                                     <option value="draft">Draft</option>
                                                     <option value="archived">Archived</option>
-                                                    <option value="trashed">Trash (ট্র্যাশ)</option>
+                                                    <option value="trashed">Trash</option>
                                                 </select>
                                                 {updatingStatusId === course.id && (
                                                     <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-600 shrink-0" />
@@ -382,7 +382,7 @@ export const AdminCoursesPage: React.FC = () => {
                                                     <>
                                                         <button
                                                             onClick={() => handleRestoreCourse(course.id)}
-                                                            title="পুনরুদ্ধার করুন (Restore)"
+                                                            title="পুনরুদ্ধার করুন"
                                                             className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold rounded-lg flex items-center gap-1 text-xs transition-colors cursor-pointer border border-emerald-200"
                                                         >
                                                             <RotateCcw className="w-3.5 h-3.5" />
@@ -390,7 +390,7 @@ export const AdminCoursesPage: React.FC = () => {
                                                         </button>
                                                         <button
                                                             onClick={() => handleForceDeleteCourse(course.id)}
-                                                            title="স্থায়ীভাবে মুছুন (Permanent Delete)"
+                                                            title="স্থায়ীভাবে মুছুন"
                                                             className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-lg flex items-center gap-1 text-xs transition-colors cursor-pointer border border-rose-200"
                                                         >
                                                             <Trash2 className="w-3.5 h-3.5" />

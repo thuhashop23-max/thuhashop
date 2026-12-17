@@ -1064,7 +1064,7 @@ export const StudentExamRoomPage: React.FC = () => {
                                             <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-xs text-amber-900 dark:text-amber-200 mt-2">
                                                 <span className="font-bold block mb-1 text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
                                                     <Award className="w-3.5 h-3.5 text-amber-600" />
-                                                    ব্যাখ্যা (Explanation):
+                                                    ব্যাখ্যা:
                                                 </span>
                                                 <MathView content={q.explanation} />
                                             </div>

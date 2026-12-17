@@ -168,7 +168,7 @@ export const DashboardLayout: React.FC = () => {
                     ]
                 },
                 { 
-                    title: 'Access Key (অ্যাক্সেস কি)', 
+                    title: 'Access Key', 
                     path: '/admin/access-keys', 
                     icon: KeyRound,
                     permission: 'courses.view' 
@@ -252,7 +252,7 @@ export const DashboardLayout: React.FC = () => {
                     permission: 'payments.manual',
                     children: [
                         { title: t.sidebar.manualPayment, path: '/admin/payments/manual', permission: 'payments.manual' },
-                        { title: (t.sidebar as any).bkashIntegration || 'bKash Integration (বিকাশ)', path: '/admin/payments/bkash', permission: 'payments.bkash' },
+                        { title: (t.sidebar as any).bkashIntegration || 'bKash Integration', path: '/admin/payments/bkash', permission: 'payments.bkash' },
                         { title: (t.sidebar as any).shurjopayIntegration || 'shurjoPay Integration', path: '/admin/payments/shurjopay', permission: 'payments.shurjopay' },
                     ]
                 },
@@ -285,10 +285,10 @@ export const DashboardLayout: React.FC = () => {
                     permission: 'settings.manage',
                     children: [
                         { title: 'General & Player', path: '/admin/settings', permission: 'settings.manage' },
-                        { title: 'Backup (ব্যাকআপ)', path: '/admin/settings/backup', permission: 'settings.manage' },
+                        { title: 'Backup', path: '/admin/settings/backup', permission: 'settings.manage' },
                     ]
                 },
-                { title: 'Recycle Bin (ট্র্যাশ)', path: '/admin/trash', icon: Trash2, permission: 'courses.view' },
+                { title: 'Trash', path: '/admin/trash', icon: Trash2, permission: 'courses.view' },
             ];
 
             if (user.role === 'admin') {

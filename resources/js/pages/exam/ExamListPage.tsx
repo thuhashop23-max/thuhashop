@@ -66,7 +66,7 @@ export const ExamListPage: React.FC = () => {
     };
 
     const handleDelete = async (id: number) => {
-        if (!window.confirm('আপনি কি নিশ্চিতভাবে এই পরীক্ষাটি (Exam) ট্র্যাশে পাঠাতে চান? পরবর্তীতে ট্র্যাশ থেকে এটি যেকোনো সময় পুনরুদ্ধার করা যাবে।')) {
+        if (!window.confirm('আপনি কি নিশ্চিতভাবে এই পরীক্ষাটি ট্র্যাশে পাঠাতে চান? পরবর্তীতে ট্র্যাশ থেকে এটি যেকোনো সময় পুনরুদ্ধার করা যাবে।')) {
             return;
         }
 
@@ -193,11 +193,11 @@ export const ExamListPage: React.FC = () => {
                                 : 'border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white'
                         }`}
                     >
-                        <option value="">All Statuses (সকল স্ট্যাটাস)</option>
+                        <option value="">All Statuses</option>
                         <option value="published">Published</option>
                         <option value="draft">Draft</option>
                         <option value="archived">Archived</option>
-                        <option value="trashed">🗑️ ট্র্যাশ (Trash)</option>
+                        <option value="trashed">Trash</option>
                     </select>
 
                     <button
@@ -208,10 +208,10 @@ export const ExamListPage: React.FC = () => {
                                 ? 'bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-950 dark:text-rose-200'
                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 border border-slate-200 dark:border-slate-700'
                         }`}
-                        title="Trash / রিসাইকেল বিন"
+                        title="Trash"
                     >
                         <Trash2 className="w-3.5 h-3.5 text-rose-500" />
-                        <span>{statusFilter === 'trashed' ? 'সব পরীক্ষায় ফিরুন' : 'ট্র্যাশ (Trash)'}</span>
+                        <span>{statusFilter === 'trashed' ? 'All Exams' : 'Trash'}</span>
                     </button>
                 </div>
             </div>
@@ -221,7 +221,7 @@ export const ExamListPage: React.FC = () => {
                 <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-2xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
                     <Trash2 className="w-4 h-4 text-rose-600 shrink-0" />
                     <span className="font-semibold">
-                        ট্র্যাশ মোড (Trash Bin): এখানে পূর্বে মুছে ফেলা পরীক্ষাগুলো (Exams) সংরক্ষিত রয়েছে। আপনি পরীক্ষা পুনরুদ্ধার (Restore) করতে পারেন অথবা ডাটাবেজ থেকে স্থায়ীভাবে মুছে ফেলতে পারেন।
+                        ট্র্যাশ মোড: এখানে পূর্বে মুছে ফেলা পরীক্ষাগুলো সংরক্ষিত রয়েছে। আপনি পরীক্ষা পুনরুদ্ধার করতে পারেন অথবা ডাটাবেজ থেকে স্থায়ীভাবে মুছে ফেলতে পারেন।
                     </span>
                 </div>
             )}
@@ -347,7 +347,7 @@ export const ExamListPage: React.FC = () => {
                                                     <>
                                                         <button
                                                             onClick={() => handleRestore(exam.id)}
-                                                            title="পুনরুদ্ধার করুন (Restore)"
+                                                            title="পুনরুদ্ধার করুন"
                                                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 font-bold text-xs transition-colors border border-emerald-200 dark:border-emerald-800 cursor-pointer"
                                                         >
                                                             <RotateCcw className="w-3.5 h-3.5" />
@@ -355,7 +355,7 @@ export const ExamListPage: React.FC = () => {
                                                         </button>
                                                         <button
                                                             onClick={() => handleForceDelete(exam.id)}
-                                                            title="স্থায়ীভাবে মুছুন (Permanent Delete)"
+                                                            title="স্থায়ীভাবে মুছুন"
                                                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900 text-rose-700 dark:text-rose-300 font-bold text-xs transition-colors border border-rose-200 dark:border-rose-800 cursor-pointer"
                                                         >
                                                             <Trash2 className="w-3.5 h-3.5" />

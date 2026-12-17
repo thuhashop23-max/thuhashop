@@ -244,7 +244,7 @@ export const NotifyStudentPage: React.FC<NotifyStudentPageProps> = ({ role = 'ad
                         {/* 1. Target Audience Tabs */}
                         <div className="space-y-2.5">
                             <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                                ১. নোটিফিকেশনের লক্ষ্য নির্ধারণ করুন (Target Audience) <span className="text-rose-500">*</span>
+                                ১. নোটিফিকেশনের লক্ষ্য নির্ধারণ করুন <span className="text-rose-500">*</span>
                             </label>
 
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -258,7 +258,7 @@ export const NotifyStudentPage: React.FC<NotifyStudentPageProps> = ({ role = 'ad
                                     }`}
                                 >
                                     <BookOpen className="w-4 h-4 text-sky-500" />
-                                    <span>কোর্স (Course)</span>
+                                    <span>কোর্স</span>
                                 </button>
 
                                 <button
@@ -271,7 +271,7 @@ export const NotifyStudentPage: React.FC<NotifyStudentPageProps> = ({ role = 'ad
                                     }`}
                                 >
                                     <Package className="w-4 h-4 text-indigo-500" />
-                                    <span>বান্ডেল (Bundle)</span>
+                                    <span>বান্ডেল</span>
                                 </button>
 
                                 {isAdmin && (
@@ -375,7 +375,7 @@ export const NotifyStudentPage: React.FC<NotifyStudentPageProps> = ({ role = 'ad
                         {/* 3. Title */}
                         <div className="space-y-1.5">
                             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                                ২. নোটিফিকেশন শিরোনাম (Title) <span className="text-rose-500">*</span>
+                                ২. নোটিফিকেশন শিরোনাম <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
@@ -389,7 +389,7 @@ export const NotifyStudentPage: React.FC<NotifyStudentPageProps> = ({ role = 'ad
                         {/* 4. Message */}
                         <div className="space-y-1.5">
                             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                                ৩. বিস্তারিত বার্তা (Message Content) <span className="text-rose-500">*</span>
+                                ৩. বিস্তারিত বার্তা <span className="text-rose-500">*</span>
                             </label>
                             <textarea
                                 value={message}

@@ -1207,9 +1207,9 @@ const TeachersShowcaseBlock: React.FC<{ block: PageBlock; isBuilder?: boolean }>
                     <div className="flex flex-wrap items-center justify-center gap-2 pt-4">
                         {[
                             { key: 'all', label: 'সকল মেন্টর' },
-                            { key: 'hsc', label: 'এইচএসসি (HSC)' },
+                            { key: 'hsc', label: 'এইচএসসি' },
                             { key: 'admission', label: 'এডমিশন' },
-                            { key: 'ssc', label: 'এসএসসি (SSC)' },
+                            { key: 'ssc', label: 'এসএসসি' },
                         ].map((btn) => (
                             <button
                                 key={btn.key}

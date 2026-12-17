@@ -1001,7 +1001,7 @@ export const AdminCourseBuilderPage: React.FC = () => {
                     }`}
                 >
                     <Calendar className="w-4 h-4" />
-                    <span>রুটিন (Routine)</span>
+                    <span>Routine</span>
                     <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-[#0B4B34]">
                         {routineItems.length}
                     </span>
@@ -1411,7 +1411,7 @@ export const AdminCourseBuilderPage: React.FC = () => {
                         <div>
                             <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
                                 <BookOpen className="w-5 h-5 text-sky-600" />
-                                <span>প্র্যাকটিস এক্সাম (Practice Exams)</span>
+                                <span>প্র্যাকটিস এক্সাম</span>
                             </h3>
                             <p className="text-xs text-slate-500 mt-0.5">
                                 মোট {practiceExamsList.length} টি প্র্যাকটিস পরীক্ষা। লাইভ পরীক্ষার সময়সীমা শেষ হলেও তা স্বয়ংক্রিয়ভাবে এখানে চলে আসবে যেন শিক্ষার্থীরা যে কোনো সময় অনুশীলন করতে পারে।
@@ -1590,7 +1590,7 @@ export const AdminCourseBuilderPage: React.FC = () => {
                         <div>
                             <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
                                 <Clock className="w-5 h-5 text-amber-600" />
-                                <span>লাইভ এক্সাম (Live Exams)</span>
+                                <span>লাইভ এক্সাম</span>
                             </h3>
                             <p className="text-xs text-slate-500 mt-0.5">
                                 মোট {liveExamsList.length} টি লাইভ পরীক্ষা। নির্ধারিত সময় (শুরু ও শেষ) অনুযায়ী শিক্ষার্থীরা লাইভ পরীক্ষায় অংশ নেয়। সময় শেষ হলে এটি স্বয়ংক্রিয়ভাবে প্র্যাকটিস এক্সামে চলে যায়।
@@ -1808,7 +1808,7 @@ export const AdminCourseBuilderPage: React.FC = () => {
                         <div>
                             <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
                                 <Calendar className="w-5 h-5 text-[#0B4B34]" />
-                                <span>কোর্স রুটিন (Course Routine)</span>
+                                <span>কোর্স রুটিন</span>
                             </h3>
                             <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
                                 এই কোর্সের সকল লাইভ ক্লাস, লাইভ পরীক্ষা, ক্লাস আপলোড, স্টাডি ম্যাটেরিয়াল এবং বই/পার্সেল ডেলিভারির পূর্ণাঙ্গ সময়সূচী। এখান থেকে যোগ করা যেকোনো সূচী স্বয়ংক্রিয়ভাবে শিক্ষার্থীদের রুটিনে ও ড্যাশবোর্ডে প্রদর্শিত হবে।

@@ -980,7 +980,7 @@ export const Navbar: React.FC = () => {
                             handleDismissBanner();
                         }}
                         className="absolute top-1/2 -translate-y-1/2 right-2 sm:right-4 w-6 h-6 rounded-full bg-black/40 hover:bg-black/75 text-white flex items-center justify-center transition-all cursor-pointer z-30 backdrop-blur-xs"
-                        title="ব্যানার বন্ধ করুন (Close Banner)"
+                        title="ব্যানার বন্ধ করুন"
                         aria-label="Close banner"
                     >
                         <X className="w-3.5 h-3.5" />
