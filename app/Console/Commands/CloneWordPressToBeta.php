@@ -11,13 +11,14 @@ class CloneWordPressToBeta extends Command
         {--step=inspect : inspect|files|db|rewrite|all}
         {--src-dir=/home/u825551938/domains/thuhashop.com/public_html : Source WordPress root (READ-ONLY)}
         {--dest-dir=/home/u825551938/domains/thuhashop.com/public_html/beta : Destination beta WordPress root}
-        {--dest-host=127.0.0.1 : Destination DB host}
+        {--dest-host= : Destination DB host (defaults to source DB_HOST)}
         {--dest-db=u825551938_beta_wp : Destination DB name}
         {--dest-user=u825551938_beta_wp : Destination DB user}
         {--dest-pass= : Destination DB password}
-        {--dest-url=https://beta.thuhashop.com : Target site URL}';
+        {--dest-url=https://beta.thuhashop.com : Target site URL}
+        {--resume-db=1 : Skip tables whose schema & exact row count already match on beta}';
 
-    protected $description = 'Safely clone live thuhashop.com WordPress site to beta.thuhashop.com (strictly read-only on source)';
+    protected $description = 'Safely clone live thuhashop.com WordPress site to beta.thuhashop.com (100% pure PHP, strictly read-only on source)';
 
     public function handle(): int
     {
@@ -100,31 +101,20 @@ class CloneWordPressToBeta extends Command
         $siteUrl = $pdo->query("SELECT option_value FROM `{$p}options` WHERE option_name = 'siteurl' LIMIT 1")->fetchColumn();
         $homeUrl = $pdo->query("SELECT option_value FROM `{$p}options` WHERE option_name = 'home' LIMIT 1")->fetchColumn();
 
-        $bins = [];
-        foreach (['rsync', 'mysqldump', 'mysql', 'wp', 'cp'] as $bin) {
-            $out = [];
-            $code = 1;
-            @exec('which ' . escapeshellarg($bin) . ' 2>/dev/null', $out, $code);
-            $bins[$bin] = $code === 0 && ! empty($out[0]) ? trim($out[0]) : null;
-        }
-
-        $diskOut = [];
-        @exec('df -h ' . escapeshellarg($srcDir) . ' 2>/dev/null', $diskOut);
-
-        $wpContentOut = [];
-        @exec('du -sh ' . escapeshellarg($srcDir . '/wp-content') . ' 2>/dev/null', $wpContentOut);
+        $freeGb = @disk_free_space($srcDir);
+        $totalGb = @disk_total_space($srcDir);
 
         return [
             'src_db' => $wpConfig['database'],
             'src_host' => $wpConfig['host'],
+            'src_port' => $wpConfig['port'],
             'prefix' => $wpConfig['prefix'],
             'siteurl' => $siteUrl,
             'home' => $homeUrl,
             'db_totals' => $totals,
             'top_tables' => $topTables,
-            'binaries' => $bins,
-            'disk' => $diskOut,
-            'wp_content_size' => $wpContentOut[0] ?? null,
+            'disk_free_gb' => is_numeric($freeGb) ? round($freeGb / (1024 ** 3), 2) : null,
+            'disk_total_gb' => is_numeric($totalGb) ? round($totalGb / (1024 ** 3), 2) : null,
             'dest_exists' => is_dir($destDir),
             'dest_wp_config_exists' => is_file($destDir . '/wp-config.php'),
         ];
@@ -139,83 +129,78 @@ class CloneWordPressToBeta extends Command
         $destDb = (string) $this->option('dest-db');
         $destUser = (string) $this->option('dest-user');
         $destPass = (string) $this->option('dest-pass');
-        $destHost = (string) $this->option('dest-host');
+        $destHost = trim((string) $this->option('dest-host')) ?: $wpConfig['host'];
+
         if ($destPass === '' || $destDb === $wpConfig['database']) {
             throw new \RuntimeException('Missing --dest-pass or destination DB matches source DB.');
         }
 
         $started = microtime(true);
-        $rsyncBin = trim((string) @shell_exec('which rsync 2>/dev/null'));
-        $copiedVia = 'php';
         $filesCopied = 0;
+        $filesSkipped = 0;
+        $dirsCreated = 0;
 
-        // Top-level directories/files in public_html belonging to OTHER apps MUST be excluded
-        $topExcludes = ['beta', 'main', 'next', 'default.php', 'wp-systems.php.json', '.private'];
+        $excludeTopDirs = ['beta', 'main', 'next', '.private'];
+        $excludeTopFiles = ['default.php', 'wp-systems.php.json'];
+        $skipRelPrefixes = [
+            'wp-content/cache/',
+            'wp-content/litespeed/',
+            'wp-content/w3tc-config/',
+            'wp-content/uploads/wp-rocket/',
+        ];
 
-        if ($rsyncBin !== '') {
-            $copiedVia = 'rsync';
-            $excludes = [
-                '--exclude=/beta',
-                '--exclude=/beta/*',
-                '--exclude=/main',
-                '--exclude=/main/*',
-                '--exclude=/next',
-                '--exclude=/next/*',
-                '--exclude=/default.php',
-                '--exclude=/wp-systems.php.json',
-                '--exclude=/.private',
-                '--exclude=wp-content/cache/*',
-                '--exclude=wp-content/litespeed/*',
-                '--exclude=wp-content/w3tc-config/*',
-                '--exclude=wp-content/uploads/wp-rocket/*',
-            ];
-            $cmd = escapeshellarg($rsyncBin) . ' -a ' . implode(' ', $excludes) . ' '
-                . escapeshellarg($srcDir . '/') . ' ' . escapeshellarg($destDir . '/') . ' 2>&1';
-            $out = [];
-            $code = 1;
-            @exec($cmd, $out, $code);
-            if ($code !== 0) {
-                throw new \RuntimeException('rsync failed (' . $code . '): ' . implode("\n", array_slice($out, 0, 20)));
-            }
-        } else {
-            $skipRelPrefixes = [
-                'beta/', 'main/', 'next/', 'default.php', 'wp-systems.php.json', '.private/',
-                'wp-content/cache/', 'wp-content/litespeed/', 'wp-content/uploads/wp-rocket/',
-            ];
-            $it = new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator($srcDir, \FilesystemIterator::SKIP_DOTS),
-                \RecursiveIteratorIterator::SELF_FIRST
-            );
-            foreach ($it as $item) {
-                $abs = $item->getPathname();
+        $dirIterator = new \RecursiveDirectoryIterator($srcDir, \FilesystemIterator::SKIP_DOTS);
+        $filterIterator = new \RecursiveCallbackFilterIterator(
+            $dirIterator,
+            static function (\SplFileInfo $current, string $key, \Iterator $iterator) use ($srcDir, $excludeTopDirs, $excludeTopFiles, $skipRelPrefixes): bool {
+                $abs = str_replace('\\', '/', $current->getPathname());
                 $rel = ltrim(substr($abs, strlen($srcDir)), '/');
-                if (in_array($rel, $topExcludes, true)) {
-                    continue;
+                if ($rel === '') {
+                    return true;
                 }
-                $skip = false;
+                $firstSeg = explode('/', $rel, 2)[0];
+                if ($current->isDir() && in_array($firstSeg, $excludeTopDirs, true)) {
+                    return false;
+                }
+                if ($current->isFile() && ! str_contains($rel, '/') && in_array($rel, $excludeTopFiles, true)) {
+                    return false;
+                }
                 foreach ($skipRelPrefixes as $pref) {
-                    if (str_starts_with($rel . '/', $pref) || str_starts_with($rel, $pref)) {
-                        $skip = true;
-                        break;
+                    if (str_starts_with($rel . '/', $pref)) {
+                        return false;
                     }
                 }
-                if ($skip) {
-                    continue;
+                return true;
+            }
+        );
+
+        $it = new \RecursiveIteratorIterator($filterIterator, \RecursiveIteratorIterator::SELF_FIRST);
+        foreach ($it as $item) {
+            /** @var \SplFileInfo $item */
+            $abs = str_replace('\\', '/', $item->getPathname());
+            $rel = ltrim(substr($abs, strlen($srcDir)), '/');
+            if ($rel === '') {
+                continue;
+            }
+            $target = $destDir . '/' . $rel;
+
+            if ($item->isDir()) {
+                if (! is_dir($target)) {
+                    @mkdir($target, 0755, true);
+                    $dirsCreated++;
                 }
-                $target = $destDir . '/' . $rel;
-                if ($item->isDir()) {
-                    if (! is_dir($target)) {
-                        @mkdir($target, 0755, true);
-                    }
-                } elseif ($item->isFile()) {
-                    $dir = dirname($target);
-                    if (! is_dir($dir)) {
-                        @mkdir($dir, 0755, true);
-                    }
-                    if (! is_file($target) || filesize($target) !== $item->getSize()) {
-                        @copy($abs, $target);
+            } elseif ($item->isFile()) {
+                $dir = dirname($target);
+                if (! is_dir($dir)) {
+                    @mkdir($dir, 0755, true);
+                }
+                $srcSize = $item->getSize();
+                if (! is_file($target) || @filesize($target) !== $srcSize) {
+                    if (@copy($abs, $target)) {
                         $filesCopied++;
                     }
+                } else {
+                    $filesSkipped++;
                 }
             }
         }
@@ -225,7 +210,7 @@ class CloneWordPressToBeta extends Command
             @unlink($destDir . '/default.php');
         }
 
-        // Ensure wp-content/cache exists empty inside beta
+        // Ensure empty cache directory exists inside beta
         if (! is_dir($destDir . '/wp-content/cache')) {
             @mkdir($destDir . '/wp-content/cache', 0755, true);
         }
@@ -258,14 +243,12 @@ class CloneWordPressToBeta extends Command
             $cfgContent
         ) ?? $cfgContent;
 
-        // Force beta WP_HOME & WP_SITEURL + prevent accidental WP Rocket writing wrong cache domain
         $destUrl = rtrim((string) $this->option('dest-url'), '/');
         if (! preg_match("/define\(\s*['\"]WP_HOME['\"]/", $cfgContent)) {
             $inject = "define( 'WP_HOME', '{$destUrl}' );\ndefine( 'WP_SITEURL', '{$destUrl}' );\n";
             $cfgContent = str_replace("/* That's all, stop editing!", $inject . "/* That's all, stop editing!", $cfgContent);
         }
 
-        // Disable WP_CACHE in beta initially so fresh uncached pages render right away
         $cfgContent = preg_replace(
             "/define\(\s*(['\"])WP_CACHE\\1\s*,\s*true\s*\)\s*;/i",
             "define( 'WP_CACHE', false );",
@@ -274,16 +257,17 @@ class CloneWordPressToBeta extends Command
 
         file_put_contents($wpCfgPath, $cfgContent);
 
-        // Remove beta advanced-cache.php if present so WP Rocket/cache never serves thuhashop.com cached pages
         if (is_file($destDir . '/wp-content/advanced-cache.php')) {
             @unlink($destDir . '/wp-content/advanced-cache.php');
         }
 
         return [
-            'copied_via' => $copiedVia,
-            'files_copied_php' => $filesCopied,
+            'files_copied' => $filesCopied,
+            'files_already_present' => $filesSkipped,
+            'dirs_created' => $dirsCreated,
             'duration_sec' => round(microtime(true) - $started, 2),
             'beta_wp_config_updated' => true,
+            'dest_db_host_set' => $destHost,
         ];
     }
 
@@ -292,71 +276,43 @@ class CloneWordPressToBeta extends Command
         $destDb = (string) $this->option('dest-db');
         $destUser = (string) $this->option('dest-user');
         $destPass = (string) $this->option('dest-pass');
-        $destHost = (string) $this->option('dest-host');
+        $destHost = trim((string) $this->option('dest-host')) ?: $wpConfig['host'];
+        $resume = (bool) ((int) $this->option('resume-db'));
 
         if ($destPass === '' || $destDb === $wpConfig['database']) {
             throw new \RuntimeException('Missing --dest-pass or destination DB matches source DB.');
         }
 
         $started = microtime(true);
-        $mysqldumpBin = trim((string) @shell_exec('which mysqldump 2>/dev/null'));
-        $mysqlBin = trim((string) @shell_exec('which mysql 2>/dev/null'));
-
-        if ($mysqldumpBin !== '' && $mysqlBin !== '') {
-            // Stream mysqldump --single-transaction --quick directly into target beta DB (zero disk dump needed, read-only snapshot on InnoDB)
-            $srcPort = $wpConfig['port'] ?: '3306';
-            $srcHost = $wpConfig['host'];
-
-            $dumpCmd = escapeshellarg($mysqldumpBin)
-                . ' --host=' . escapeshellarg($srcHost)
-                . ' --port=' . escapeshellarg($srcPort)
-                . ' --user=' . escapeshellarg($wpConfig['username'])
-                . ' --password=' . escapeshellarg($wpConfig['password'])
-                . ' --single-transaction --quick --no-tablespaces --set-gtid-purged=OFF --default-character-set=utf8mb4 '
-                . escapeshellarg($wpConfig['database']);
-
-            $importCmd = escapeshellarg($mysqlBin)
-                . ' --host=' . escapeshellarg($destHost)
-                . ' --port=3306'
-                . ' --user=' . escapeshellarg($destUser)
-                . ' --password=' . escapeshellarg($destPass)
-                . ' --default-character-set=utf8mb4 '
-                . escapeshellarg($destDb);
-
-            $out = [];
-            $code = 1;
-            @exec('bash -lc ' . escapeshellarg("set -o pipefail; ({$dumpCmd}) 2>/tmp/wp_dump_err.log | ({$importCmd}) 2>/tmp/wp_imp_err.log"), $out, $code);
-            if ($code === 0) {
-                $destPdo = $this->connectDest($destHost, $destDb, $destUser, $destPass);
-                $count = (int) $destPdo->query(
-                    'SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = ' . $destPdo->quote($destDb)
-                )->fetchColumn();
-
-                return [
-                    'method' => 'mysqldump_pipe',
-                    'tables_in_beta_db' => $count,
-                    'duration_sec' => round(microtime(true) - $started, 2),
-                ];
-            }
-
-            $dumpErr = @file_get_contents('/tmp/wp_dump_err.log') ?: '';
-            $impErr = @file_get_contents('/tmp/wp_imp_err.log') ?: '';
-            @unlink('/tmp/wp_dump_err.log');
-            @unlink('/tmp/wp_imp_err.log');
-            throw new \RuntimeException("DB pipe clone failed ({$code}): dump={$dumpErr} | import={$impErr}");
-        }
-
-        // Fallback pure PDO clone if CLI binaries are unavailable
         $srcPdo = $this->connectSourceReadOnly($wpConfig);
+        $srcStreamPdo = $this->connectSourceReadOnly($wpConfig);
+        $srcStreamPdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
         $destPdo = $this->connectDest($destHost, $destDb, $destUser, $destPass);
         $destPdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+        $destPdo->exec('SET UNIQUE_CHECKS = 0');
+
+        $existingDestTables = [];
+        foreach ($destPdo->query('SHOW FULL TABLES WHERE Table_type = "BASE TABLE"')->fetchAll(PDO::FETCH_NUM) as $dt) {
+            $existingDestTables[$dt[0]] = true;
+        }
 
         $tables = $srcPdo->query('SHOW FULL TABLES WHERE Table_type = "BASE TABLE"')->fetchAll(PDO::FETCH_NUM);
         $copiedTables = 0;
+        $skippedResumedTables = 0;
         $copiedRows = 0;
 
         foreach ($tables as $tRow) {
             $table = $tRow[0];
+
+            if ($resume && isset($existingDestTables[$table])) {
+                $srcCount = (int) $srcPdo->query("SELECT COUNT(*) FROM `{$table}`")->fetchColumn();
+                $dstCount = (int) $destPdo->query("SELECT COUNT(*) FROM `{$table}`")->fetchColumn();
+                if ($dstCount === $srcCount) {
+                    $skippedResumedTables++;
+                    continue;
+                }
+            }
+
             $createRow = $srcPdo->query("SHOW CREATE TABLE `{$table}`")->fetch(PDO::FETCH_NUM);
             if (empty($createRow[1])) {
                 continue;
@@ -364,22 +320,37 @@ class CloneWordPressToBeta extends Command
             $destPdo->exec("DROP TABLE IF EXISTS `{$table}`");
             $destPdo->exec($createRow[1]);
 
-            $stmt = $srcPdo->prepare("SELECT * FROM `{$table}`");
+            $stmt = $srcStreamPdo->prepare("SELECT * FROM `{$table}`");
             $stmt->execute();
 
             $batch = [];
+            $batchBytes = 0;
             $cols = null;
+
             while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                 if ($cols === null) {
                     $cols = array_keys($row);
                 }
-                $batch[] = array_values($row);
-                if (count($batch) >= 250) {
+                $vals = array_values($row);
+                $rowBytes = 0;
+                foreach ($vals as $v) {
+                    if (is_string($v)) {
+                        $rowBytes += strlen($v);
+                    }
+                }
+
+                // Flush before exceeding ~800KB or 200 rows so packets stay well within MySQL limits
+                if (! empty($batch) && ($batchBytes + $rowBytes > 800000 || count($batch) >= 200)) {
                     $this->insertBatch($destPdo, $table, $cols, $batch);
                     $copiedRows += count($batch);
                     $batch = [];
+                    $batchBytes = 0;
                 }
+
+                $batch[] = $vals;
+                $batchBytes += $rowBytes;
             }
+
             if (! empty($batch) && $cols !== null) {
                 $this->insertBatch($destPdo, $table, $cols, $batch);
                 $copiedRows += count($batch);
@@ -387,11 +358,12 @@ class CloneWordPressToBeta extends Command
             $copiedTables++;
         }
 
+        $destPdo->exec('SET UNIQUE_CHECKS = 1');
         $destPdo->exec('SET FOREIGN_KEY_CHECKS = 1');
 
         return [
-            'method' => 'pdo_chunked',
             'tables_copied' => $copiedTables,
+            'tables_resumed_skipped' => $skippedResumedTables,
             'rows_copied' => $copiedRows,
             'duration_sec' => round(microtime(true) - $started, 2),
         ];
@@ -402,7 +374,7 @@ class CloneWordPressToBeta extends Command
         $destDb = (string) $this->option('dest-db');
         $destUser = (string) $this->option('dest-user');
         $destPass = (string) $this->option('dest-pass');
-        $destHost = (string) $this->option('dest-host');
+        $destHost = trim((string) $this->option('dest-host')) ?: $wpConfig['host'];
         $destUrl = rtrim((string) $this->option('dest-url'), '/');
 
         if ($destPass === '' || $destDb === $wpConfig['database']) {
@@ -413,11 +385,9 @@ class CloneWordPressToBeta extends Command
         $p = $wpConfig['prefix'];
         $started = microtime(true);
 
-        // 1. Update core siteurl & home on beta DB ONLY
         $updOpt = $destPdo->prepare("UPDATE `{$p}options` SET option_value = ? WHERE option_name IN ('siteurl', 'home')");
         $updOpt->execute([$destUrl]);
 
-        // 2. Clean beta Elementor CSS & disable conflicting cache/security URLs on beta
         foreach ([$destDir . '/wp-content/uploads/elementor/css', $destDir . '/wp-content/cache'] as $dirToClean) {
             if (is_dir($dirToClean)) {
                 foreach (glob($dirToClean . '/*') ?: [] as $f) {
@@ -428,7 +398,6 @@ class CloneWordPressToBeta extends Command
             }
         }
 
-        // 3. Rewrite URLs safely across all tables in beta DB (serialized-safe & JSON-escaped-safe!)
         $tables = $destPdo->query('SHOW FULL TABLES WHERE Table_type = "BASE TABLE"')->fetchAll(PDO::FETCH_NUM);
         $rowsUpdated = 0;
 
@@ -457,8 +426,9 @@ class CloneWordPressToBeta extends Command
             $sql = 'SELECT ' . implode(',', array_map(static fn ($c) => "`{$c}`", $selectCols))
                 . " FROM `{$table}` WHERE " . implode(' OR ', $whereParts);
 
-            $rows = $destPdo->query($sql)->fetchAll();
-            foreach ($rows as $row) {
+            $stmt = $destPdo->prepare($sql);
+            $stmt->execute();
+            while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                 $updates = [];
                 $params = [];
                 foreach ($textCols as $col) {
@@ -485,7 +455,6 @@ class CloneWordPressToBeta extends Command
             }
         }
 
-        // Flush WP rewrite/cache transients inside beta DB
         $destPdo->exec("DELETE FROM `{$p}options` WHERE option_name LIKE '\_transient\_%' OR option_name LIKE '\_site\_transient\_%'");
 
         return [
@@ -543,21 +512,18 @@ class CloneWordPressToBeta extends Command
         $destHost = parse_url($destUrl, PHP_URL_HOST) ?: 'beta.thuhashop.com';
         $destEscaped = str_replace('/', '\\/', $destUrl);
 
-        // Escaped JSON slashes: https:\/\/(www.)?thuhashop.com
         $str = preg_replace(
             '#https?:\\\\/\\\\/(?:www\.)?thuhashop\.com#i',
             $destEscaped,
             $str
         ) ?? $str;
 
-        // Normal URLs: https://(www.)?thuhashop.com or //thuhashop.com (never matching main., next., beta., or emails)
         $str = preg_replace(
             '#(?<![A-Za-z0-9@._-])(?:https?://(?:www\.)?|//)thuhashop\.com#i',
             $destUrl,
             $str
         ) ?? $str;
 
-        // www.thuhashop.com without scheme
         $str = preg_replace(
             '#(?<![A-Za-z0-9@._-])www\.thuhashop\.com#i',
             $destHost,
@@ -588,7 +554,6 @@ class CloneWordPressToBeta extends Command
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         ]);
-        // STRICTLY READ-ONLY ON LIVE SOURCE DB
         $pdo->exec('SET SESSION TRANSACTION READ ONLY');
 
         return $pdo;
