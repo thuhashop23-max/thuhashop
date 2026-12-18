@@ -304,28 +304,65 @@ class CloneWordPressToBeta extends Command
         foreach ($tables as $tRow) {
             $table = $tRow[0];
 
-            if ($resume && isset($existingDestTables[$table])) {
-                $srcCount = (int) $srcPdo->query("SELECT COUNT(*) FROM `{$table}`")->fetchColumn();
-                $dstCount = (int) $destPdo->query("SELECT COUNT(*) FROM `{$table}`")->fetchColumn();
-                if ($dstCount === $srcCount) {
-                    $skippedResumedTables++;
-                    continue;
-                }
-            }
-
             $createRow = $srcPdo->query("SHOW CREATE TABLE `{$table}`")->fetch(PDO::FETCH_NUM);
             if (empty($createRow[1])) {
                 continue;
             }
-            $destPdo->exec("DROP TABLE IF EXISTS `{$table}`");
-            $destPdo->exec($createRow[1]);
 
-            $stmt = $srcStreamPdo->prepare("SELECT * FROM `{$table}`");
+            // Detect single-column numeric primary key for fast incremental resume
+            $pkCol = null;
+            $colsMeta = $srcPdo->query("SHOW COLUMNS FROM `{$table}`")->fetchAll();
+            $pks = [];
+            foreach ($colsMeta as $cm) {
+                if ($cm['Key'] === 'PRI') {
+                    $pks[] = $cm;
+                }
+            }
+            if (count($pks) === 1 && str_contains(strtolower((string) $pks[0]['Type']), 'int')) {
+                $pkCol = (string) $pks[0]['Field'];
+            }
+
+            $whereAfter = '';
+            if ($resume && isset($existingDestTables[$table])) {
+                $srcCount = (int) $srcPdo->query("SELECT COUNT(*) FROM `{$table}`")->fetchColumn();
+                $dstCount = (int) $destPdo->query("SELECT COUNT(*) FROM `{$table}`")->fetchColumn();
+                if ($dstCount >= $srcCount && $srcCount > 0) {
+                    $skippedResumedTables++;
+                    continue;
+                }
+                if ($dstCount === 0 && $srcCount === 0) {
+                    $skippedResumedTables++;
+                    continue;
+                }
+                if ($pkCol !== null && $dstCount > 0) {
+                    $maxPk = (int) $destPdo->query("SELECT COALESCE(MAX(`{$pkCol}`), 0) FROM `{$table}`")->fetchColumn();
+                    if ($maxPk > 0) {
+                        $whereAfter = " WHERE `{$pkCol}` > {$maxPk} ORDER BY `{$pkCol}` ASC";
+                    } else {
+                        $destPdo->exec("DROP TABLE IF EXISTS `{$table}`");
+                        $destPdo->exec($createRow[1]);
+                    }
+                } else {
+                    $destPdo->exec("DROP TABLE IF EXISTS `{$table}`");
+                    $destPdo->exec($createRow[1]);
+                }
+            } else {
+                $destPdo->exec("DROP TABLE IF EXISTS `{$table}`");
+                $destPdo->exec($createRow[1]);
+            }
+
+            $selectSql = "SELECT * FROM `{$table}`" . ($whereAfter !== '' ? $whereAfter : ($pkCol ? " ORDER BY `{$pkCol}` ASC" : ''));
+            $stmt = $srcStreamPdo->prepare($selectSql);
             $stmt->execute();
 
             $batch = [];
             $batchBytes = 0;
             $cols = null;
+            $txOpen = false;
+            $txRows = 0;
+
+            $destPdo->beginTransaction();
+            $txOpen = true;
 
             while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                 if ($cols === null) {
@@ -343,8 +380,15 @@ class CloneWordPressToBeta extends Command
                 if (! empty($batch) && ($batchBytes + $rowBytes > 800000 || count($batch) >= 200)) {
                     $this->insertBatch($destPdo, $table, $cols, $batch);
                     $copiedRows += count($batch);
+                    $txRows += count($batch);
                     $batch = [];
                     $batchBytes = 0;
+
+                    if ($txRows >= 2000) {
+                        $destPdo->commit();
+                        $destPdo->beginTransaction();
+                        $txRows = 0;
+                    }
                 }
 
                 $batch[] = $vals;
@@ -354,6 +398,9 @@ class CloneWordPressToBeta extends Command
             if (! empty($batch) && $cols !== null) {
                 $this->insertBatch($destPdo, $table, $cols, $batch);
                 $copiedRows += count($batch);
+            }
+            if ($txOpen && $destPdo->inTransaction()) {
+                $destPdo->commit();
             }
             $copiedTables++;
         }
@@ -381,6 +428,8 @@ class CloneWordPressToBeta extends Command
             throw new \RuntimeException('Missing --dest-pass or destination DB matches source DB.');
         }
 
+        $destReadPdo = $this->connectDest($destHost, $destDb, $destUser, $destPass);
+        $destReadPdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
         $destPdo = $this->connectDest($destHost, $destDb, $destUser, $destPass);
         $p = $wpConfig['prefix'];
         $started = microtime(true);
@@ -426,8 +475,12 @@ class CloneWordPressToBeta extends Command
             $sql = 'SELECT ' . implode(',', array_map(static fn ($c) => "`{$c}`", $selectCols))
                 . " FROM `{$table}` WHERE " . implode(' OR ', $whereParts);
 
-            $stmt = $destPdo->prepare($sql);
+            $stmt = $destReadPdo->prepare($sql);
             $stmt->execute();
+
+            $destPdo->beginTransaction();
+            $txUpdates = 0;
+
             while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                 $updates = [];
                 $params = [];
@@ -451,7 +504,17 @@ class CloneWordPressToBeta extends Command
                     $uSql = "UPDATE `{$table}` SET " . implode(', ', $updates) . ' WHERE ' . implode(' AND ', $pkWhere);
                     $destPdo->prepare($uSql)->execute($params);
                     $rowsUpdated++;
+                    $txUpdates++;
+                    if ($txUpdates >= 250) {
+                        $destPdo->commit();
+                        $destPdo->beginTransaction();
+                        $txUpdates = 0;
+                    }
                 }
+            }
+
+            if ($destPdo->inTransaction()) {
+                $destPdo->commit();
             }
         }
 
