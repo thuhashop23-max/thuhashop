@@ -147,7 +147,75 @@ class CloneWordPressToBeta extends Command
             'wp-content/litespeed/',
             'wp-content/w3tc-config/',
             'wp-content/uploads/wp-rocket/',
+            'wp-content/wpvividbackups/',
+            'wp-content/updraft/',
+            'wp-content/ai1wm-backups/',
+            'wp-content/backups-dup-lite/',
+            'wp-content/uploads/backup/',
+            'wp-content/uploads/wc-logs/',
         ];
+
+        // Remove any partial backup archives already copied inside beta ONLY (never source!)
+        foreach ([$destDir . '/wp-content/wpvividbackups', $destDir . '/wp-content/uploads/backup'] as $purgeDir) {
+            if (is_dir($purgeDir) && str_starts_with($purgeDir, $destDir . '/')) {
+                $purgeIt = new \RecursiveIteratorIterator(
+                    new \RecursiveDirectoryIterator($purgeDir, \FilesystemIterator::SKIP_DOTS),
+                    \RecursiveIteratorIterator::CHILD_FIRST
+                );
+                foreach ($purgeIt as $pItem) {
+                    $pPath = $pItem->getPathname();
+                    $pItem->isDir() ? @rmdir($pPath) : @unlink($pPath);
+                }
+                @rmdir($purgeDir);
+            }
+        }
+
+        // Rewrite beta/wp-config.php immediately if already present so beta never points to live DB
+        $writeBetaWpConfig = function () use ($destDir, $destDb, $destUser, $destPass, $destHost): void {
+            $wpCfgPath = $destDir . '/wp-config.php';
+            if (! is_file($wpCfgPath)) {
+                return;
+            }
+            $cfgContent = @file_get_contents($wpCfgPath);
+            if (! is_string($cfgContent) || $cfgContent === '') {
+                return;
+            }
+            $cfgContent = preg_replace(
+                "/define\(\s*(['\"])DB_NAME\\1\s*,\s*(['\"]).*?\\2\s*\)\s*;/",
+                "define( 'DB_NAME', '" . addslashes($destDb) . "' );",
+                $cfgContent
+            ) ?? $cfgContent;
+            $cfgContent = preg_replace(
+                "/define\(\s*(['\"])DB_USER\\1\s*,\s*(['\"]).*?\\2\s*\)\s*;/",
+                "define( 'DB_USER', '" . addslashes($destUser) . "' );",
+                $cfgContent
+            ) ?? $cfgContent;
+            $cfgContent = preg_replace(
+                "/define\(\s*(['\"])DB_PASSWORD\\1\s*,\s*(['\"]).*?\\2\s*\)\s*;/",
+                "define( 'DB_PASSWORD', '" . addslashes($destPass) . "' );",
+                $cfgContent
+            ) ?? $cfgContent;
+            $cfgContent = preg_replace(
+                "/define\(\s*(['\"])DB_HOST\\1\s*,\s*(['\"]).*?\\2\s*\)\s*;/",
+                "define( 'DB_HOST', '" . addslashes($destHost) . "' );",
+                $cfgContent
+            ) ?? $cfgContent;
+
+            $destUrl = rtrim((string) $this->option('dest-url'), '/');
+            if (! preg_match("/define\(\s*['\"]WP_HOME['\"]/", $cfgContent)) {
+                $inject = "define( 'WP_HOME', '{$destUrl}' );\ndefine( 'WP_SITEURL', '{$destUrl}' );\n";
+                $cfgContent = str_replace("/* That's all, stop editing!", $inject . "/* That's all, stop editing!", $cfgContent);
+            }
+
+            $cfgContent = preg_replace(
+                "/define\(\s*(['\"])WP_CACHE\\1\s*,\s*true\s*\)\s*;/i",
+                "define( 'WP_CACHE', false );",
+                $cfgContent
+            ) ?? $cfgContent;
+
+            file_put_contents($wpCfgPath, $cfgContent);
+        };
+        $writeBetaWpConfig();
 
         $dirIterator = new \RecursiveDirectoryIterator($srcDir, \FilesystemIterator::SKIP_DOTS);
         $filterIterator = new \RecursiveCallbackFilterIterator(
@@ -175,6 +243,7 @@ class CloneWordPressToBeta extends Command
         );
 
         $it = new \RecursiveIteratorIterator($filterIterator, \RecursiveIteratorIterator::SELF_FIRST);
+        $seen = 0;
         foreach ($it as $item) {
             /** @var \SplFileInfo $item */
             $abs = str_replace('\\', '/', $item->getPathname());
@@ -195,19 +264,29 @@ class CloneWordPressToBeta extends Command
                     @mkdir($dir, 0755, true);
                 }
                 $srcSize = $item->getSize();
-                if (! is_file($target) || @filesize($target) !== $srcSize) {
+                // Always preserve customized beta/wp-config.php if it already points to beta DB
+                if ($rel === 'wp-config.php' && is_file($target) && str_contains((string) @file_get_contents($target), $destDb)) {
+                    $filesSkipped++;
+                } elseif (! is_file($target) || @filesize($target) !== $srcSize) {
                     if (@copy($abs, $target)) {
                         $filesCopied++;
+                        if ($rel === 'wp-config.php') {
+                            $writeBetaWpConfig();
+                        }
                     }
                 } else {
                     $filesSkipped++;
                 }
+                $seen++;
+                if ($seen % 500 === 0) {
+                    @file_put_contents(storage_path('logs/wp-clone-beta-files-progress.json'), json_encode([
+                        'files_copied' => $filesCopied,
+                        'files_skipped' => $filesSkipped,
+                        'last_rel' => $rel,
+                        'updated_at' => now()->toIso8601String(),
+                    ]));
+                }
             }
-        }
-
-        // Remove Coming Soon default.php inside beta if present
-        if (is_file($destDir . '/default.php')) {
-            @unlink($destDir . '/default.php');
         }
 
         // Ensure empty cache directory exists inside beta
@@ -215,47 +294,14 @@ class CloneWordPressToBeta extends Command
             @mkdir($destDir . '/wp-content/cache', 0755, true);
         }
 
-        // Write isolated DB credentials ONLY to beta/wp-config.php (never source!)
-        $wpCfgPath = $destDir . '/wp-config.php';
-        $cfgContent = @file_get_contents($wpCfgPath);
-        if (! is_string($cfgContent) || $cfgContent === '') {
+        // Write isolated DB credentials ONLY to beta/wp-config.php and remove default.php once core copy completes
+        $writeBetaWpConfig();
+        if (! is_file($destDir . '/wp-config.php')) {
             throw new \RuntimeException('beta/wp-config.php missing after copy');
         }
-
-        $cfgContent = preg_replace(
-            "/define\(\s*(['\"])DB_NAME\\1\s*,\s*(['\"]).*?\\2\s*\)\s*;/",
-            "define( 'DB_NAME', '" . addslashes($destDb) . "' );",
-            $cfgContent
-        ) ?? $cfgContent;
-        $cfgContent = preg_replace(
-            "/define\(\s*(['\"])DB_USER\\1\s*,\s*(['\"]).*?\\2\s*\)\s*;/",
-            "define( 'DB_USER', '" . addslashes($destUser) . "' );",
-            $cfgContent
-        ) ?? $cfgContent;
-        $cfgContent = preg_replace(
-            "/define\(\s*(['\"])DB_PASSWORD\\1\s*,\s*(['\"]).*?\\2\s*\)\s*;/",
-            "define( 'DB_PASSWORD', '" . addslashes($destPass) . "' );",
-            $cfgContent
-        ) ?? $cfgContent;
-        $cfgContent = preg_replace(
-            "/define\(\s*(['\"])DB_HOST\\1\s*,\s*(['\"]).*?\\2\s*\)\s*;/",
-            "define( 'DB_HOST', '" . addslashes($destHost) . "' );",
-            $cfgContent
-        ) ?? $cfgContent;
-
-        $destUrl = rtrim((string) $this->option('dest-url'), '/');
-        if (! preg_match("/define\(\s*['\"]WP_HOME['\"]/", $cfgContent)) {
-            $inject = "define( 'WP_HOME', '{$destUrl}' );\ndefine( 'WP_SITEURL', '{$destUrl}' );\n";
-            $cfgContent = str_replace("/* That's all, stop editing!", $inject . "/* That's all, stop editing!", $cfgContent);
+        if (is_file($destDir . '/default.php')) {
+            @unlink($destDir . '/default.php');
         }
-
-        $cfgContent = preg_replace(
-            "/define\(\s*(['\"])WP_CACHE\\1\s*,\s*true\s*\)\s*;/i",
-            "define( 'WP_CACHE', false );",
-            $cfgContent
-        ) ?? $cfgContent;
-
-        file_put_contents($wpCfgPath, $cfgContent);
 
         if (is_file($destDir . '/wp-content/advanced-cache.php')) {
             @unlink($destDir . '/wp-content/advanced-cache.php');
