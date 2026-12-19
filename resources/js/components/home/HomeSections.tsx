@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { apiClient, formatBDT } from '../../api/client';
+import { apiClient, formatBDT, getImageUrl } from '../../api/client';
 import { Course } from '../../types';
 import { SuccessShowcaseSection } from './SuccessShowcaseSection';
 import {
@@ -639,7 +639,35 @@ export const HomeProgramsTabsSection: React.FC<{ settings?: Record<string, any> 
     const headingHighlight = settings.headingHighlight || 'প্রোগ্রামসমূহ';
     const browseBtnText = settings.browseBtnText || 'সকল কোর্স ও ব্যাচ দেখুন';
     const browseBtnLink = settings.browseBtnLink || '/courses';
-    const activeCards = PROGRAM_TABS_DATA[activeTab] || PROGRAM_TABS_DATA.highlight;
+    const customIds = Array.isArray(settings?.tabCourses?.[activeTab])
+        ? (settings.tabCourses[activeTab] as number[]).map((id) => Number(id))
+        : null;
+
+    const activeCards: ProgramCardDef[] = useMemo(() => {
+        if (customIds !== null) {
+            const byId = new Map<number, Course>();
+            for (const c of courses) {
+                byId.set(c.id, c);
+            }
+            return customIds
+                .map((id) => byId.get(id))
+                .filter((c): c is Course => Boolean(c))
+                .map((c) => {
+                    const eff =
+                        c.sale_price !== null && c.sale_price !== undefined && c.sale_price < c.price
+                            ? c.sale_price
+                            : c.price;
+                    return {
+                        title: c.title,
+                        image: getImageUrl(c.thumbnail || (c as any).thumbnail_url) || '/storage/home-media/2026/02/banner3.png',
+                        matchKeyword: c.slug,
+                        fallbackPrice: eff,
+                        badge: c.is_featured ? 'Popular' : undefined,
+                    };
+                });
+        }
+        return PROGRAM_TABS_DATA[activeTab] || PROGRAM_TABS_DATA.highlight;
+    }, [customIds, courses, activeTab]);
 
     return (
         <section id="programs" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 scroll-mt-20">

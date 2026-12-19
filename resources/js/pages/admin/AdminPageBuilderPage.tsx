@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { CustomPage, PageBlock, BlockType, CourseTabItem, Category } from '../../types';
 import { PageBlockRenderer } from '../../components/builder/PageBlockRenderer';
+import { HomeProgramsTabsEditor } from '../../components/builder/HomeProgramsTabsEditor';
 import {
     ArrowLeft,
     Save,
@@ -2508,6 +2509,11 @@ export const AdminPageBuilderPage: React.FC = () => {
                                                                 />
                                                             </div>
                                                         ))}
+
+                                                        <HomeProgramsTabsEditor
+                                                            tabCourses={selectedBlock.settings.tabCourses || {}}
+                                                            onChange={(nextTabCourses) => handleUpdateSelectedSettings('tabCourses', nextTabCourses)}
+                                                        />
                                                     </div>
                                                 )}
 
