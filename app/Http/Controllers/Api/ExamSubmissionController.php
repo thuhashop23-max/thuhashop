@@ -9,6 +9,7 @@ use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\ExamActivityLog;
 use App\Models\ExamQuestion;
+use App\Models\ExamSetting;
 use App\Models\ExamSubmission;
 use App\Models\ExamSubmissionAnswer;
 use App\Models\User;
@@ -397,8 +398,9 @@ class ExamSubmissionController extends Controller
             'evaluations.*.attachments' => ['nullable', 'array'],
         ]);
 
-        DB::transaction(function () use ($validated, $submission, $user) {
+        DB::transaction(function () use ($validated, $exam, $submission, $user) {
             ExamQuestion::ensureMeritSchema();
+            ExamSetting::ensureSchema();
 
             $answersWithQuestions = ExamSubmissionAnswer::where('submission_id', $submission->id)
                 ->with('question')
@@ -431,7 +433,10 @@ class ExamSubmissionController extends Controller
                 ->get();
 
             $totalMarksObtained = (float) $refreshedAnswers->sum('marks_obtained');
-            $finalScore = round($totalMarksObtained - (float) $submission->negative_marks_deducted, 2);
+            $secondTimerPenalty = ($exam->enable_second_timer_deduction && $submission->is_second_timer)
+                ? max(0.0, (float) ($submission->second_timer_penalty ?? 0))
+                : 0.0;
+            $finalScore = round($totalMarksObtained - (float) $submission->negative_marks_deducted - $secondTimerPenalty, 2);
             $totalCorrect = $refreshedAnswers->where('is_correct', true)->count();
             $advancedCorrect = $refreshedAnswers->filter(fn($a) => $a->is_correct === true && $a->question && $a->question->is_advanced)->count();
 
@@ -901,6 +906,7 @@ class ExamSubmissionController extends Controller
     {
         ExamQuestion::ensureMeritSchema();
         ExamActivityLog::ensureAntiCheatingSchema();
+        ExamSetting::ensureSchema();
 
         $user = $request->user();
 
@@ -948,6 +954,32 @@ class ExamSubmissionController extends Controller
             }
         }
 
+        // 2nd Timer Prompt Gate (ask 1st Timer vs 2nd Timer before starting timer if not already in progress)
+        $hasInProgress = ExamSubmission::where('exam_id', $exam->id)
+            ->where('user_id', $user->id)
+            ->where('status', ExamSubmission::STATUS_IN_PROGRESS)
+            ->exists();
+
+        $candidateType = $request->query('candidate_type');
+        $isSecondTimer = false;
+        $secondTimerPenalty = 0.0;
+
+        if (! $hasInProgress && $exam->enable_second_timer_deduction) {
+            if (! in_array($candidateType, ['first_timer', 'second_timer'], true)) {
+                $configuredPenalty = (float) ExamSetting::current()->second_timer_penalty_marks;
+                return response()->json([
+                    'requires_candidate_type_selection' => true,
+                    'second_timer_penalty_marks' => $configuredPenalty,
+                    'exam' => $exam->load(['courses:id,title', 'course:id,title']),
+                ]);
+            }
+
+            $isSecondTimer = ($candidateType === 'second_timer');
+            $secondTimerPenalty = $isSecondTimer
+                ? max(0.0, (float) ExamSetting::current()->second_timer_penalty_marks)
+                : 0.0;
+        }
+
         $currentToken = $user->currentAccessToken();
         $currentTokenId = $currentToken && isset($currentToken->id) ? (string) $currentToken->id : null;
         $sessionTokenHash = $currentTokenId ? hash('sha256', $currentTokenId) : null;
@@ -963,7 +995,7 @@ class ExamSubmissionController extends Controller
             ->get();
 
         // Atomic create-or-resume inside transaction
-        $submission = DB::transaction(function () use ($exam, $user, $allQuestions, $sessionTokenHash, $request, $canRetake) {
+        $submission = DB::transaction(function () use ($exam, $user, $allQuestions, $sessionTokenHash, $request, $canRetake, $isSecondTimer, $secondTimerPenalty) {
             $subQuery = ExamSubmission::where('exam_id', $exam->id)
                 ->where('user_id', $user->id);
 
@@ -1054,6 +1086,8 @@ class ExamSubmissionController extends Controller
                 'option_orders' => $optionOrders,
                 'total_marks' => $exam->total_marks,
                 'total_questions' => $allQuestions->count(),
+                'is_second_timer' => $isSecondTimer,
+                'second_timer_penalty' => $secondTimerPenalty,
                 'status' => ExamSubmission::STATUS_IN_PROGRESS,
                 'attempt_type' => $exam->effective_type === Exam::TYPE_LIVE
                     ? ExamSubmission::ATTEMPT_LIVE
@@ -1401,6 +1435,8 @@ class ExamSubmissionController extends Controller
             'completion_time_seconds' => $submission->completion_time_seconds,
             'total_wrong' => $submission->total_wrong,
             'negative_marks_deducted' => $submission->negative_marks_deducted,
+            'is_second_timer' => (bool) ($submission->is_second_timer ?? false),
+            'second_timer_penalty' => (float) ($submission->second_timer_penalty ?? 0),
             'merit_position' => $meritPosition,
             'requires_teacher_grading' => $submission->status === ExamSubmission::STATUS_SUBMITTED,
             'auto_submitted' => (bool) $submission->auto_submitted,
@@ -1423,6 +1459,7 @@ class ExamSubmissionController extends Controller
         try {
             ExamQuestion::ensureMeritSchema();
             ExamActivityLog::ensureAntiCheatingSchema();
+            ExamSetting::ensureSchema();
             $user = $request->user();
 
             if (! $this->userHasExamAccess($user, $exam)) {
@@ -1431,6 +1468,7 @@ class ExamSubmissionController extends Controller
 
             $validated = $request->validate([
                 'submission_id' => ['nullable', 'integer'],
+                'candidate_type' => ['nullable', 'in:first_timer,second_timer'],
                 'answers' => ['present', 'array'],
                 'answers.*.question_id' => ['required', 'integer', 'exists:exam_questions,id'],
                 'answers.*.student_answer' => ['nullable'],
@@ -1491,12 +1529,19 @@ class ExamSubmissionController extends Controller
 
             if (! $submission) {
                 $startedAt = now();
+                $isSecondTimerFallback = (bool) $exam->enable_second_timer_deduction
+                    && (($validated['candidate_type'] ?? null) === 'second_timer');
+                $penaltyFallback = $isSecondTimerFallback
+                    ? max(0.0, (float) ExamSetting::current()->second_timer_penalty_marks)
+                    : 0.0;
                 $submission = ExamSubmission::create([
                     'exam_id' => $exam->id,
                     'user_id' => $user->id,
                     'started_at' => $startedAt,
                     'expires_at' => $this->proctoringService->calculateServerExpiresAt($exam, $startedAt),
                     'total_marks' => $exam->total_marks,
+                    'is_second_timer' => $isSecondTimerFallback,
+                    'second_timer_penalty' => $penaltyFallback,
                     'status' => ExamSubmission::STATUS_IN_PROGRESS,
                     'attempt_type' => $exam->effective_type === Exam::TYPE_LIVE
                         ? ExamSubmission::ATTEMPT_LIVE

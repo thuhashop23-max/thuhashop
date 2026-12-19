@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseSection;
 use App\Models\Exam;
+use App\Models\ExamSetting;
 use App\Models\Lesson;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -307,6 +308,7 @@ class CourseBuilderController extends Controller
             'pass_marks' => ['nullable', 'numeric', 'min:0'],
             'has_negative_marking' => ['nullable', 'boolean'],
             'negative_marks' => ['nullable', 'numeric', 'min:0'],
+            'enable_second_timer_deduction' => ['nullable', 'boolean'],
             'status' => ['nullable', 'in:draft,published,archived'],
             'one_attempt_only' => ['nullable', 'boolean'],
         ]);
@@ -325,6 +327,8 @@ class CourseBuilderController extends Controller
         $validated['status'] = $validated['status'] ?? Exam::STATUS_PUBLISHED;
         $validated['has_negative_marking'] = (bool) ($validated['has_negative_marking'] ?? false);
         $validated['negative_marks'] = $validated['has_negative_marking'] ? ($validated['negative_marks'] ?? 0) : 0;
+        $validated['enable_second_timer_deduction'] = (bool) ($validated['enable_second_timer_deduction'] ?? false);
+        ExamSetting::ensureSchema();
         $validated['total_marks'] = $validated['total_marks'] ?? 0;
         $validated['one_attempt_only'] = array_key_exists('one_attempt_only', $validated)
             ? (bool) $validated['one_attempt_only']
@@ -362,6 +366,7 @@ class CourseBuilderController extends Controller
             'pass_marks' => ['nullable', 'numeric', 'min:0'],
             'has_negative_marking' => ['nullable', 'boolean'],
             'negative_marks' => ['nullable', 'numeric', 'min:0'],
+            'enable_second_timer_deduction' => ['nullable', 'boolean'],
             'status' => ['nullable', 'in:draft,published,archived'],
             'one_attempt_only' => ['nullable', 'boolean'],
         ]);
@@ -377,6 +382,8 @@ class CourseBuilderController extends Controller
 
         $validated['has_negative_marking'] = (bool) ($validated['has_negative_marking'] ?? false);
         $validated['negative_marks'] = $validated['has_negative_marking'] ? ($validated['negative_marks'] ?? 0) : 0;
+        $validated['enable_second_timer_deduction'] = (bool) ($validated['enable_second_timer_deduction'] ?? false);
+        ExamSetting::ensureSchema();
         if (array_key_exists('one_attempt_only', $validated)) {
             $validated['one_attempt_only'] = (bool) $validated['one_attempt_only'];
         } elseif ($validated['exam_type'] !== $exam->exam_type) {

@@ -30,6 +30,7 @@ export const ExamFormPage: React.FC = () => {
     const [loading, setLoading] = useState(isEdit);
     const [submitting, setSubmitting] = useState(false);
     const [attachedCourses, setAttachedCourses] = useState<any[]>([]);
+    const [configuredPenaltyMarks, setConfiguredPenaltyMarks] = useState<number>(5);
 
     const [formData, setFormData] = useState({
         title: '',
@@ -39,6 +40,7 @@ export const ExamFormPage: React.FC = () => {
         pass_marks: 33,
         has_negative_marking: false,
         negative_marks: 0.25,
+        enable_second_timer_deduction: false,
         duration_minutes: 30,
         status: 'published',
         start_time: '',
@@ -56,6 +58,13 @@ export const ExamFormPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
+        apiClient.get('/exams/config')
+            .then((res) => {
+                if (res.data?.second_timer_penalty_marks !== undefined) {
+                    setConfiguredPenaltyMarks(Number(res.data.second_timer_penalty_marks));
+                }
+            })
+            .catch(() => {});
         if (isEdit) {
             fetchExamDetails();
         }
@@ -79,6 +88,7 @@ export const ExamFormPage: React.FC = () => {
                 pass_marks: data.pass_marks || 0,
                 has_negative_marking: Boolean(data.has_negative_marking),
                 negative_marks: data.negative_marks || 0,
+                enable_second_timer_deduction: Boolean(data.enable_second_timer_deduction),
                 duration_minutes: data.duration_minutes || 30,
                 status: data.status || 'published',
                 start_time: data.start_time ? data.start_time.substring(0, 16) : '',
@@ -115,6 +125,7 @@ export const ExamFormPage: React.FC = () => {
                 total_marks: Number(formData.total_marks),
                 pass_marks: Number(formData.pass_marks),
                 negative_marks: formData.has_negative_marking ? Number(formData.negative_marks) : 0,
+                enable_second_timer_deduction: Boolean(formData.enable_second_timer_deduction),
                 duration_minutes: Number(formData.duration_minutes),
                 start_time: formData.start_time || null,
                 end_time: formData.end_time || null,
@@ -419,6 +430,30 @@ export const ExamFormPage: React.FC = () => {
                             <span className="text-xs text-slate-400">(e.g. 0.25 or 0.50)</span>
                         </div>
                     )}
+
+                    <div className="pt-3 border-t border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-4">
+                        <div>
+                            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                                ২য় বার পরীক্ষার্থীদের জন্য নম্বর কাটুন
+                            </p>
+                            <p className="text-xs text-slate-500">
+                                এটি চালু থাকলে পরীক্ষা শুরুর আগে শিক্ষার্থী 1st Timer নাকি 2nd Timer তা সিলেক্ট করবে এবং 2nd Timer হলে{' '}
+                                <strong className="text-rose-600">{configuredPenaltyMarks}</strong> নম্বর কাটা হবে।{' '}
+                                <Link to={`${basePath}/config`} className="text-sky-600 hover:underline font-semibold">
+                                    Config পরিবর্তন করুন
+                                </Link>
+                            </p>
+                        </div>
+                        <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input
+                                type="checkbox"
+                                checked={formData.enable_second_timer_deduction}
+                                onChange={e => setFormData({ ...formData, enable_second_timer_deduction: e.target.checked })}
+                                className="sr-only peer"
+                            />
+                            <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-600"></div>
+                        </label>
+                    </div>
                 </div>
 
                 {/* 6. Anti-Cheating & Proctoring Security Controls */}

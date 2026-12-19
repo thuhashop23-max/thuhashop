@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Exam;
+use App\Models\ExamSetting;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -136,12 +137,39 @@ class ExamController extends Controller
         return response()->json($courses);
     }
 
+    public function getConfig(): JsonResponse
+    {
+        $setting = ExamSetting::current();
+
+        return response()->json([
+            'second_timer_penalty_marks' => (float) $setting->second_timer_penalty_marks,
+        ]);
+    }
+
+    public function updateConfig(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'second_timer_penalty_marks' => ['required', 'numeric', 'min:0', 'max:1000'],
+        ]);
+
+        $setting = ExamSetting::current();
+        $setting->update([
+            'second_timer_penalty_marks' => round((float) $validated['second_timer_penalty_marks'], 2),
+        ]);
+
+        return response()->json([
+            'message' => 'এক্সাম কনফিগারেশন সফলভাবে সংরক্ষিত হয়েছে।',
+            'second_timer_penalty_marks' => (float) $setting->second_timer_penalty_marks,
+        ]);
+    }
+
     /**
      * Store new Exam
      */
     public function store(Request $request): JsonResponse
     {
         $this->ensureExamTypeColumn();
+        ExamSetting::ensureSchema();
         \App\Models\ExamActivityLog::ensureAntiCheatingSchema();
         $user = $request->user();
 
@@ -156,6 +184,7 @@ class ExamController extends Controller
             'pass_marks' => ['nullable', 'numeric', 'min:0'],
             'has_negative_marking' => ['nullable', 'boolean'],
             'negative_marks' => ['nullable', 'numeric', 'min:0'],
+            'enable_second_timer_deduction' => ['nullable', 'boolean'],
             'duration_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
             'status' => ['nullable', 'in:draft,published,archived'],
             'start_time' => ['nullable', 'date'],
@@ -181,6 +210,7 @@ class ExamController extends Controller
         $validated['status'] = $validated['status'] ?? Exam::STATUS_PUBLISHED;
         $validated['has_negative_marking'] = (bool) ($validated['has_negative_marking'] ?? false);
         $validated['negative_marks'] = $validated['has_negative_marking'] ? ($validated['negative_marks'] ?? 0) : 0;
+        $validated['enable_second_timer_deduction'] = (bool) ($validated['enable_second_timer_deduction'] ?? false);
         $validated['total_marks'] = $validated['total_marks'] ?? 0;
         $validated['one_attempt_only'] = array_key_exists('one_attempt_only', $validated)
             ? (bool) $validated['one_attempt_only']
@@ -226,6 +256,7 @@ class ExamController extends Controller
         $user = $request->user();
         $this->authorizeExam($user, $exam);
         $this->ensureExamTypeColumn();
+        ExamSetting::ensureSchema();
         \App\Models\ExamActivityLog::ensureAntiCheatingSchema();
 
         $validated = $request->validate([
@@ -239,6 +270,7 @@ class ExamController extends Controller
             'pass_marks' => ['nullable', 'numeric', 'min:0'],
             'has_negative_marking' => ['nullable', 'boolean'],
             'negative_marks' => ['nullable', 'numeric', 'min:0'],
+            'enable_second_timer_deduction' => ['nullable', 'boolean'],
             'duration_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
             'status' => ['nullable', 'in:draft,published,archived'],
             'start_time' => ['nullable', 'date'],
@@ -260,6 +292,7 @@ class ExamController extends Controller
 
         $validated['has_negative_marking'] = (bool) ($validated['has_negative_marking'] ?? false);
         $validated['negative_marks'] = $validated['has_negative_marking'] ? ($validated['negative_marks'] ?? 0) : 0;
+        $validated['enable_second_timer_deduction'] = (bool) ($validated['enable_second_timer_deduction'] ?? false);
         if (array_key_exists('one_attempt_only', $validated)) {
             $validated['one_attempt_only'] = (bool) $validated['one_attempt_only'];
         } elseif (isset($validated['exam_type']) && $validated['exam_type'] !== $exam->exam_type) {

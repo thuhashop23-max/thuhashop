@@ -104,6 +104,7 @@ export const AdminCourseBuilderPage: React.FC = () => {
     const [examPassMarks, setExamPassMarks] = useState('0');
     const [examHasNegativeMarking, setExamHasNegativeMarking] = useState(false);
     const [examNegativeMarks, setExamNegativeMarks] = useState('0.25');
+    const [examSecondTimerDeduction, setExamSecondTimerDeduction] = useState(false);
     const [examStartTime, setExamStartTime] = useState('');
     const [examEndTime, setExamEndTime] = useState('');
     const [examStatus, setExamStatus] = useState<'published' | 'draft'>('published');
@@ -449,6 +450,7 @@ export const AdminCourseBuilderPage: React.FC = () => {
         setExamPassMarks('0');
         setExamHasNegativeMarking(false);
         setExamNegativeMarks('0.25');
+        setExamSecondTimerDeduction(false);
         setExamStartTime('');
         setExamEndTime('');
         setExamStatus('published');
@@ -464,6 +466,7 @@ export const AdminCourseBuilderPage: React.FC = () => {
         setExamPassMarks(String(exam.pass_marks || 0));
         setExamHasNegativeMarking(Boolean(exam.has_negative_marking));
         setExamNegativeMarks(String(exam.negative_marks || 0.25));
+        setExamSecondTimerDeduction(Boolean(exam.enable_second_timer_deduction));
         setExamStartTime(exam.start_time ? exam.start_time.substring(0, 16) : '');
         setExamEndTime(exam.end_time ? exam.end_time.substring(0, 16) : '');
         setExamStatus(exam.status || 'published');
@@ -506,6 +509,7 @@ export const AdminCourseBuilderPage: React.FC = () => {
                 pass_marks: parseFloat(examPassMarks) || 0,
                 has_negative_marking: examHasNegativeMarking,
                 negative_marks: examHasNegativeMarking ? (parseFloat(examNegativeMarks) || 0) : 0,
+                enable_second_timer_deduction: examSecondTimerDeduction,
                 start_time: examModalType === 'live' ? examStartTime : null,
                 end_time: examModalType === 'live' ? examEndTime : null,
                 status: examStatus,
@@ -2623,6 +2627,15 @@ export const AdminCourseBuilderPage: React.FC = () => {
                                 />
                             </div>
                         )}
+                        <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-800 pt-1">
+                            <input
+                                type="checkbox"
+                                checked={examSecondTimerDeduction}
+                                onChange={e => setExamSecondTimerDeduction(e.target.checked)}
+                                className="rounded text-rose-600 focus:ring-rose-500"
+                            />
+                            <span>২য় বার পরীক্ষার্থীদের জন্য নম্বর কাটুন</span>
+                        </label>
                     </div>
 
                     {/* Status */}

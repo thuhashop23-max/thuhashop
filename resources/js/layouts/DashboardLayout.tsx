@@ -200,6 +200,7 @@ export const DashboardLayout: React.FC = () => {
                     children: [
                         { title: t.sidebar.createExam || 'Create New Exam', path: '/admin/exams/create', permission: 'exams.create' },
                         { title: t.sidebar.allExams || 'All Exams', path: '/admin/exams', permission: 'exams.view' },
+                        { title: 'Config', path: '/admin/exams/config', permission: 'exams.edit' },
                     ]
                 },
                 { title: t.sidebar.pages || 'Pages', path: '/admin/pages', icon: Layers, permission: 'pages.manage' },
@@ -323,6 +324,7 @@ export const DashboardLayout: React.FC = () => {
                     children: [
                         { title: t.sidebar.createExam || 'Create New Exam', path: '/teacher/exams/create' },
                         { title: t.sidebar.allExams || 'All Exams', path: '/teacher/exams' },
+                        { title: 'Config', path: '/teacher/exams/config' },
                     ]
                 },
                 { 

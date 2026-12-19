@@ -74,6 +74,11 @@ export const StudentExamRoomPage: React.FC = () => {
     const [otpLoading, setOtpLoading] = useState(false);
     const [otpFeedback, setOtpFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+    // 2nd Timer Candidate Type Gate State
+    const [requiresCandidateTypeSelection, setRequiresCandidateTypeSelection] = useState(false);
+    const [secondTimerPenaltyMarks, setSecondTimerPenaltyMarks] = useState<number>(0);
+    const [selectedCandidateType, setSelectedCandidateType] = useState<'first_timer' | 'second_timer' | null>(null);
+
     // Result screen state
     const [resultData, setResultData] = useState<any>(null);
     const [reviewFilter, setReviewFilter] = useState<'all' | 'correct' | 'wrong' | 'skipped'>('all');
@@ -90,8 +95,8 @@ export const StudentExamRoomPage: React.FC = () => {
     }, [answersState]);
 
     useEffect(() => {
-        isExamActiveRef.current = !loading && !resultData && !requiresPhoneVerification && !deviceConflictMsg && Boolean(exam);
-    }, [loading, resultData, requiresPhoneVerification, deviceConflictMsg, exam]);
+        isExamActiveRef.current = !loading && !resultData && !requiresPhoneVerification && !requiresCandidateTypeSelection && !deviceConflictMsg && Boolean(exam);
+    }, [loading, resultData, requiresPhoneVerification, requiresCandidateTypeSelection, deviceConflictMsg, exam]);
 
     useEffect(() => {
         startOrResumeExam();
@@ -134,7 +139,7 @@ export const StudentExamRoomPage: React.FC = () => {
 
     // 1-second local tick synced to authoritative server timer; auto-submits immediately at 00:00
     useEffect(() => {
-        if (loading || resultData || requiresPhoneVerification || deviceConflictMsg || !exam) return;
+        if (loading || resultData || requiresPhoneVerification || requiresCandidateTypeSelection || deviceConflictMsg || !exam) return;
 
         const timer = setInterval(() => {
             setTimeLeftSeconds(prev => {
@@ -155,7 +160,7 @@ export const StudentExamRoomPage: React.FC = () => {
 
     // Periodic Server-Side Timer Heartbeat + Draft Answers Auto-Save + Single-Device Guard (every 15s)
     useEffect(() => {
-        if (loading || resultData || requiresPhoneVerification || deviceConflictMsg || !exam) return;
+        if (loading || resultData || requiresPhoneVerification || requiresCandidateTypeSelection || deviceConflictMsg || !exam) return;
 
         const syncHeartbeat = async () => {
             if (!isExamActiveRef.current || autoSubmitTriggeredRef.current) return;
@@ -191,7 +196,7 @@ export const StudentExamRoomPage: React.FC = () => {
 
     // Tab Switching Detection + Copy/Paste/Right-Click/DevTools Anti-Cheating Listeners
     useEffect(() => {
-        if (loading || resultData || requiresPhoneVerification || deviceConflictMsg || !exam) return;
+        if (loading || resultData || requiresPhoneVerification || requiresCandidateTypeSelection || deviceConflictMsg || !exam) return;
         if (!securityConfig.detect_tab_switching) return;
 
         const reportActivity = async (eventType: string, details: Record<string, any> = {}) => {
@@ -326,14 +331,25 @@ export const StudentExamRoomPage: React.FC = () => {
         }
     };
 
-    const startOrResumeExam = async () => {
+    const startOrResumeExam = async (candidateTypeOverride?: 'first_timer' | 'second_timer') => {
         try {
             setLoading(true);
             setRequiresPhoneVerification(false);
+            setRequiresCandidateTypeSelection(false);
             setDeviceConflictMsg(null);
             autoSubmitTriggeredRef.current = false;
 
-            const res = await apiClient.get(`/student/exams/${examId}/start`);
+            const res = await apiClient.get(`/student/exams/${examId}/start`, {
+                params: candidateTypeOverride ? { candidate_type: candidateTypeOverride } : undefined,
+            });
+
+            if (res.data.requires_candidate_type_selection) {
+                setExam(res.data.exam);
+                setSecondTimerPenaltyMarks(Number(res.data.second_timer_penalty_marks || 0));
+                setSelectedCandidateType(null);
+                setRequiresCandidateTypeSelection(true);
+                return;
+            }
 
             if (res.data.already_submitted) {
                 const sub: ExamSubmission = res.data.submission;
@@ -350,6 +366,8 @@ export const StudentExamRoomPage: React.FC = () => {
                     completion_time_seconds: sub.completion_time_seconds ?? null,
                     total_wrong: sub.total_wrong,
                     negative_marks_deducted: sub.negative_marks_deducted,
+                    is_second_timer: Boolean((sub as any).is_second_timer),
+                    second_timer_penalty: Number((sub as any).second_timer_penalty ?? 0),
                     merit_position: sub.merit_position,
                     requires_teacher_grading: sub.status === 'submitted',
                     auto_submitted: Boolean(sub.auto_submitted),
@@ -589,6 +607,94 @@ export const StudentExamRoomPage: React.FC = () => {
         );
     }
 
+    // CANDIDATE TYPE SELECTION SCREEN (1st Timer vs 2nd Timer)
+    if (requiresCandidateTypeSelection && exam) {
+        return (
+            <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
+                <div className="max-w-lg w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
+                    <div className="text-center space-y-2">
+                        <div className="w-14 h-14 rounded-2xl bg-sky-50 dark:bg-sky-950 text-sky-600 flex items-center justify-center mx-auto">
+                            <ClipboardList className="w-7 h-7" />
+                        </div>
+                        <h2 className="text-xl font-black text-slate-900 dark:text-white">
+                            পরীক্ষার্থীর ধরন নির্বাচন করুন
+                        </h2>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {exam.title} • সময়: {exam.duration_minutes} মিনিট
+                        </p>
+                    </div>
+
+                    <div className="space-y-3">
+                        <button
+                            type="button"
+                            onClick={() => setSelectedCandidateType('first_timer')}
+                            className={`w-full p-4 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-start gap-3 ${
+                                selectedCandidateType === 'first_timer'
+                                    ? 'border-sky-600 bg-sky-50/70 dark:bg-sky-950/40'
+                                    : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                            }`}
+                        >
+                            <div className={`w-5 h-5 rounded-full border-2 mt-0.5 flex items-center justify-center shrink-0 ${
+                                selectedCandidateType === 'first_timer' ? 'border-sky-600 bg-sky-600' : 'border-slate-300'
+                            }`}>
+                                {selectedCandidateType === 'first_timer' && <span className="w-2 h-2 rounded-full bg-white" />}
+                            </div>
+                            <div>
+                                <div className="font-bold text-sm text-slate-900 dark:text-white">1st Timer</div>
+                                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                    আমি প্রথমবার পরীক্ষা দিচ্ছি (অতিরিক্ত কোনো নম্বর কাটা হবে না)
+                                </div>
+                            </div>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setSelectedCandidateType('second_timer')}
+                            className={`w-full p-4 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-start gap-3 ${
+                                selectedCandidateType === 'second_timer'
+                                    ? 'border-rose-600 bg-rose-50/70 dark:bg-rose-950/40'
+                                    : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                            }`}
+                        >
+                            <div className={`w-5 h-5 rounded-full border-2 mt-0.5 flex items-center justify-center shrink-0 ${
+                                selectedCandidateType === 'second_timer' ? 'border-rose-600 bg-rose-600' : 'border-slate-300'
+                            }`}>
+                                {selectedCandidateType === 'second_timer' && <span className="w-2 h-2 rounded-full bg-white" />}
+                            </div>
+                            <div>
+                                <div className="font-bold text-sm text-slate-900 dark:text-white">2nd Timer</div>
+                                <div className="text-xs text-rose-600 dark:text-rose-400 font-medium mt-0.5">
+                                    ২য় বার পরীক্ষার্থী হিসেবে স্বয়ংক্রিয়ভাবে {secondTimerPenaltyMarks} নম্বর কাটা হবে
+                                </div>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div className="space-y-3 pt-2">
+                        <button
+                            type="button"
+                            disabled={!selectedCandidateType || loading}
+                            onClick={() => {
+                                if (selectedCandidateType) {
+                                    startOrResumeExam(selectedCandidateType);
+                                }
+                            }}
+                            className="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                        >
+                            <span>পরীক্ষা শুরু করুন</span>
+                            <ArrowRight className="w-4 h-4" />
+                        </button>
+                        <div className="text-center">
+                            <Link to="/student/exams" className="text-xs font-semibold text-slate-500 hover:text-slate-800">
+                                ← পরীক্ষাসমূহে ফিরে যান
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     // SINGLE-DEVICE LOGIN CONFLICT LOCK SCREEN
     if (deviceConflictMsg) {
         return (
@@ -747,6 +853,13 @@ export const StudentExamRoomPage: React.FC = () => {
                                 </span>
                             )}
                         </div>
+
+                        {resultData.is_second_timer && Number(resultData.second_timer_penalty) > 0 && (
+                            <div className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold">
+                                <AlertCircle className="w-3.5 h-3.5" />
+                                <span>2nd Timer হিসেবে মোট প্রাপ্ত নম্বর থেকে -{resultData.second_timer_penalty} নম্বর কর্তন করা হয়েছে।</span>
+                            </div>
+                        )}
 
                         {resultData.auto_submitted && (
                             <div className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300 text-xs font-semibold">

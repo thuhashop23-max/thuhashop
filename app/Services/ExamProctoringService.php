@@ -265,7 +265,11 @@ class ExamProctoringService
                 }
             }
 
-            $finalObtained = round($autoMarksObtained - $negativeDeduction, 2);
+            $secondTimerPenalty = ($exam->enable_second_timer_deduction && $submission->is_second_timer)
+                ? max(0.0, (float) ($submission->second_timer_penalty ?? 0))
+                : 0.0;
+
+            $finalObtained = round($autoMarksObtained - $negativeDeduction - $secondTimerPenalty, 2);
             $status = $hasWrittenPaper ? ExamSubmission::STATUS_SUBMITTED : ExamSubmission::STATUS_EVALUATED;
 
             $submittedAt = now();

@@ -91,6 +91,7 @@ const AdminAffiliateMembersPage = lazyNamed(() => import('../pages/admin/affilia
 const LessonPlayerPage = lazyNamed(() => import('../pages/learning/LessonPlayerPage'), 'LessonPlayerPage');
 const ExamListPage = lazyNamed(() => import('../pages/exam/ExamListPage'), 'ExamListPage');
 const ExamFormPage = lazyNamed(() => import('../pages/exam/ExamFormPage'), 'ExamFormPage');
+const ExamConfigPage = lazyNamed(() => import('../pages/exam/ExamConfigPage'), 'ExamConfigPage');
 const ExamBuilderPage = lazyNamed(() => import('../pages/exam/ExamBuilderPage'), 'ExamBuilderPage');
 const ExamSubmissionsPage = lazyNamed(() => import('../pages/exam/ExamSubmissionsPage'), 'ExamSubmissionsPage');
 const StudentExamRoomPage = lazyNamed(() => import('../pages/exam/StudentExamRoomPage'), 'StudentExamRoomPage');
@@ -158,6 +159,7 @@ export const AppRoutes: React.FC = () => {
                 {/* Exam Management */}
                 <Route path="exams" element={<ExamListPage />} />
                 <Route path="exams/create" element={<ExamFormPage />} />
+                <Route path="exams/config" element={<ExamConfigPage />} />
                 <Route path="exams/:id/edit" element={<ExamFormPage />} />
                 <Route path="exams/:id/builder" element={<ExamBuilderPage />} />
                 <Route path="exams/:id/submissions" element={<ExamSubmissionsPage />} />
@@ -207,6 +209,7 @@ export const AppRoutes: React.FC = () => {
                 {/* Exam Management */}
                 <Route path="exams" element={<ExamListPage />} />
                 <Route path="exams/create" element={<ExamFormPage />} />
+                <Route path="exams/config" element={<ExamConfigPage />} />
                 <Route path="exams/:id/edit" element={<ExamFormPage />} />
                 <Route path="exams/:id/builder" element={<ExamBuilderPage />} />
                 <Route path="exams/:id/submissions" element={<ExamSubmissionsPage />} />
