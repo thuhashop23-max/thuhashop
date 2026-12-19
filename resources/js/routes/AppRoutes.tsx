@@ -23,6 +23,7 @@ const OrderStatusPage = lazyNamed(() => import('../pages/public/OrderStatusPage'
 const TeacherProfilePage = lazyNamed(() => import('../pages/public/TeacherProfilePage'), 'TeacherProfilePage');
 const SuccessStoriesPage = lazyNamed(() => import('../pages/public/SuccessStoriesPage'), 'SuccessStoriesPage');
 const CustomPageView = lazyNamed(() => import('../pages/public/CustomPageView'), 'CustomPageView');
+const NotFoundPage = lazyNamed(() => import('../pages/public/NotFoundPage'), 'NotFoundPage');
 
 // Admin pages
 const AdminDashboardPage = lazyNamed(() => import('../pages/admin/AdminDashboardPage'), 'AdminDashboardPage');
@@ -126,6 +127,7 @@ export const AppRoutes: React.FC = () => {
                 <Route path="/terms" element={<CustomPageView slugOverride="terms" />} />
                 <Route path="/refund-policy" element={<CustomPageView slugOverride="refund-policy" />} />
                 <Route path="/return-and-refund-policy" element={<CustomPageView slugOverride="refund-policy" />} />
+                <Route path="*" element={<NotFoundPage />} />
             </Route>
 
             {/* Visual Page Builder (Full-Screen) */}
@@ -242,9 +244,6 @@ export const AppRoutes: React.FC = () => {
 
             {/* Learning Room / Video Player */}
             <Route path="/learning/:courseId/lessons/:lessonId" element={<LessonPlayerPage />} />
-
-            {/* Fallback to Home */}
-            <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>
     );
