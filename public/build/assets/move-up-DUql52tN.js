@@ -1,0 +1,1 @@
+import{c as e}from"./main-BNVZFbXl.js";const o={name:"move-down",size:24,node:[["path",{d:"M8 18L12 22L16 18",key:"cskvfv"}],["path",{d:"M12 2V22",key:"r89rzk"}]]};o.node;const t=e(o);const a={name:"move-up",size:24,node:[["path",{d:"M8 6L12 2L16 6",key:"1yvkyx"}],["path",{d:"M12 2V22",key:"r89rzk"}]]};a.node;const c=e(a);export{c as M,t as a};

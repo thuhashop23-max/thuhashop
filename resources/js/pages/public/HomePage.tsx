@@ -848,7 +848,7 @@ export const HomePage: React.FC = () => {
                     <div className="space-y-3 text-center lg:text-left max-w-2xl">
                         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#e81140]/20 text-[#ff4d73] text-xs font-bold">
                             <GraduationCap className="w-4 h-4" />
-                            <span>EdGenie — Medical & Varsity Admission Hub</span>
+                            <span>EdGenie - HSC Academic, Medical and admission platform</span>
                         </div>
                         <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight">
                             স্বপ্নের মেডিকেল ও ভার্সিটি প্রস্তুতি শুরু হোক আজই
