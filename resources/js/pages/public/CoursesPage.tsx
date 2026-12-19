@@ -3,9 +3,8 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { apiClient, formatBDT, getImageUrl } from '../../api/client';
 import { Course, Category, CustomPage } from '../../types';
 import { PageBlockRenderer } from '../../components/builder/PageBlockRenderer';
-import { CourseSearchCard } from '../../components/shared/CourseSearchCard';
 import { useLanguage } from '../../context/LanguageContext';
-import { BookOpen, Layers, Zap, X, ChevronRight, CheckCircle2, Video, Users, Loader2 } from 'lucide-react';
+import { BookOpen, Layers, X, ChevronRight, CheckCircle2, Video, Users, Loader2 } from 'lucide-react';
 
 const PER_PAGE = 9; // 3 rows of 3 cards on desktop
 
@@ -234,37 +233,8 @@ export const CoursesPage: React.FC = () => {
         );
     }
 
-    const currentCategoryObj = categories.find(c => c.slug === activeCategory);
-
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
-            {/* Header & Search */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-slate-200/80 dark:border-slate-800 pb-8">
-                <div>
-                    <div className="inline-flex items-center gap-2 text-xs font-bold text-sky-600 dark:text-sky-400 uppercase tracking-widest mb-2">
-                        <Zap className="w-4 h-4" />
-                        <span>Course Catalog</span>
-                    </div>
-                    <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                        {currentCategoryObj ? currentCategoryObj.name : t.courses.allTab}
-                    </h1>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                        {currentCategoryObj?.description || 'Choose the right course to achieve your goals. Comprehensive preparation with top instructors.'}
-                    </p>
-                </div>
-
-                {/* Dark Course Search & Batch Year Filter Card */}
-                <CourseSearchCard
-                    searchValue={searchInput}
-                    onSearchChange={setSearchInput}
-                    activeYear={activeYear}
-                    onYearChange={handleSelectYear}
-                    onSubmit={handleSearchSubmit}
-                    placeholder="কোর্স খুঁজুন..."
-                    className="w-full lg:max-w-xl shrink-0"
-                />
-            </div>
-
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
             {/* Category Filter Tabs */}
             <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
