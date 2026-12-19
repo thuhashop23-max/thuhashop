@@ -377,21 +377,21 @@ export const DashboardLayout: React.FC = () => {
                     sidebarCollapsed ? 'w-[72px]' : 'w-72'
                 } bg-[#0C0E14] border-r border-white/10 text-slate-300 select-none shrink-0 transition-[width] duration-200 ease-in-out`}
             >
-                <div className={`h-20 ${sidebarCollapsed ? 'px-2 justify-center' : 'px-6 justify-between'} flex items-center border-b border-white/10`}>
-                    <Link to={user.role === 'admin' ? '/admin' : user.role === 'teacher' ? '/teacher' : '/student'} className="flex items-center gap-3 min-w-0" title={settings?.site_name || 'EdGenie'}>
-                        {!sidebarCollapsed && logoUrl && !logoError ? (
-                            <img
-                                src={logoUrl}
-                                alt={settings?.site_name || 'EdGenie'}
-                                className="h-10 w-auto max-w-[190px] object-contain"
-                                onError={() => setLogoError(true)}
-                            />
-                        ) : (
-                            <>
-                                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#e81140] to-[#c70d36] flex items-center justify-center text-white shadow-md shadow-[#e81140]/30 shrink-0">
-                                    <BookOpen className="w-5 h-5" />
-                                </div>
-                                {!sidebarCollapsed && (
+                <div className={`h-20 ${sidebarCollapsed ? 'px-2 justify-center' : 'px-5 justify-between'} flex items-center gap-2 border-b border-white/10`}>
+                    {!sidebarCollapsed && (
+                        <Link to={user.role === 'admin' ? '/admin' : user.role === 'teacher' ? '/teacher' : '/student'} className="flex items-center gap-3 min-w-0" title={settings?.site_name || 'EdGenie'}>
+                            {logoUrl && !logoError ? (
+                                <img
+                                    src={logoUrl}
+                                    alt={settings?.site_name || 'EdGenie'}
+                                    className="h-10 w-auto max-w-[165px] object-contain"
+                                    onError={() => setLogoError(true)}
+                                />
+                            ) : (
+                                <>
+                                    <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#e81140] to-[#c70d36] flex items-center justify-center text-white shadow-md shadow-[#e81140]/30 shrink-0">
+                                        <BookOpen className="w-5 h-5" />
+                                    </div>
                                     <div>
                                         <span className="text-xl font-black text-white tracking-tight">
                                             {settings?.site_name ? settings.site_name.split(' ')[0] : 'EdGenie'}
@@ -400,10 +400,24 @@ export const DashboardLayout: React.FC = () => {
                                             {user.custom_role ? user.custom_role.name : user.role === 'admin' ? t.nav.adminPanel : user.role === 'teacher' ? t.nav.instructorPortal : t.nav.studentHub}
                                         </span>
                                     </div>
-                                )}
-                            </>
+                                </>
+                            )}
+                        </Link>
+                    )}
+
+                    <button
+                        type="button"
+                        onClick={toggleSidebarCollapse}
+                        title={sidebarCollapsed ? 'মেনু বড় করুন' : 'মেনু ছোট করুন'}
+                        aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                        className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors cursor-pointer shrink-0"
+                    >
+                        {sidebarCollapsed ? (
+                            <PanelLeftOpen className="w-5 h-5" />
+                        ) : (
+                            <PanelLeftClose className="w-5 h-5" />
                         )}
-                    </Link>
+                    </button>
                 </div>
 
                 <div className={`flex-1 ${sidebarCollapsed ? 'px-2' : 'px-4'} py-6 space-y-1.5 overflow-y-auto overflow-x-hidden`}>
@@ -515,26 +529,6 @@ export const DashboardLayout: React.FC = () => {
                             </div>
                         );
                     })}
-                </div>
-
-                {/* WordPress-style Collapse Toggle */}
-                <div className={`${sidebarCollapsed ? 'px-2' : 'px-4'} py-2 border-t border-white/10`}>
-                    <button
-                        type="button"
-                        onClick={toggleSidebarCollapse}
-                        title={sidebarCollapsed ? 'মেনু বড় করুন' : 'মেনু ছোট করুন'}
-                        aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                        className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-4'} py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/70 transition-colors cursor-pointer`}
-                    >
-                        {sidebarCollapsed ? (
-                            <PanelLeftOpen className="w-5 h-5 shrink-0" />
-                        ) : (
-                            <>
-                                <PanelLeftClose className="w-5 h-5 shrink-0" />
-                                <span className="truncate">মেনু ছোট করুন</span>
-                            </>
-                        )}
-                    </button>
                 </div>
 
                 {/* Bottom User Box */}
