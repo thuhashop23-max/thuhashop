@@ -15,8 +15,12 @@ class PublicCourseController extends Controller
     {
         $perPage = max(1, min(200, $request->integer('per_page', 12)));
         $search = trim((string) $request->input('search', ''));
+        $year = trim((string) $request->input('year', ''));
+        if (!preg_match('/^\d{4}$/', $year)) {
+            $year = '';
+        }
 
-        $runQuery = function () use ($request, $perPage, $search) {
+        $runQuery = function () use ($request, $perPage, $search, $year) {
             $query = Course::query()
                 ->with(['instructors.teacherProfile', 'instructor.teacherProfile', 'categories:id,name,slug'])
                 ->withCount(['lessons', 'enrollments'])
@@ -40,6 +44,28 @@ class PublicCourseController extends Controller
                 $query->featured();
             }
 
+            if ($year !== '') {
+                $shortYear = substr($year, -2);
+                $query->where(function ($q) use ($year, $shortYear) {
+                    $q->where('title', 'like', "%{$year}%")
+                      ->orWhere('title', 'like', "{$shortYear} %")
+                      ->orWhere('title', 'like', "% {$shortYear}")
+                      ->orWhere('title', 'like', "% {$shortYear} %")
+                      ->orWhere('title', 'like', "%({$shortYear}%")
+                      ->orWhere('title', 'like', "%-{$shortYear}%")
+                      ->orWhere('title', 'like', "%'{$shortYear}%")
+                      ->orWhere('title', 'like', "%{$shortYear})%")
+                      ->orWhere('slug', 'like', "%{$year}%")
+                      ->orWhere('slug', 'like', "%-{$shortYear}")
+                      ->orWhere('slug', 'like', "%-{$shortYear}-%")
+                      ->orWhere('short_description', 'like', "%{$year}%")
+                      ->orWhere('short_description', 'like', "%HSC {$shortYear}%")
+                      ->orWhere('short_description', 'like', "%HSC'{$shortYear}%")
+                      ->orWhere('short_description', 'like', "%HSC-{$shortYear}%")
+                      ->orWhere('short_description', 'like', "%Batch {$shortYear}%");
+                });
+            }
+
             if ($search !== '') {
                 $query->where(function ($q) use ($search) {
                     $q->where('title', 'like', "%{$search}%")
@@ -59,6 +85,7 @@ class PublicCourseController extends Controller
             $cacheKey = 'public_courses_v' . $ver . '_' . md5(json_encode([
                 'type' => $request->input('type', ''),
                 'category' => $request->input('category', ''),
+                'year' => $year,
                 'featured' => $request->boolean('featured'),
                 'per_page' => $perPage,
                 'page' => $request->integer('page', 1),

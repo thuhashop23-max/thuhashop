@@ -3,8 +3,9 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { apiClient, formatBDT, getImageUrl } from '../../api/client';
 import { Course, Category, CustomPage } from '../../types';
 import { PageBlockRenderer } from '../../components/builder/PageBlockRenderer';
+import { CourseSearchCard } from '../../components/shared/CourseSearchCard';
 import { useLanguage } from '../../context/LanguageContext';
-import { Search, BookOpen, Layers, Zap, X, ChevronRight, CheckCircle2, Video, Users, Loader2 } from 'lucide-react';
+import { BookOpen, Layers, Zap, X, ChevronRight, CheckCircle2, Video, Users, Loader2 } from 'lucide-react';
 
 const PER_PAGE = 9; // 3 rows of 3 cards on desktop
 
@@ -20,6 +21,7 @@ export const CoursesPage: React.FC = () => {
     const activeCategory = searchParams.get('category') || '';
     const activeSearch = searchParams.get('search') || '';
     const activeType = searchParams.get('type') || '';
+    const activeYear = searchParams.get('year') || '';
     const [searchInput, setSearchInput] = useState(activeSearch);
     const [currentPage, setCurrentPage] = useState(1);
     const [lastPage, setLastPage] = useState(1);
@@ -110,6 +112,7 @@ export const CoursesPage: React.FC = () => {
             if (activeCategory) params.append('category', activeCategory);
             if (activeSearch) params.append('search', activeSearch);
             if (activeType === 'free' || activeType === 'paid') params.append('type', activeType);
+            if (activeYear) params.append('year', activeYear);
 
             const { data } = await apiClient.get(`/courses?${params.toString()}`);
             if (seq !== requestSeqRef.current) {
@@ -143,7 +146,7 @@ export const CoursesPage: React.FC = () => {
                 loadingMoreRef.current = false;
             }
         }
-    }, [activeCategory, activeSearch, activeType]);
+    }, [activeCategory, activeSearch, activeType, activeYear]);
 
     // Reset and load first rows whenever filters/search change
     useEffect(() => {
@@ -204,6 +207,14 @@ export const CoursesPage: React.FC = () => {
         setSearchParams(newParams);
     };
 
+    const handleSelectYear = (yearVal: string) => {
+        const newParams = new URLSearchParams(searchParams);
+        newParams.delete('page');
+        if (!yearVal) newParams.delete('year');
+        else newParams.set('year', yearVal);
+        setSearchParams(newParams);
+    };
+
     // Only delegate to custom PageBuilder layout if admin added blocks beyond the default seeded courses template
     const isCustomizedInBuilder = pageConfig &&
         Array.isArray(pageConfig.blocks) &&
@@ -228,7 +239,7 @@ export const CoursesPage: React.FC = () => {
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
             {/* Header & Search */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-slate-200/80 dark:border-slate-800 pb-8">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-slate-200/80 dark:border-slate-800 pb-8">
                 <div>
                     <div className="inline-flex items-center gap-2 text-xs font-bold text-sky-600 dark:text-sky-400 uppercase tracking-widest mb-2">
                         <Zap className="w-4 h-4" />
@@ -242,34 +253,16 @@ export const CoursesPage: React.FC = () => {
                     </p>
                 </div>
 
-                {/* Search Bar */}
-                <form onSubmit={handleSearchSubmit} className="relative max-w-md w-full">
-                    <input
-                        type="text"
-                        name="q"
-                        value={searchInput}
-                        onChange={(e) => setSearchInput(e.target.value)}
-                        placeholder={t.courses.searchPlaceholder}
-                        className="w-full pl-11 pr-10 py-3 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-hidden focus:ring-2 focus:ring-sky-500 text-sm shadow-2xs placeholder:text-slate-400 dark:placeholder:text-slate-500"
-                    />
-                    <Search className="w-5 h-5 text-slate-400 dark:text-slate-500 absolute left-3.5 top-3.5" />
-                    {searchInput && (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setSearchInput('');
-                                const newParams = new URLSearchParams(searchParams);
-                                newParams.delete('search');
-                                newParams.delete('page');
-                                setSearchParams(newParams);
-                            }}
-                            className="absolute right-3 top-3 p-0.5 text-slate-400 hover:text-slate-600 cursor-pointer"
-                            aria-label="Clear search"
-                        >
-                            <X className="w-4 h-4" />
-                        </button>
-                    )}
-                </form>
+                {/* Dark Course Search & Batch Year Filter Card */}
+                <CourseSearchCard
+                    searchValue={searchInput}
+                    onSearchChange={setSearchInput}
+                    activeYear={activeYear}
+                    onYearChange={handleSelectYear}
+                    onSubmit={handleSearchSubmit}
+                    placeholder="কোর্স খুঁজুন..."
+                    className="w-full lg:max-w-xl shrink-0"
+                />
             </div>
 
             {/* Category Filter Tabs */}
@@ -298,7 +291,7 @@ export const CoursesPage: React.FC = () => {
                                 {tp.label}
                             </button>
                         ))}
-                        {(activeCategory || activeType || activeSearch) && (
+                        {(activeCategory || activeType || activeSearch || activeYear) && (
                             <button
                                 type="button"
                                 onClick={() => {
