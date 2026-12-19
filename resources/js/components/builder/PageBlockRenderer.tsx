@@ -541,7 +541,7 @@ const CourseTabsBlock: React.FC<{ block: PageBlock; isBuilder?: boolean }> = ({ 
                                                     <span>•</span>
                                                     <span className="flex items-center gap-1">
                                                         <Users className="w-3.5 h-3.5 text-sky-500" />
-                                                        <span>{course.enrollments_count || 0} জন শিক্ষার্থী</span>
+                                                        <span>{((course.fake_enrollment_count || 0) + (course.enrollments_count || 0)).toLocaleString()} জন শিক্ষার্থী</span>
                                                     </span>
                                                 </div>
 
