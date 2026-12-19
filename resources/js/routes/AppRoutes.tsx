@@ -134,8 +134,10 @@ export const AppRoutes: React.FC = () => {
                 <Route path="/success-stories" element={<SuccessStoriesPage />} />
                 <Route path="/hsc-26-medical-success-story-page-1" element={<Navigate to="/success-stories" replace />} />
                 <Route path="/p/:slug" element={<CustomPageView />} />
+                <Route path="/about-us" element={<CustomPageView slugOverride="about-us" />} />
                 <Route path="/privacy-policy" element={<CustomPageView slugOverride="privacy-policy" />} />
                 <Route path="/terms" element={<CustomPageView slugOverride="terms" />} />
+                <Route path="/terms-and-conditions" element={<CustomPageView slugOverride="terms" />} />
                 <Route path="/refund-policy" element={<CustomPageView slugOverride="refund-policy" />} />
                 <Route path="/return-and-refund-policy" element={<CustomPageView slugOverride="refund-policy" />} />
                 <Route path="*" element={<NotFoundPage />} />

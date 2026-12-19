@@ -16,7 +16,7 @@ export const Footer: React.FC = () => {
     const tradeLicense = footer?.trade_license !== undefined ? footer.trade_license : 'TRAD/DSCC/022070/2025';
     const paymentBannerUrl = footer?.payment_banner_url !== undefined
         ? footer.payment_banner_url
-        : '/storage/wp-media/2026/02/Payment-Banner-5-1024x34.png';
+        : '/images/payment-banner.png';
 
     const bgColor = footer?.bg_color || '#0C0E14';
     const brandTitle = getLocalizedText(footer?.brand_title, footer?.brand_title_en, language)
