@@ -560,24 +560,38 @@ export const HomeBentoShowcaseSection: React.FC<{ settings?: Record<string, any>
 export const HomeProgramsTabsSection: React.FC<{ settings?: Record<string, any> }> = ({ settings = {} }) => {
     const location = useLocation();
     const [searchParams, setSearchParams] = useSearchParams();
-    const hashKey = location.hash.replace('#', '').toLowerCase() as BatchTabKey;
+    const tabs: { key: string; label: string }[] = useMemo(() => {
+        if (Array.isArray(settings?.tabs) && settings.tabs.length > 0) {
+            return settings.tabs.filter((t: any) => t && typeof t.key === 'string' && typeof t.label === 'string');
+        }
+        return BATCH_TABS;
+    }, [settings?.tabs]);
+
+    const hashKey = location.hash.replace('#', '').toLowerCase();
+    const paramTabKey = (searchParams.get('tab') || '').toLowerCase();
     const initialTab =
-        (searchParams.get('tab') as BatchTabKey) ||
-        (BATCH_TABS.some((t) => t.key === hashKey) ? hashKey : 'highlight');
-    const [activeTab, setActiveTab] = useState<BatchTabKey>(
-        BATCH_TABS.some((t) => t.key === initialTab) ? initialTab : 'highlight'
-    );
+        (tabs.some((t) => t.key === paramTabKey) ? paramTabKey : '') ||
+        (tabs.some((t) => t.key === hashKey) ? hashKey : '') ||
+        tabs[0]?.key ||
+        'highlight';
+    const [activeTab, setActiveTab] = useState<string>(initialTab);
     const [courses, setCourses] = useState<Course[]>([]);
 
     useEffect(() => {
-        const paramTab = searchParams.get('tab') as BatchTabKey | null;
-        const hashTab = location.hash.replace('#', '').toLowerCase() as BatchTabKey;
+        if (tabs.length > 0 && !tabs.some((t) => t.key === activeTab)) {
+            setActiveTab(tabs[0].key);
+        }
+    }, [tabs, activeTab]);
+
+    useEffect(() => {
+        const paramTab = (searchParams.get('tab') || '').toLowerCase();
+        const hashTab = location.hash.replace('#', '').toLowerCase();
         let shouldScroll = false;
 
-        if (paramTab && BATCH_TABS.some((t) => t.key === paramTab)) {
+        if (paramTab && tabs.some((t) => t.key === paramTab)) {
             setActiveTab(paramTab);
             if (location.hash === '#programs') shouldScroll = true;
-        } else if (hashTab && BATCH_TABS.some((t) => t.key === hashTab)) {
+        } else if (hashTab && tabs.some((t) => t.key === hashTab)) {
             setActiveTab(hashTab);
             shouldScroll = true;
         } else if (location.hash === '#programs') {
@@ -590,7 +604,7 @@ export const HomeProgramsTabsSection: React.FC<{ settings?: Record<string, any> 
                 if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }, 60);
         }
-    }, [searchParams, location.hash]);
+    }, [searchParams, location.hash, tabs]);
 
     useEffect(() => {
         apiClient
@@ -629,7 +643,7 @@ export const HomeProgramsTabsSection: React.FC<{ settings?: Record<string, any> 
         };
     }, [courses]);
 
-    const handleSelectTab = (key: BatchTabKey) => {
+    const handleSelectTab = (key: string) => {
         setActiveTab(key);
         setSearchParams({ tab: key }, { replace: true });
     };
@@ -647,7 +661,7 @@ export const HomeProgramsTabsSection: React.FC<{ settings?: Record<string, any> 
         if (customIds !== null) {
             const byId = new Map<number, Course>();
             for (const c of courses) {
-                byId.set(c.id, c);
+                byId.set(Number(c.id), c);
             }
             return customIds
                 .map((id) => byId.get(id))
@@ -666,7 +680,7 @@ export const HomeProgramsTabsSection: React.FC<{ settings?: Record<string, any> 
                     };
                 });
         }
-        return PROGRAM_TABS_DATA[activeTab] || PROGRAM_TABS_DATA.highlight;
+        return PROGRAM_TABS_DATA[activeTab as BatchTabKey] || [];
     }, [customIds, courses, activeTab]);
 
     return (
@@ -682,7 +696,7 @@ export const HomeProgramsTabsSection: React.FC<{ settings?: Record<string, any> 
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-10">
-                {BATCH_TABS.map((tab) => {
+                {tabs.map((tab) => {
                     const isActive = activeTab === tab.key;
                     return (
                         <button

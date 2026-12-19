@@ -1031,6 +1031,20 @@ export const AdminPageBuilderPage: React.FC = () => {
         }));
     };
 
+    const handleMergeSelectedSettings = (patch: Record<string, any>) => {
+        if (!selectedBlockId) return;
+        setBlocks(prev => prev.map(b => {
+            if (b.id !== selectedBlockId) return b;
+            return {
+                ...b,
+                settings: {
+                    ...b.settings,
+                    ...patch,
+                }
+            };
+        }));
+    };
+
     const selectedBlock = blocks.find(b => b.id === selectedBlockId);
 
     const publicUrl = page ? (page.slug === 'home' ? '/' : `/p/${page.slug}`) : '/';
@@ -2511,8 +2525,9 @@ export const AdminPageBuilderPage: React.FC = () => {
                                                         ))}
 
                                                         <HomeProgramsTabsEditor
+                                                            tabs={selectedBlock.settings.tabs}
                                                             tabCourses={selectedBlock.settings.tabCourses || {}}
-                                                            onChange={(nextTabCourses) => handleUpdateSelectedSettings('tabCourses', nextTabCourses)}
+                                                            onChangeAll={(patch) => handleMergeSelectedSettings(patch)}
                                                         />
                                                     </div>
                                                 )}
