@@ -43,11 +43,11 @@ export const CourseSearchCard: React.FC<CourseSearchCardProps> = ({
 
     return (
         <div
-            className={`bg-[#161e2e] border border-white/10 rounded-2xl p-4 sm:p-5 shadow-[0_14px_38px_-12px_rgba(2,6,23,0.6)] ${className}`}
+            className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs ${className}`}
         >
-            <form onSubmit={handleFormSubmit} className="space-y-4">
-                <div className="flex items-center gap-3 bg-[#182135] border border-white/15 focus-within:border-white/35 focus-within:ring-2 focus-within:ring-white/10 rounded-xl px-4 py-3 transition-all">
-                    <Search className="w-5 h-5 text-slate-400 shrink-0" />
+            <form onSubmit={handleFormSubmit} className="space-y-3.5">
+                <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 rounded-xl px-4 py-3 transition-all">
+                    <Search className="w-5 h-5 text-slate-400 dark:text-slate-500 shrink-0" />
                     <input
                         type="text"
                         name="q"
@@ -55,13 +55,13 @@ export const CourseSearchCard: React.FC<CourseSearchCardProps> = ({
                         value={searchValue}
                         onChange={(e) => onSearchChange(e.target.value)}
                         placeholder={placeholder}
-                        className="w-full bg-transparent text-white placeholder:text-slate-400 text-sm sm:text-base focus:outline-hidden"
+                        className="w-full bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm sm:text-base focus:outline-hidden"
                     />
                     {searchValue && (
                         <button
                             type="button"
                             onClick={() => onSearchChange('')}
-                            className="p-1 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer shrink-0"
+                            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors cursor-pointer shrink-0"
                             aria-label="Clear search"
                         >
                             <X className="w-4 h-4" />
@@ -77,10 +77,10 @@ export const CourseSearchCard: React.FC<CourseSearchCardProps> = ({
                                 key={opt.label}
                                 type="button"
                                 onClick={() => onYearChange(opt.value)}
-                                className={`px-6 py-1.5 sm:px-7 sm:py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                                className={`px-6 py-1.5 sm:px-7 sm:py-2 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                                     isActive
-                                        ? 'bg-[#d90429] hover:bg-[#c20324] text-white border border-[#d90429] shadow-[0_6px_18px_-4px_rgba(217,4,41,0.55)]'
-                                        : 'bg-[#1b2438]/75 hover:bg-[#232f49] text-slate-300 hover:text-white border border-white/15'
+                                        ? 'bg-[#e81140] hover:bg-[#cf0e38] text-white border border-[#e81140] shadow-xs'
+                                        : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-[#e81140] dark:hover:text-white border border-slate-200/80 dark:border-slate-700'
                                 }`}
                             >
                                 {opt.label}

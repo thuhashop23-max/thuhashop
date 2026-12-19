@@ -753,22 +753,28 @@ export const Navbar: React.FC = () => {
             {/* Quick Search Modal */}
             {searchModalOpen && (
                 <div
-                    className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/65 backdrop-blur-xs"
+                    className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 px-4 bg-black/60 backdrop-blur-xs"
                     onClick={(e) => {
                         if (e.target === e.currentTarget) {
                             setSearchModalOpen(false);
                         }
                     }}
                 >
-                    <div className="max-w-xl w-full relative animate-in fade-in zoom-in-95 duration-150">
-                        <button
-                            type="button"
-                            onClick={() => setSearchModalOpen(false)}
-                            className="absolute -top-10 right-0 p-1.5 text-slate-300 hover:text-white bg-white/10 hover:bg-white/20 rounded-full transition-colors cursor-pointer"
-                            aria-label="Close search"
-                        >
-                            <X className="w-5 h-5" />
-                        </button>
+                    <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 relative animate-in fade-in zoom-in-95 duration-150">
+                        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                            <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-white text-sm">
+                                <Search className="w-4 h-4 text-sky-600" />
+                                <span>কোর্স বা বিষয় খুঁজুন</span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setSearchModalOpen(false)}
+                                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg cursor-pointer"
+                                aria-label="Close search"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
 
                         <CourseSearchCard
                             searchValue={searchQuery}
@@ -778,13 +784,14 @@ export const Navbar: React.FC = () => {
                             onSubmit={handleSearchSubmit}
                             autoFocus
                             placeholder="কোর্স খুঁজুন..."
+                            className="mt-4 bg-transparent! border-0! shadow-none! p-0!"
                         >
                             {/* Live Suggestions as User Types or Selects Year */}
                             {(searchQuery.trim() !== '' || searchYear !== '') && (
                                 <div className="mt-4 space-y-3">
-                                    <div className="max-h-72 overflow-y-auto rounded-xl border border-white/10 bg-[#121927] divide-y divide-white/10">
+                                    <div className="max-h-72 overflow-y-auto rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 divide-y divide-slate-100 dark:divide-slate-800">
                                         {searchLoading ? (
-                                            <div className="flex items-center justify-center gap-2 py-6 text-xs font-semibold text-slate-400">
+                                            <div className="flex items-center justify-center gap-2 py-6 text-xs font-semibold text-slate-500 dark:text-slate-400">
                                                 <Loader2 className="w-4 h-4 animate-spin text-[#e81140]" />
                                                 <span>সামঞ্জস্যপূর্ণ কোর্স খোঁজা হচ্ছে...</span>
                                             </div>
@@ -800,9 +807,9 @@ export const Navbar: React.FC = () => {
                                                             key={course.id}
                                                             type="button"
                                                             onClick={() => handleSelectSearchCourse(course.slug)}
-                                                            className="w-full flex items-center gap-3 p-3 text-left hover:bg-white/[0.04] transition-colors cursor-pointer group"
+                                                            className="w-full flex items-center gap-3 p-3 text-left hover:bg-white dark:hover:bg-slate-900 transition-colors cursor-pointer group"
                                                         >
-                                                            <div className="w-16 h-10 rounded-lg bg-slate-800 overflow-hidden shrink-0 flex items-center justify-center">
+                                                            <div className="w-16 h-10 rounded-lg bg-slate-200 dark:bg-slate-800 overflow-hidden shrink-0 flex items-center justify-center">
                                                                 {thumb ? (
                                                                     <img src={thumb} alt={course.title} className="w-full h-full object-cover" />
                                                                 ) : (
@@ -810,25 +817,25 @@ export const Navbar: React.FC = () => {
                                                                 )}
                                                             </div>
                                                             <div className="min-w-0 flex-1">
-                                                                <p className="text-xs sm:text-sm font-bold text-white truncate group-hover:text-[#ff4d6d] transition-colors">
+                                                                <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate group-hover:text-[#e81140] transition-colors">
                                                                     {course.title}
                                                                 </p>
-                                                                <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                                                                <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                                                                     {course.categories && course.categories.length > 0 && (
                                                                         <span className="truncate">{course.categories[0].name}</span>
                                                                     )}
-                                                                    <span className="font-bold text-[#ff4d6d]">
+                                                                    <span className="font-bold text-[#e81140]">
                                                                         {course.price === 0 ? 'ফ্রি' : formatBDT(effectivePrice)}
                                                                     </span>
                                                                 </div>
                                                             </div>
-                                                            <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-[#ff4d6d] shrink-0" />
+                                                            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#e81140] shrink-0" />
                                                         </button>
                                                     );
                                                 })}
                                             </>
                                         ) : (
-                                            <div className="py-6 text-center text-xs text-slate-400">
+                                            <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
                                                 কোনো কোর্স পাওয়া যায়নি
                                             </div>
                                         )}
@@ -846,7 +853,7 @@ export const Navbar: React.FC = () => {
                                                 setSearchQuery('');
                                                 setSearchYear('');
                                             }}
-                                            className="w-full py-2.5 bg-[#d90429] hover:bg-[#c20324] text-white font-bold rounded-xl text-xs sm:text-sm shadow-md transition-all cursor-pointer"
+                                            className="w-full py-3 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-2xl text-xs sm:text-sm shadow-md transition-all cursor-pointer"
                                         >
                                             {searchTotal > searchResults.length
                                                 ? `সব ${searchTotal}টি ফলাফল দেখুন`
