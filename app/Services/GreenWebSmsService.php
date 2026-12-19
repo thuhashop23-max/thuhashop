@@ -46,6 +46,12 @@ class GreenWebSmsService
             ];
         }
 
+        // Always ensure every SMS starts with [EdGenie]
+        $message = trim($message);
+        if (! str_starts_with($message, '[EdGenie]')) {
+            $message = '[EdGenie] ' . $message;
+        }
+
         // GreenWeb standard recipient format: 8801XXXXXXXXX or 01XXXXXXXXX
         $recipient = ltrim($normalizedPhone, '+');
 

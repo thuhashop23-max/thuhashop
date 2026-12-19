@@ -149,7 +149,7 @@ class OtpController extends Controller
             'payload' => $existingPayload,
         ]);
 
-        $smsMessage = "Novonex Academy-তে আপনার নতুন OTP কোড হল: {$otpCode}। এটি {$smsSettings->otp_expiration_minutes} মিনিট কার্যকর থাকবে।";
+        $smsMessage = "[EdGenie] আপনার নতুন OTP কোড হল: {$otpCode}। এটি {$smsSettings->otp_expiration_minutes} মিনিট কার্যকর থাকবে।";
         $smsService->sendSms($normalizedPhone, $smsMessage);
 
         return response()->json([
@@ -207,7 +207,7 @@ class OtpController extends Controller
             'payload' => ['purpose' => 'exam_phone_verification', 'user_id' => $user->id],
         ]);
 
-        $smsMessage = "EdGenie পরীক্ষা ভেরিফিকেশন OTP কোড: {$otpCode}। এটি {$expMinutes} মিনিট কার্যকর থাকবে।";
+        $smsMessage = "[EdGenie] পরীক্ষা ভেরিফিকেশন OTP কোড: {$otpCode}। এটি {$expMinutes} মিনিট কার্যকর থাকবে।";
         $smsService->sendSms($normalizedPhone, $smsMessage);
 
         return response()->json([
