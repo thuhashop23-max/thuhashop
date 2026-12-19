@@ -2,11 +2,22 @@ import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { HomePage } from '../pages/public/HomePage';
+import { isDynamicImportError, reloadOnceForStaleChunk } from '../components/shared/AppErrorBoundary';
 
 const lazyNamed = <T extends React.ComponentType<any>>(
     loader: () => Promise<Record<string, any>>,
     exportName: string
-) => lazy(() => loader().then((m) => ({ default: m[exportName] as T })));
+) =>
+    lazy(() =>
+        loader()
+            .then((m) => ({ default: m[exportName] as T }))
+            .catch((err) => {
+                if (isDynamicImportError(err)) {
+                    reloadOnceForStaleChunk();
+                }
+                throw err;
+            })
+    );
 
 // Layouts (lazy-loaded only when entering dashboards)
 const DashboardLayout = lazyNamed(() => import('../layouts/DashboardLayout'), 'DashboardLayout');

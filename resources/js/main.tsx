@@ -7,10 +7,17 @@ import { LanguageProvider } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { SettingsProvider } from './context/SettingsContext';
 import { AppRoutes } from './routes/AppRoutes';
+import { AppErrorBoundary, reloadOnceForStaleChunk } from './components/shared/AppErrorBoundary';
 import { captureReferralFromUrl } from './utils/referralTracker';
 
 // Capture any incoming referral parameter (?ref=CODE)
 captureReferralFromUrl();
+
+// Auto-recover when Vite encounters a stale hashed chunk right after a deploy
+window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault();
+    reloadOnceForStaleChunk();
+});
 
 const queryClient = new QueryClient({
     defaultOptions: {
@@ -32,7 +39,9 @@ if (rootElement) {
                         <ThemeProvider>
                             <LanguageProvider>
                                 <AuthProvider>
-                                    <AppRoutes />
+                                    <AppErrorBoundary>
+                                        <AppRoutes />
+                                    </AppErrorBoundary>
                                 </AuthProvider>
                             </LanguageProvider>
                         </ThemeProvider>
