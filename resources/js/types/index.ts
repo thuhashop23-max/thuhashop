@@ -29,6 +29,10 @@ export interface User {
     phone: string;
     email: string;
     registration_number?: string | null;
+    guardian_phone?: string | null;
+    guardian_address?: string | null;
+    t_shirt_size?: string | null;
+    date_of_birth?: string | null;
     role: UserRole;
     custom_role_id?: number | null;
     custom_role?: Role | null;

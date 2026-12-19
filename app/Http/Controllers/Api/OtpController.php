@@ -104,16 +104,7 @@ class OtpController extends Controller
             return response()->json([
                 'message' => 'ওটিপি সফলভাবে যাচাই হয়েছে এবং অ্যাকাউন্ট সক্রিয় হয়েছে।',
                 'token' => $token,
-                'user' => [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'phone' => $user->phone,
-                    'phone_verified_at' => $user->phone_verified_at,
-                    'registration_number' => $user->registration_number,
-                    'email' => $user->email,
-                    'role' => $user->role,
-                    'status' => $user->status,
-                ],
+                'user' => AuthController::formatUserPayload($user),
             ]);
         }
 

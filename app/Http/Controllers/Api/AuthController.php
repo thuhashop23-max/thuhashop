@@ -198,18 +198,7 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'সফলভাবে লগইন হয়েছে।',
             'token' => $token,
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'phone' => $user->phone,
-                'phone_verified_at' => $user->phone_verified_at,
-                'registration_number' => $user->registration_number,
-                'email' => $user->email,
-                'role' => $user->role,
-                'custom_role_id' => $user->custom_role_id,
-                'custom_role' => $user->customRole,
-                'status' => $user->status,
-            ],
+            'user' => self::formatUserPayload($user),
         ]);
     }
 
@@ -285,16 +274,7 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'রেজিস্ট্রেশন সফলভাবে সম্পন্ন হয়েছে।',
             'token' => $token,
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'phone' => $user->phone,
-                'phone_verified_at' => $user->phone_verified_at,
-                'registration_number' => $user->registration_number,
-                'email' => $user->email,
-                'role' => $user->role,
-                'status' => $user->status,
-            ],
+            'user' => self::formatUserPayload($user),
         ], 201);
     }
 
@@ -303,21 +283,35 @@ class AuthController extends Controller
         $user = $request->user();
 
         return response()->json([
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'phone' => $user->phone,
-                'phone_verified_at' => $user->phone_verified_at,
-                'registration_number' => $user->registration_number,
-                'email' => $user->email,
-                'role' => $user->role,
-                'custom_role_id' => $user->custom_role_id,
-                'custom_role' => $user->customRole,
-                'status' => $user->status,
-                'enrolled_courses_count' => $user->enrolledCourses()->count(),
-                'unread_notifications_count' => $user->unreadNotifications()->count(),
-            ],
+            'user' => self::formatUserPayload($user, true),
         ]);
+    }
+
+    public static function formatUserPayload(User $user, bool $withCounts = false): array
+    {
+        $payload = [
+            'id' => $user->id,
+            'name' => $user->name,
+            'phone' => $user->phone,
+            'phone_verified_at' => $user->phone_verified_at,
+            'registration_number' => $user->registration_number,
+            'email' => $user->email,
+            'guardian_phone' => $user->guardian_phone,
+            'guardian_address' => $user->guardian_address,
+            't_shirt_size' => $user->t_shirt_size,
+            'date_of_birth' => $user->date_of_birth ? $user->date_of_birth->format('Y-m-d') : null,
+            'role' => $user->role,
+            'custom_role_id' => $user->custom_role_id,
+            'custom_role' => $user->customRole,
+            'status' => $user->status,
+        ];
+
+        if ($withCounts) {
+            $payload['enrolled_courses_count'] = $user->enrolledCourses()->count();
+            $payload['unread_notifications_count'] = $user->unreadNotifications()->count();
+        }
+
+        return $payload;
     }
 
     public function logout(Request $request): JsonResponse
@@ -557,29 +551,65 @@ class AuthController extends Controller
     public function updateProfile(Request $request): JsonResponse
     {
         $user = $request->user();
+        User::ensureProfileColumnsExist();
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'guardian_phone' => ['nullable', 'string', 'max:30'],
+            'guardian_address' => ['nullable', 'string', 'max:500'],
+            't_shirt_size' => ['nullable', 'string', 'in:S,M,L,XL,XXL,3XL'],
+            'date_of_birth' => ['nullable', 'date', 'before:today'],
+        ], [
+            't_shirt_size.in' => 'অনুগ্রহ করে সঠিক টি-শার্ট সাইজ নির্বাচন করুন।',
+            'date_of_birth.before' => 'জন্ম তারিখ আজকের তারিখের আগে হতে হবে।',
         ]);
+
+        $rawGuardianPhone = $request->input('guardian_phone');
+        $normalizedGuardianPhone = null;
+        if (! blank($rawGuardianPhone)) {
+            if (! preg_match('/^\+?[0-9\s\-()]{8,20}$/', trim((string) $rawGuardianPhone))) {
+                return response()->json([
+                    'message' => 'অনুগ্রহ করে অভিভাবকের সঠিক ফোন নম্বর দিন।',
+                    'errors' => ['guardian_phone' => ['অভিভাবকের সঠিক ফোন নম্বর দিন।']],
+                ], 422);
+            }
+            $normalizedGuardianPhone = User::normalizeGuardianPhone((string) $rawGuardianPhone);
+        }
+
+        // Strict policy: once a student saves guardian_phone, only an admin may modify it
+        if ($user->role === User::ROLE_STUDENT && ! empty($user->guardian_phone)) {
+            if ($request->has('guardian_phone') && $normalizedGuardianPhone !== $user->guardian_phone) {
+                return response()->json([
+                    'message' => 'অভিভাবকের ফোন নম্বর একবার সংরক্ষণ করার পর শুধুমাত্র অ্যাডমিন পরিবর্তন করতে পারবেন।',
+                    'errors' => ['guardian_phone' => ['শুধুমাত্র অ্যাডমিন অভিভাবকের ফোন নম্বর পরিবর্তন করতে পারবেন।']],
+                ], 403);
+            }
+            $guardianPhoneToSave = $user->guardian_phone;
+        } else {
+            $guardianPhoneToSave = $request->has('guardian_phone')
+                ? $normalizedGuardianPhone
+                : $user->guardian_phone;
+        }
 
         $user->update([
             'name' => $validated['name'],
             'email' => $validated['email'],
+            'guardian_phone' => $guardianPhoneToSave,
+            'guardian_address' => array_key_exists('guardian_address', $validated)
+                ? (filled($validated['guardian_address']) ? trim((string) $validated['guardian_address']) : null)
+                : $user->guardian_address,
+            't_shirt_size' => array_key_exists('t_shirt_size', $validated)
+                ? (filled($validated['t_shirt_size']) ? $validated['t_shirt_size'] : null)
+                : $user->t_shirt_size,
+            'date_of_birth' => array_key_exists('date_of_birth', $validated)
+                ? ($validated['date_of_birth'] ?: null)
+                : $user->date_of_birth,
         ]);
 
         return response()->json([
             'message' => 'প্রোফাইল তথ্য সফলভাবে আপডেট হয়েছে।',
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'phone' => $user->phone,
-                'phone_verified_at' => $user->phone_verified_at,
-                'registration_number' => $user->registration_number,
-                'email' => $user->email,
-                'role' => $user->role,
-                'status' => $user->status,
-            ],
+            'user' => self::formatUserPayload($user->fresh()),
         ]);
     }
 

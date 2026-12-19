@@ -31,7 +31,10 @@ import {
     ClipboardList,
     ShoppingCart,
     Share2,
-    Award
+    Award,
+    MapPin,
+    Shirt,
+    Edit3
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Modal } from '../../components/ui/Modal';
@@ -95,6 +98,14 @@ export const AdminUsersPage: React.FC = () => {
     const [userDetails, setUserDetails] = useState<any | null>(null);
     const [activeDetailTab, setActiveDetailTab] = useState<'courses' | 'orders' | 'exams' | 'instructed' | 'teacher_profile'>('courses');
     const [savingTeacherProfile, setSavingTeacherProfile] = useState(false);
+    const [editingProfileInfo, setEditingProfileInfo] = useState(false);
+    const [savingProfileInfo, setSavingProfileInfo] = useState(false);
+    const [adminProfileForm, setAdminProfileForm] = useState({
+        guardian_phone: '',
+        guardian_address: '',
+        t_shirt_size: '',
+        date_of_birth: '',
+    });
     const [teacherProfileForm, setTeacherProfileForm] = useState({
         designation: '',
         institution: '',
@@ -309,6 +320,13 @@ export const AdminUsersPage: React.FC = () => {
         setUserDetails(u);
         setDetailsModalOpen(true);
         setLoadingDetails(true);
+        setEditingProfileInfo(false);
+        setAdminProfileForm({
+            guardian_phone: u.guardian_phone || '',
+            guardian_address: u.guardian_address || '',
+            t_shirt_size: u.t_shirt_size || '',
+            date_of_birth: u.date_of_birth ? String(u.date_of_birth).slice(0, 10) : '',
+        });
         setActiveDetailTab(u.role === 'teacher' ? 'teacher_profile' : 'courses');
         setTeacherProfileForm({
             designation: (u as any).teacher_profile?.designation || '',
@@ -321,6 +339,12 @@ export const AdminUsersPage: React.FC = () => {
         try {
             const { data } = await apiClient.get(`/admin/users/${u.id}`);
             setUserDetails(data.user);
+            setAdminProfileForm({
+                guardian_phone: data.user.guardian_phone || '',
+                guardian_address: data.user.guardian_address || '',
+                t_shirt_size: data.user.t_shirt_size || '',
+                date_of_birth: data.user.date_of_birth ? String(data.user.date_of_birth).slice(0, 10) : '',
+            });
             if (data.user.teacher_profile) {
                 setTeacherProfileForm({
                     designation: data.user.teacher_profile.designation || '',
@@ -355,6 +379,36 @@ export const AdminUsersPage: React.FC = () => {
             alert(err.response?.data?.message || 'Failed to update instructor profile.');
         } finally {
             setSavingTeacherProfile(false);
+        }
+    };
+
+    const handleSaveAdminUserProfile = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!userDetails) return;
+        setSavingProfileInfo(true);
+        try {
+            const { data } = await apiClient.put(`/admin/users/${userDetails.id}`, {
+                guardian_phone: adminProfileForm.guardian_phone.trim() || null,
+                guardian_address: adminProfileForm.guardian_address.trim() || null,
+                t_shirt_size: adminProfileForm.t_shirt_size || null,
+                date_of_birth: adminProfileForm.date_of_birth || null,
+            });
+            setUserDetails((prev: any) => ({
+                ...prev,
+                guardian_phone: data.user.guardian_phone,
+                guardian_address: data.user.guardian_address,
+                t_shirt_size: data.user.t_shirt_size,
+                date_of_birth: data.user.date_of_birth,
+            }));
+            setUsers((prev) =>
+                prev.map((u) => (u.id === userDetails.id ? { ...u, ...data.user } : u))
+            );
+            setEditingProfileInfo(false);
+            alert(data.message || 'Student profile details updated successfully.');
+        } catch (err: any) {
+            alert(err.response?.data?.message || 'Failed to update student profile details.');
+        } finally {
+            setSavingProfileInfo(false);
         }
     };
 
@@ -1097,7 +1151,14 @@ export const AdminUsersPage: React.FC = () => {
                                     </div>
                                 </div>
 
-                                <div className="flex items-center gap-2 self-start sm:self-center">
+                                <div className="flex items-center gap-2 self-start sm:self-center flex-wrap">
+                                    <button
+                                        onClick={() => setEditingProfileInfo((v) => !v)}
+                                        className="px-3 py-1.5 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 border border-sky-200 dark:border-sky-800 rounded-xl text-xs font-bold text-sky-700 dark:text-sky-300 shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                                    >
+                                        <Edit3 className="w-3.5 h-3.5" />
+                                        <span>{editingProfileInfo ? 'Close Edit' : 'Edit Profile Info'}</span>
+                                    </button>
                                     <button
                                         onClick={() => {
                                             openRoleModal(userDetails);
@@ -1164,6 +1225,131 @@ export const AdminUsersPage: React.FC = () => {
                                     </div>
                                 </div>
                             </div>
+
+                            {/* Guardian & Personal Info Summary */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-200/60 dark:border-slate-700/60 text-xs">
+                                <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                                    <Phone className="w-4 h-4 text-emerald-500 shrink-0" />
+                                    <div className="min-w-0">
+                                        <span className="block text-[10px] text-slate-400">অভিভাবকের ফোন</span>
+                                        <span className="font-mono font-bold truncate block">
+                                            {userDetails.guardian_phone || 'Not provided'}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                                    <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
+                                    <div className="min-w-0">
+                                        <span className="block text-[10px] text-slate-400">অভিভাবকের ঠিকানা</span>
+                                        <span className="font-semibold truncate block" title={userDetails.guardian_address || ''}>
+                                            {userDetails.guardian_address || 'Not provided'}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                                    <Shirt className="w-4 h-4 text-purple-500 shrink-0" />
+                                    <div>
+                                        <span className="block text-[10px] text-slate-400">টি-শার্ট সাইজ</span>
+                                        <span className="font-bold">
+                                            {userDetails.t_shirt_size || 'Not provided'}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                                    <Calendar className="w-4 h-4 text-teal-500 shrink-0" />
+                                    <div>
+                                        <span className="block text-[10px] text-slate-400">জন্ম তারিখ</span>
+                                        <span className="font-semibold">
+                                            {userDetails.date_of_birth ? String(userDetails.date_of_birth).slice(0, 10) : 'Not provided'}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Admin Edit Guardian & Profile Info Form */}
+                            {editingProfileInfo && (
+                                <form onSubmit={handleSaveAdminUserProfile} className="pt-4 border-t border-slate-200/80 dark:border-slate-700 space-y-3">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                                                অভিভাবকের ফোন নম্বর (শুধুমাত্র অ্যাডমিন পরিবর্তনযোগ্য)
+                                            </label>
+                                            <input
+                                                type="text"
+                                                value={adminProfileForm.guardian_phone}
+                                                onChange={(e) => setAdminProfileForm((p) => ({ ...p, guardian_phone: e.target.value }))}
+                                                placeholder="01XXXXXXXXX"
+                                                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                                                অভিভাবকের ঠিকানা
+                                            </label>
+                                            <input
+                                                type="text"
+                                                value={adminProfileForm.guardian_address}
+                                                onChange={(e) => setAdminProfileForm((p) => ({ ...p, guardian_address: e.target.value }))}
+                                                placeholder="ঠিকানা..."
+                                                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                                                টি-শার্ট সাইজ
+                                            </label>
+                                            <select
+                                                value={adminProfileForm.t_shirt_size}
+                                                onChange={(e) => setAdminProfileForm((p) => ({ ...p, t_shirt_size: e.target.value }))}
+                                                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
+                                            >
+                                                <option value="">নির্বাচন করুন</option>
+                                                <option value="S">S</option>
+                                                <option value="M">M</option>
+                                                <option value="L">L</option>
+                                                <option value="XL">XL</option>
+                                                <option value="XXL">XXL</option>
+                                                <option value="3XL">3XL</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                                                জন্ম তারিখ
+                                            </label>
+                                            <input
+                                                type="date"
+                                                value={adminProfileForm.date_of_birth}
+                                                onChange={(e) => setAdminProfileForm((p) => ({ ...p, date_of_birth: e.target.value }))}
+                                                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="flex justify-end gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setEditingProfileInfo(false)}
+                                            className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-600 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            type="submit"
+                                            disabled={savingProfileInfo}
+                                            className="px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                                        >
+                                            {savingProfileInfo && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                                            <span>Save Info</span>
+                                        </button>
+                                    </div>
+                                </form>
+                            )}
                         </div>
 
                         {/* Navigation Tabs */}

@@ -351,6 +351,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('users', [AdminUserController::class, 'index']);
         Route::post('users', [AdminUserController::class, 'store']);
         Route::get('users/{user}', [AdminUserController::class, 'show']);
+        Route::put('users/{user}', [AdminUserController::class, 'update']);
         Route::post('users/{user}/role', [AdminUserController::class, 'changeRole']);
         Route::post('users/{user}/status', [AdminUserController::class, 'toggleStatus']);
         Route::put('users/{user}/teacher-profile', [AdminUserController::class, 'updateTeacherProfile']);

@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class AdminUserController extends Controller
 {
@@ -32,10 +33,13 @@ class AdminUserController extends Controller
             $query->where(function ($q) use ($search, $digits) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('phone', 'like', "%{$search}%")
+                  ->orWhere('guardian_phone', 'like', "%{$search}%")
+                  ->orWhere('registration_number', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%");
 
                 if (! empty($digits)) {
-                    $q->orWhere('phone', 'like', "%{$digits}%");
+                    $q->orWhere('phone', 'like', "%{$digits}%")
+                      ->orWhere('guardian_phone', 'like', "%{$digits}%");
                 }
             });
         }
@@ -181,6 +185,10 @@ class AdminUserController extends Controller
             'role' => ['required', 'string'],
             'custom_role_id' => ['nullable'],
             'status' => ['nullable', 'in:active,inactive'],
+            'guardian_phone' => ['nullable', 'string', 'max:30'],
+            'guardian_address' => ['nullable', 'string', 'max:500'],
+            't_shirt_size' => ['nullable', 'string', 'in:S,M,L,XL,XXL,3XL'],
+            'date_of_birth' => ['nullable', 'date', 'before:today'],
         ], [
             'name.required' => 'ব্যবহারকারীর পুরো নাম আবশ্যক।',
             'phone.required' => 'মোবাইল নম্বর আবশ্যক।',
@@ -208,6 +216,10 @@ class AdminUserController extends Controller
         $user = User::create([
             'name' => trim($validated['name']),
             'phone' => $normalizedPhone,
+            'guardian_phone' => User::normalizeGuardianPhone($validated['guardian_phone'] ?? null),
+            'guardian_address' => filled($validated['guardian_address'] ?? null) ? trim((string) $validated['guardian_address']) : null,
+            't_shirt_size' => filled($validated['t_shirt_size'] ?? null) ? $validated['t_shirt_size'] : null,
+            'date_of_birth' => $validated['date_of_birth'] ?? null,
             'email' => strtolower(trim($validated['email'])),
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'],
@@ -239,6 +251,80 @@ class AdminUserController extends Controller
             'message' => 'নতুন ব্যবহারকারী সফলভাবে তৈরি করা হয়েছে।',
             'user' => $user->load(['teacherProfile'])->loadCount(['enrollments', 'instructedCourses']),
         ], 201);
+    }
+
+    /**
+     * Admin update user profile details (including guardian phone, address, t-shirt size, DOB)
+     */
+    public function update(Request $request, User $user): JsonResponse
+    {
+        User::ensureProfileColumnsExist();
+
+        $validated = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'guardian_phone' => ['nullable', 'string', 'max:30'],
+            'guardian_address' => ['nullable', 'string', 'max:500'],
+            't_shirt_size' => ['nullable', 'string', 'in:S,M,L,XL,XXL,3XL'],
+            'date_of_birth' => ['nullable', 'date', 'before:today'],
+        ], [
+            't_shirt_size.in' => 'অনুগ্রহ করে সঠিক টি-শার্ট সাইজ নির্বাচন করুন।',
+            'date_of_birth.before' => 'জন্ম তারিখ আজকের তারিখের আগে হতে হবে।',
+        ]);
+
+        $rawGuardianPhone = $request->input('guardian_phone');
+        $normalizedGuardianPhone = null;
+        if (! blank($rawGuardianPhone)) {
+            if (! preg_match('/^\+?[0-9\s\-()]{8,20}$/', trim((string) $rawGuardianPhone))) {
+                return response()->json([
+                    'message' => 'অনুগ্রহ করে অভিভাবকের সঠিক ফোন নম্বর দিন।',
+                    'errors' => ['guardian_phone' => ['অভিভাবকের সঠিক ফোন নম্বর দিন।']],
+                ], 422);
+            }
+            $normalizedGuardianPhone = User::normalizeGuardianPhone((string) $rawGuardianPhone);
+        }
+
+        $oldValues = [
+            'name' => $user->name,
+            'email' => $user->email,
+            'guardian_phone' => $user->guardian_phone,
+            'guardian_address' => $user->guardian_address,
+            't_shirt_size' => $user->t_shirt_size,
+            'date_of_birth' => $user->date_of_birth ? $user->date_of_birth->format('Y-m-d') : null,
+        ];
+
+        $updates = [];
+        if (array_key_exists('name', $validated)) {
+            $updates['name'] = trim($validated['name']);
+        }
+        if (array_key_exists('email', $validated)) {
+            $updates['email'] = strtolower(trim($validated['email']));
+        }
+        if ($request->exists('guardian_phone')) {
+            $updates['guardian_phone'] = $normalizedGuardianPhone;
+        }
+        if ($request->exists('guardian_address')) {
+            $updates['guardian_address'] = filled($validated['guardian_address'] ?? null)
+                ? trim((string) $validated['guardian_address'])
+                : null;
+        }
+        if ($request->exists('t_shirt_size')) {
+            $updates['t_shirt_size'] = filled($validated['t_shirt_size'] ?? null)
+                ? $validated['t_shirt_size']
+                : null;
+        }
+        if ($request->exists('date_of_birth')) {
+            $updates['date_of_birth'] = $validated['date_of_birth'] ?: null;
+        }
+
+        $user->update($updates);
+
+        AuditLog::log('user_profile_updated_by_admin', 'User', $user->id, $oldValues, $updates);
+
+        return response()->json([
+            'message' => 'শিক্ষার্থীর প্রোফাইল তথ্য সফলভাবে আপডেট করা হয়েছে।',
+            'user' => $user->fresh(['teacherProfile', 'customRole'])->loadCount(['enrollments', 'instructedCourses']),
+        ]);
     }
 
     /**

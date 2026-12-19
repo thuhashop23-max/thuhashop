@@ -29,6 +29,10 @@ class User extends Authenticatable
         'phone',
         'phone_verified_at',
         'registration_number',
+        'guardian_phone',
+        'guardian_address',
+        't_shirt_size',
+        'date_of_birth',
         'email',
         'password',
         'role',
@@ -52,29 +56,64 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
+            'date_of_birth' => 'date:Y-m-d',
             'password' => 'hashed',
         ];
     }
 
     public static function booted(): void
     {
-        if (Schema::hasTable('users')) {
-            try {
-                if (! Schema::hasColumn('users', 'registration_number')) {
-                    Schema::table('users', function (Blueprint $table) {
-                        $table->string('registration_number', 50)->nullable()->unique()->after('phone');
-                    });
-                }
-            } catch (\Throwable $e) {
-                // Column exists or lacked DDL privileges
-            }
-        }
+        self::ensureProfileColumnsExist();
 
         static::creating(function (User $user) {
             if (empty($user->registration_number)) {
                 $user->registration_number = self::generateUniqueRegistrationNumber();
             }
         });
+    }
+
+    protected static bool $profileColumnsEnsured = false;
+
+    public static function ensureProfileColumnsExist(): void
+    {
+        if (self::$profileColumnsEnsured) {
+            return;
+        }
+        self::$profileColumnsEnsured = true;
+
+        if (! Schema::hasTable('users')) {
+            return;
+        }
+
+        try {
+            if (! Schema::hasColumn('users', 'registration_number')) {
+                Schema::table('users', function (Blueprint $table) {
+                    $table->string('registration_number', 50)->nullable()->unique()->after('phone');
+                });
+            }
+            if (! Schema::hasColumn('users', 'guardian_phone')) {
+                Schema::table('users', function (Blueprint $table) {
+                    $table->string('guardian_phone', 30)->nullable()->after('phone');
+                });
+            }
+            if (! Schema::hasColumn('users', 'guardian_address')) {
+                Schema::table('users', function (Blueprint $table) {
+                    $table->string('guardian_address', 500)->nullable()->after('guardian_phone');
+                });
+            }
+            if (! Schema::hasColumn('users', 't_shirt_size')) {
+                Schema::table('users', function (Blueprint $table) {
+                    $table->string('t_shirt_size', 20)->nullable()->after('guardian_address');
+                });
+            }
+            if (! Schema::hasColumn('users', 'date_of_birth')) {
+                Schema::table('users', function (Blueprint $table) {
+                    $table->date('date_of_birth')->nullable()->after('t_shirt_size');
+                });
+            }
+        } catch (\Throwable $e) {
+            // Column exists or lacked DDL privileges
+        }
     }
 
     public static function generateUniqueRegistrationNumber(): string
@@ -198,6 +237,24 @@ class User extends Authenticatable
         $normalized = self::normalizePhone($phone);
 
         return is_string($normalized) && preg_match('/^\+8801[3-9]\d{8}$/', $normalized) === 1;
+    }
+
+    /**
+     * Normalize an optional guardian phone number (BD numbers normalized to +8801..., other valid phone strings preserved).
+     */
+    public static function normalizeGuardianPhone(?string $phone): ?string
+    {
+        if (blank($phone)) {
+            return null;
+        }
+
+        $trimmed = trim((string) $phone);
+        $normalizedBd = self::normalizePhone($trimmed);
+        if ($normalizedBd !== null && self::isValidPhoneNumber($normalizedBd)) {
+            return $normalizedBd;
+        }
+
+        return $trimmed;
     }
 
     // Courses taught by this user (Many-to-Many)

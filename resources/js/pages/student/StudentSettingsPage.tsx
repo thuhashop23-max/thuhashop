@@ -57,6 +57,10 @@ export const StudentSettingsPage: React.FC<StudentSettingsPageProps> = ({ defaul
     // Profile form state
     const [name, setName] = useState(user?.name || '');
     const [email, setEmail] = useState(user?.email || '');
+    const [guardianPhone, setGuardianPhone] = useState(user?.guardian_phone || '');
+    const [guardianAddress, setGuardianAddress] = useState(user?.guardian_address || '');
+    const [tShirtSize, setTShirtSize] = useState(user?.t_shirt_size || '');
+    const [dateOfBirth, setDateOfBirth] = useState(user?.date_of_birth ? String(user.date_of_birth).slice(0, 10) : '');
     const [profileLoading, setProfileLoading] = useState(false);
     const [profileSuccessMsg, setProfileSuccessMsg] = useState('');
     const [profileErrorMsg, setProfileErrorMsg] = useState('');
@@ -76,6 +80,10 @@ export const StudentSettingsPage: React.FC<StudentSettingsPageProps> = ({ defaul
         if (user) {
             setName(user.name || '');
             setEmail(user.email || '');
+            setGuardianPhone(user.guardian_phone || '');
+            setGuardianAddress(user.guardian_address || '');
+            setTShirtSize(user.t_shirt_size || '');
+            setDateOfBirth(user.date_of_birth ? String(user.date_of_birth).slice(0, 10) : '');
         }
     }, [user]);
 
@@ -143,10 +151,18 @@ export const StudentSettingsPage: React.FC<StudentSettingsPageProps> = ({ defaul
         setProfileErrorMsg('');
 
         try {
-            const { data } = await apiClient.put('/user/profile', {
+            const payload: Record<string, any> = {
                 name,
-                email
-            });
+                email,
+                guardian_address: guardianAddress.trim() || null,
+                t_shirt_size: tShirtSize || null,
+                date_of_birth: dateOfBirth || null,
+            };
+            const isGuardianPhoneLocked = user?.role === 'student' && Boolean(user?.guardian_phone);
+            if (!isGuardianPhoneLocked) {
+                payload.guardian_phone = guardianPhone.trim() || null;
+            }
+            const { data } = await apiClient.put('/user/profile', payload);
             setProfileSuccessMsg(data.message || 'প্রোফাইল সফলভাবে আপডেট হয়েছে!');
             if (updateUser && data.user) {
                 updateUser(data.user);
@@ -440,7 +456,7 @@ export const StudentSettingsPage: React.FC<StudentSettingsPageProps> = ({ defaul
                 <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
                     <div>
                         <h3 className="text-base font-black text-slate-900">ব্যক্তিগত তথ্য</h3>
-                        <p className="text-xs text-slate-500">আপনার নাম ও ইমেইল ঠিকানা আপডেট করুন</p>
+                        <p className="text-xs text-slate-500">আপনার প্রোফাইল ও অভিভাবকের তথ্য আপডেট করুন</p>
                     </div>
 
                     {profileSuccessMsg && (
@@ -527,6 +543,94 @@ export const StudentSettingsPage: React.FC<StudentSettingsPageProps> = ({ defaul
                                 className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:outline-hidden transition-all"
                                 placeholder="yourname@gmail.com"
                             />
+                        </div>
+
+                        {/* Guardian Phone Number (Student can add once; only Admin can change afterwards) */}
+                        <div>
+                            <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                                <span>অভিভাবকের ফোন নম্বর</span>
+                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                                    user?.role === 'student' && Boolean(user?.guardian_phone)
+                                        ? 'text-amber-700 bg-amber-50 border border-amber-200'
+                                        : 'text-slate-500 bg-slate-100'
+                                }`}>
+                                    {user?.role === 'student' && Boolean(user?.guardian_phone) ? 'শুধুমাত্র অ্যাডমিন পরিবর্তনযোগ্য' : 'ঐচ্ছিক'}
+                                </span>
+                            </label>
+                            <div className="relative">
+                                <input
+                                    type="tel"
+                                    disabled={user?.role === 'student' && Boolean(user?.guardian_phone)}
+                                    value={guardianPhone}
+                                    onChange={(e) => setGuardianPhone(e.target.value)}
+                                    placeholder="01XXXXXXXXX"
+                                    className={`w-full px-4 py-2.5 rounded-xl border text-sm font-medium transition-all ${
+                                        user?.role === 'student' && Boolean(user?.guardian_phone)
+                                            ? 'border-slate-200 bg-slate-50 text-slate-500 cursor-not-allowed'
+                                            : 'border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:outline-hidden'
+                                    }`}
+                                />
+                                {user?.role === 'student' && Boolean(user?.guardian_phone) && (
+                                    <Lock className="w-3.5 h-3.5 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                )}
+                            </div>
+                            <p className="text-[11px] text-slate-400 mt-1">
+                                {user?.role === 'student' && Boolean(user?.guardian_phone)
+                                    ? 'অভিভাবকের ফোন নম্বর একবার যুক্ত হলে পরবর্তীতে শুধুমাত্র অ্যাডমিন এটি পরিবর্তন করতে পারবেন।'
+                                    : 'একবার সংরক্ষণ করলে পরবর্তীতে শুধুমাত্র অ্যাডমিন এটি পরিবর্তন করতে পারবেন।'}
+                            </p>
+                        </div>
+
+                        {/* Guardian Address */}
+                        <div>
+                            <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                                <span>অভিভাবকের ঠিকানা</span>
+                                <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">ঐচ্ছিক</span>
+                            </label>
+                            <textarea
+                                rows={2}
+                                value={guardianAddress}
+                                onChange={(e) => setGuardianAddress(e.target.value)}
+                                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:outline-hidden transition-all resize-y"
+                                placeholder="বাসা নং, রোড, থানা, জেলা..."
+                            />
+                        </div>
+
+                        {/* T-Shirt Size & Date of Birth */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                                    <span>টি-শার্ট সাইজ</span>
+                                    <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">ঐচ্ছিক</span>
+                                </label>
+                                <select
+                                    value={tShirtSize}
+                                    onChange={(e) => setTShirtSize(e.target.value)}
+                                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-800 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:outline-hidden transition-all"
+                                >
+                                    <option value="">নির্বাচন করুন</option>
+                                    <option value="S">S</option>
+                                    <option value="M">M</option>
+                                    <option value="L">L</option>
+                                    <option value="XL">XL</option>
+                                    <option value="XXL">XXL</option>
+                                    <option value="3XL">3XL</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                                    <span>জন্ম তারিখ</span>
+                                    <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">ঐচ্ছিক</span>
+                                </label>
+                                <input
+                                    type="date"
+                                    value={dateOfBirth}
+                                    onChange={(e) => setDateOfBirth(e.target.value)}
+                                    max={new Date().toISOString().split('T')[0]}
+                                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:outline-hidden transition-all"
+                                />
+                            </div>
                         </div>
 
                         <div className="pt-2">
