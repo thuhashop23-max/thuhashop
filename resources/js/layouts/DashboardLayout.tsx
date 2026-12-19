@@ -38,7 +38,9 @@ import {
     Megaphone,
     Loader2,
     Trash2,
-    KeyRound
+    KeyRound,
+    PanelLeftClose,
+    PanelLeftOpen
 } from 'lucide-react';
 
 export const DashboardLayout: React.FC = () => {
@@ -48,7 +50,24 @@ export const DashboardLayout: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+        try {
+            return window.localStorage.getItem('edgenie_admin_sidebar_collapsed') === 'true';
+        } catch {
+            return false;
+        }
+    });
     const [logoError, setLogoError] = useState(false);
+
+    const toggleSidebarCollapse = () => {
+        setSidebarCollapsed((prev) => {
+            const next = !prev;
+            try {
+                window.localStorage.setItem('edgenie_admin_sidebar_collapsed', String(next));
+            } catch {}
+            return next;
+        });
+    };
     const logoUrl = settings?.logo_url || settings?.header_settings?.logo_url;
     const [notifications, setNotifications] = useState<AppNotification[]>([]);
     const [unreadCount, setUnreadCount] = useState(0);
@@ -353,10 +372,14 @@ export const DashboardLayout: React.FC = () => {
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex transition-colors duration-150">
             {/* Desktop Left Sidebar */}
-            <aside className="hidden lg:flex flex-col w-72 bg-[#0C0E14] border-r border-white/10 text-slate-300 select-none shrink-0">
-                <div className="h-20 px-6 flex items-center justify-between border-b border-white/10">
-                    <Link to={user.role === 'admin' ? '/admin' : user.role === 'teacher' ? '/teacher' : '/student'} className="flex items-center gap-3">
-                        {logoUrl && !logoError ? (
+            <aside
+                className={`hidden lg:flex flex-col ${
+                    sidebarCollapsed ? 'w-[72px]' : 'w-72'
+                } bg-[#0C0E14] border-r border-white/10 text-slate-300 select-none shrink-0 transition-[width] duration-200 ease-in-out`}
+            >
+                <div className={`h-20 ${sidebarCollapsed ? 'px-2 justify-center' : 'px-6 justify-between'} flex items-center border-b border-white/10`}>
+                    <Link to={user.role === 'admin' ? '/admin' : user.role === 'teacher' ? '/teacher' : '/student'} className="flex items-center gap-3 min-w-0" title={settings?.site_name || 'EdGenie'}>
+                        {!sidebarCollapsed && logoUrl && !logoError ? (
                             <img
                                 src={logoUrl}
                                 alt={settings?.site_name || 'EdGenie'}
@@ -365,23 +388,25 @@ export const DashboardLayout: React.FC = () => {
                             />
                         ) : (
                             <>
-                                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#e81140] to-[#c70d36] flex items-center justify-center text-white shadow-md shadow-[#e81140]/30">
+                                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#e81140] to-[#c70d36] flex items-center justify-center text-white shadow-md shadow-[#e81140]/30 shrink-0">
                                     <BookOpen className="w-5 h-5" />
                                 </div>
-                                <div>
-                                    <span className="text-xl font-black text-white tracking-tight">
-                                        {settings?.site_name ? settings.site_name.split(' ')[0] : 'EdGenie'}
-                                    </span>
-                                    <span className="block text-[10px] font-bold text-[#ff5d88] uppercase tracking-widest -mt-1">
-                                        {user.custom_role ? user.custom_role.name : user.role === 'admin' ? t.nav.adminPanel : user.role === 'teacher' ? t.nav.instructorPortal : t.nav.studentHub}
-                                    </span>
-                                </div>
+                                {!sidebarCollapsed && (
+                                    <div>
+                                        <span className="text-xl font-black text-white tracking-tight">
+                                            {settings?.site_name ? settings.site_name.split(' ')[0] : 'EdGenie'}
+                                        </span>
+                                        <span className="block text-[10px] font-bold text-[#ff5d88] uppercase tracking-widest -mt-1">
+                                            {user.custom_role ? user.custom_role.name : user.role === 'admin' ? t.nav.adminPanel : user.role === 'teacher' ? t.nav.instructorPortal : t.nav.studentHub}
+                                        </span>
+                                    </div>
+                                )}
                             </>
                         )}
                     </Link>
                 </div>
 
-                <div className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+                <div className={`flex-1 ${sidebarCollapsed ? 'px-2' : 'px-4'} py-6 space-y-1.5 overflow-y-auto overflow-x-hidden`}>
                     {navLinks.map((item) => {
                         const Icon = item.icon;
                         const hasChildren = Boolean(item.children && item.children.length > 0);
@@ -391,53 +416,67 @@ export const DashboardLayout: React.FC = () => {
                         );
                         const isActive = (!hasChildren && (location.pathname === item.path || 
                             (item.path !== '/admin' && item.path !== '/teacher' && item.path !== '/student' && location.pathname.startsWith(item.path)))) || isChildActive;
-                        const isExpanded = expandedMenu === item.path;
+                        const isExpanded = !sidebarCollapsed && expandedMenu === item.path;
 
                         return (
                             <div key={item.path} className="space-y-1">
                                 {hasChildren ? (
                                     <button
                                         type="button"
-                                        onClick={() => toggleSubmenu(item.path)}
-                                        className={`w-full flex items-center justify-between px-4 py-3 rounded-xl font-semibold text-sm transition-all cursor-pointer ${
+                                        title={sidebarCollapsed ? item.title : undefined}
+                                        onClick={() => {
+                                            if (sidebarCollapsed) {
+                                                setSidebarCollapsed(false);
+                                                try {
+                                                    window.localStorage.setItem('edgenie_admin_sidebar_collapsed', 'false');
+                                                } catch {}
+                                                setExpandedMenu(item.path);
+                                            } else {
+                                                toggleSubmenu(item.path);
+                                            }
+                                        }}
+                                        className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center px-0' : 'justify-between px-4'} py-3 rounded-xl font-semibold text-sm transition-all cursor-pointer ${
                                             isActive
                                                 ? 'bg-slate-800/80 text-sky-400'
                                                 : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
                                         }`}
                                     >
-                                        <div className="flex items-center gap-3">
-                                            <Icon className="w-5 h-5" />
-                                            <span>{item.title}</span>
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <Icon className="w-5 h-5 shrink-0" />
+                                            {!sidebarCollapsed && <span className="truncate">{item.title}</span>}
                                         </div>
-                                        <div
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                toggleSubmenu(item.path);
-                                            }}
-                                            className="p-1 rounded-lg hover:bg-slate-700/50 transition-colors"
-                                            title={isExpanded ? 'সংকোচন করুন' : 'প্রসারিত করুন'}
-                                        >
-                                            {isExpanded ? (
-                                                <ChevronDown className="w-4 h-4 opacity-80 transition-transform duration-200" />
-                                            ) : (
-                                                <ChevronRight className="w-4 h-4 opacity-50 transition-transform duration-200" />
-                                            )}
-                                        </div>
+                                        {!sidebarCollapsed && (
+                                            <div
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    toggleSubmenu(item.path);
+                                                }}
+                                                className="p-1 rounded-lg hover:bg-slate-700/50 transition-colors"
+                                                title={isExpanded ? 'সংকোচন করুন' : 'প্রসারিত করুন'}
+                                            >
+                                                {isExpanded ? (
+                                                    <ChevronDown className="w-4 h-4 opacity-80 transition-transform duration-200" />
+                                                ) : (
+                                                    <ChevronRight className="w-4 h-4 opacity-50 transition-transform duration-200" />
+                                                )}
+                                            </div>
+                                        )}
                                     </button>
                                 ) : (
                                     <Link
                                         to={item.path}
-                                        className={`flex items-center justify-between px-4 py-3 rounded-xl font-semibold text-sm transition-all ${
+                                        title={sidebarCollapsed ? item.title : undefined}
+                                        className={`flex items-center ${sidebarCollapsed ? 'justify-center px-0' : 'justify-between px-4'} py-3 rounded-xl font-semibold text-sm transition-all ${
                                             isActive
                                                 ? 'bg-sky-600 text-white shadow-md shadow-sky-600/30'
                                                 : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
                                         }`}
                                     >
-                                        <div className="flex items-center gap-3">
-                                            <Icon className="w-5 h-5" />
-                                            <span>{item.title}</span>
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <Icon className="w-5 h-5 shrink-0" />
+                                            {!sidebarCollapsed && <span className="truncate">{item.title}</span>}
                                         </div>
-                                        {isActive && <ChevronRight className="w-4 h-4 opacity-70" />}
+                                        {!sidebarCollapsed && isActive && <ChevronRight className="w-4 h-4 opacity-70" />}
                                     </Link>
                                 )}
 
@@ -478,34 +517,59 @@ export const DashboardLayout: React.FC = () => {
                     })}
                 </div>
 
+                {/* WordPress-style Collapse Toggle */}
+                <div className={`${sidebarCollapsed ? 'px-2' : 'px-4'} py-2 border-t border-white/10`}>
+                    <button
+                        type="button"
+                        onClick={toggleSidebarCollapse}
+                        title={sidebarCollapsed ? 'মেনু বড় করুন' : 'মেনু ছোট করুন'}
+                        aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                        className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-4'} py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/70 transition-colors cursor-pointer`}
+                    >
+                        {sidebarCollapsed ? (
+                            <PanelLeftOpen className="w-5 h-5 shrink-0" />
+                        ) : (
+                            <>
+                                <PanelLeftClose className="w-5 h-5 shrink-0" />
+                                <span className="truncate">মেনু ছোট করুন</span>
+                            </>
+                        )}
+                    </button>
+                </div>
+
                 {/* Bottom User Box */}
-                <div className="p-4 border-t border-white/10 bg-black/30">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3 truncate">
-                            <div className="w-10 h-10 rounded-xl bg-[#e81140]/20 text-[#ff5d88] font-bold flex items-center justify-center text-sm border border-[#e81140]/30">
+                <div className={`${sidebarCollapsed ? 'p-2.5' : 'p-4'} border-t border-white/10 bg-black/30`}>
+                    <div className={`flex ${sidebarCollapsed ? 'flex-col items-center gap-2' : 'items-center justify-between'}`}>
+                        <div className={`flex items-center gap-3 ${sidebarCollapsed ? '' : 'truncate'}`}>
+                            <div
+                                title={sidebarCollapsed ? user.name : undefined}
+                                className="w-10 h-10 rounded-xl bg-[#e81140]/20 text-[#ff5d88] font-bold flex items-center justify-center text-sm border border-[#e81140]/30 shrink-0"
+                            >
                                 {user.name.charAt(0)}
                             </div>
-                            <div className="truncate">
-                                <div className="text-sm font-bold text-white truncate">{user.name}</div>
-                                <div className="text-xs text-slate-400 capitalize flex items-center gap-1">
-                                    {user.custom_role ? (
-                                        <>
-                                            <Shield className="w-3 h-3 text-[#ff5d88]" />
-                                            <span>{user.custom_role.name}</span>
-                                        </>
-                                    ) : user.role === 'admin' ? (
-                                        <>
-                                            <Shield className="w-3 h-3 text-[#e81140]" />
-                                            <span>Admin</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <GraduationCap className="w-3 h-3 text-[#ff5d88]" />
-                                            <span>{user.role}</span>
-                                        </>
-                                    )}
+                            {!sidebarCollapsed && (
+                                <div className="truncate">
+                                    <div className="text-sm font-bold text-white truncate">{user.name}</div>
+                                    <div className="text-xs text-slate-400 capitalize flex items-center gap-1">
+                                        {user.custom_role ? (
+                                            <>
+                                                <Shield className="w-3 h-3 text-[#ff5d88]" />
+                                                <span>{user.custom_role.name}</span>
+                                            </>
+                                        ) : user.role === 'admin' ? (
+                                            <>
+                                                <Shield className="w-3 h-3 text-[#e81140]" />
+                                                <span>Admin</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <GraduationCap className="w-3 h-3 text-[#ff5d88]" />
+                                                <span>{user.role}</span>
+                                            </>
+                                        )}
+                                    </div>
                                 </div>
-                            </div>
+                            )}
                         </div>
                         <button
                             onClick={logout}
