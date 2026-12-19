@@ -18,8 +18,18 @@ class PracticeExamRetakeTest extends TestCase
 
     protected function createPracticeExamWithQuestions(User $admin, array $overrides = []): array
     {
+        $course = Course::create([
+            'instructor_id' => $admin->id,
+            'title' => 'Practice Course ' . rand(100, 9999),
+            'slug' => 'practice-course-' . rand(100, 9999),
+            'price' => 0,
+            'is_free' => true,
+            'status' => Course::STATUS_PUBLISHED,
+        ]);
+
         $exam = Exam::create(array_merge([
             'created_by' => $admin->id,
+            'course_id' => $course->id,
             'title' => 'Practice Model Test',
             'slug' => 'practice-model-test-' . rand(1000, 9999),
             'exam_type' => Exam::TYPE_PRACTICE,
@@ -43,8 +53,9 @@ class PracticeExamRetakeTest extends TestCase
             ]);
         }
         $exam->recalculateTotalMarks();
+        $exam->courses()->sync([$course->id]);
 
-        return [$exam->fresh(), $questions];
+        return [$exam->fresh(), $questions, $course];
     }
 
     public function test_practice_exam_defaults_to_retakeable_and_allows_multiple_attempts(): void
@@ -73,7 +84,12 @@ class PracticeExamRetakeTest extends TestCase
         $this->assertTrue((bool) $createLiveRes->json('data.one_attempt_only'));
         $this->assertFalse((bool) $createLiveRes->json('data.can_retake'));
 
-        [$exam, $questions] = $this->createPracticeExamWithQuestions($admin);
+        [$exam, $questions, $course] = $this->createPracticeExamWithQuestions($admin);
+        Enrollment::create([
+            'user_id' => $student->id,
+            'course_id' => $course->id,
+            'status' => Enrollment::STATUS_ACTIVE,
+        ]);
         $this->assertFalse((bool) $exam->one_attempt_only);
         $this->assertTrue($exam->allowsRetake());
 
@@ -143,13 +159,17 @@ class PracticeExamRetakeTest extends TestCase
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'phone' => '01700000002']);
         $student = User::factory()->create(['role' => User::ROLE_STUDENT, 'phone' => '01722222222']);
 
-        // Active live exam with one_attempt_only = true
-        [$liveExam, $questions] = $this->createPracticeExamWithQuestions($admin, [
+        [$liveExam, $questions, $course] = $this->createPracticeExamWithQuestions($admin, [
             'title' => 'Live Exam Transitioning To Practice',
             'exam_type' => Exam::TYPE_LIVE,
             'one_attempt_only' => true,
             'start_time' => now()->subMinutes(10),
             'end_time' => now()->addMinutes(30),
+        ]);
+        Enrollment::create([
+            'user_id' => $student->id,
+            'course_id' => $course->id,
+            'status' => Enrollment::STATUS_ACTIVE,
         ]);
 
         Sanctum::actingAs($student);

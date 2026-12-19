@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\ExamActivityLog;
 use App\Models\ExamQuestion;
@@ -21,8 +23,18 @@ class ExamAntiCheatingTest extends TestCase
 
     protected function createPrizeExam(User $admin, array $overrides = []): array
     {
+        $course = Course::create([
+            'instructor_id' => $admin->id,
+            'title' => 'Prize Course',
+            'slug' => 'prize-course-' . rand(100, 9999),
+            'price' => 0,
+            'is_free' => true,
+            'status' => Course::STATUS_PUBLISHED,
+        ]);
+
         $exam = Exam::create(array_merge([
             'created_by' => $admin->id,
+            'course_id' => $course->id,
             'title' => 'National Prize Exam 2026',
             'slug' => 'national-prize-exam-2026-' . rand(100, 999),
             'exam_type' => Exam::TYPE_PRACTICE,
@@ -57,8 +69,18 @@ class ExamAntiCheatingTest extends TestCase
             ]);
         }
         $exam->recalculateTotalMarks();
+        $exam->courses()->sync([$course->id]);
 
-        return [$exam, $questions];
+        return [$exam, $questions, $course];
+    }
+
+    protected function enrollStudent(User $student, Course $course): void
+    {
+        Enrollment::create([
+            'user_id' => $student->id,
+            'course_id' => $course->id,
+            'status' => Enrollment::STATUS_ACTIVE,
+        ]);
     }
 
     public function test_mobile_verification_gate_and_authenticated_otp_flow(): void
@@ -71,7 +93,8 @@ class ExamAntiCheatingTest extends TestCase
             'phone_verified_at' => null,
         ]);
 
-        [$exam] = $this->createPrizeExam($admin);
+        [$exam, , $course] = $this->createPrizeExam($admin);
+        $this->enrollStudent($student, $course);
 
         Sanctum::actingAs($student);
 
@@ -109,7 +132,8 @@ class ExamAntiCheatingTest extends TestCase
             'phone_verified_at' => now(),
         ]);
 
-        [$exam, $questions] = $this->createPrizeExam($admin);
+        [$exam, $questions, $course] = $this->createPrizeExam($admin);
+        $this->enrollStudent($student, $course);
         Sanctum::actingAs($student);
 
         $firstLoad = $this->getJson("/api/student/exams/{$exam->id}/start")->assertOk();
@@ -153,7 +177,8 @@ class ExamAntiCheatingTest extends TestCase
             'phone_verified_at' => now(),
         ]);
 
-        [$exam, $questions] = $this->createPrizeExam($admin);
+        [$exam, $questions, $course] = $this->createPrizeExam($admin);
+        $this->enrollStudent($student, $course);
         Sanctum::actingAs($student);
 
         $this->getJson("/api/student/exams/{$exam->id}/start")->assertOk();
@@ -198,7 +223,9 @@ class ExamAntiCheatingTest extends TestCase
             'phone_verified_at' => now(),
         ]);
 
-        [$exam, $questions] = $this->createPrizeExam($admin, ['max_tab_switches' => 3]);
+        [$exam, $questions, $course] = $this->createPrizeExam($admin, ['max_tab_switches' => 3]);
+        $this->enrollStudent($studentA, $course);
+        $this->enrollStudent($studentB, $course);
 
         // Student A logs in on Device 1 and starts exam
         $login1 = $this->postJson('/api/auth/login', ['phone' => '01744444444', 'password' => 'password123'])->assertOk();

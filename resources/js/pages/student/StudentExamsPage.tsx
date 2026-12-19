@@ -486,8 +486,8 @@ export const StudentExamsPage: React.FC = () => {
                             <h3 className="text-base font-bold text-gray-800">No exams found</h3>
                             <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto">
                                 {availableSearch
-                                    ? 'No published exams match your search criteria.'
-                                    : 'There are currently no published exams matching this filter. Check back later or browse courses.'}
+                                    ? 'আপনার সার্চ অনুযায়ী এনরোল করা কোর্সে কোনো পরীক্ষা পাওয়া যায়নি।'
+                                    : 'আপনার এনরোল করা কোর্সে বর্তমানে কোনো প্রকাশিত পরীক্ষা নেই। পরীক্ষায় অংশ নিতে অনুগ্রহ করে কোর্সে এনরোল করুন।'}
                             </p>
                             <Link
                                 to="/courses"
@@ -516,9 +516,9 @@ export const StudentExamsPage: React.FC = () => {
                                                         <span className="truncate">{primaryCourse.title}</span>
                                                     </span>
                                                 ) : (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100/80">
+                                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200/80">
                                                         <Zap className="w-3 h-3 shrink-0" />
-                                                        Open Assessment
+                                                        কোর্স নির্ধারিত নয়
                                                     </span>
                                                 )}
 
@@ -625,7 +625,7 @@ export const StudentExamsPage: React.FC = () => {
                                                                  <Eye className="w-3.5 h-3.5" /> Review
                                                              </button>
                                                          )}
-                                                         {(exam.can_retake ?? ((exam.effective_type ?? exam.exam_type ?? 'practice') === 'practice' || exam.is_live_expired)) && (
+                                                         {exam.is_enrolled && (exam.can_retake ?? ((exam.effective_type ?? exam.exam_type ?? 'practice') === 'practice' || exam.is_live_expired)) && (
                                                              <Link
                                                                  to={`/exams/${exam.id}/take`}
                                                                  className="inline-flex items-center gap-1 px-3 py-2 bg-white hover:bg-gray-100 text-gray-700 border border-gray-200 text-xs font-bold rounded-xl transition-colors shadow-2xs"
@@ -635,6 +635,14 @@ export const StudentExamsPage: React.FC = () => {
                                                          )}
                                                      </div>
                                                 </>
+                                            ) : !exam.is_enrolled ? (
+                                                <Link
+                                                    to={primaryCourse?.slug ? `/courses/${primaryCourse.slug}` : '/courses'}
+                                                    className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-xl transition-colors"
+                                                >
+                                                    Enroll Course to Unlock
+                                                    <ChevronRight className="w-3.5 h-3.5" />
+                                                </Link>
                                             ) : exam.in_progress ? (
                                                 <Link
                                                     to={`/exams/${exam.id}/take`}
@@ -652,14 +660,6 @@ export const StudentExamsPage: React.FC = () => {
                                                     <Clock className="w-3.5 h-3.5 text-amber-600" />
                                                     <span>শুরু হবে: {exam.start_time ? new Date(exam.start_time).toLocaleDateString('bn-BD', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) : 'শীঘ্রই'}</span>
                                                 </button>
-                                            ) : !exam.is_enrolled ? (
-                                                <Link
-                                                    to={primaryCourse?.slug ? `/courses/${primaryCourse.slug}` : '/courses'}
-                                                    className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-xl transition-colors"
-                                                >
-                                                    Enroll Course to Unlock
-                                                    <ChevronRight className="w-3.5 h-3.5" />
-                                                </Link>
                                             ) : exam.is_live_active ? (
                                                 <Link
                                                     to={`/exams/${exam.id}/take`}

@@ -245,7 +245,11 @@ class User extends Authenticatable
     {
         return $this->enrollments()
             ->where('course_id', $courseId)
-            ->where('status', 'active')
+            ->where('status', Enrollment::STATUS_ACTIVE)
+            ->where(function ($q) {
+                $q->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
+            })
             ->exists();
     }
 

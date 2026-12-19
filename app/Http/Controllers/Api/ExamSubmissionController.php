@@ -34,6 +34,77 @@ class ExamSubmissionController extends Controller
             });
         }
     }
+
+    /**
+     * Get course IDs where the user holds an active, non-expired enrollment.
+     *
+     * @return array<int, int>
+     */
+    protected function getActiveEnrolledCourseIds(User $user): array
+    {
+        return Enrollment::where('user_id', $user->id)
+            ->where('status', Enrollment::STATUS_ACTIVE)
+            ->where(function ($q) {
+                $q->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
+            })
+            ->pluck('course_id')
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Resolve all course IDs attached to an exam (primary course_id + course_exams pivot).
+     *
+     * @return array<int, int>
+     */
+    protected function getExamLinkedCourseIds(Exam $exam): array
+    {
+        $linkedCourseIds = $exam->relationLoaded('courses')
+            ? $exam->courses->pluck('id')->all()
+            : $exam->courses()->pluck('courses.id')->all();
+
+        if ($exam->course_id && ! in_array((int) $exam->course_id, $linkedCourseIds, true)) {
+            $linkedCourseIds[] = (int) $exam->course_id;
+        }
+
+        return array_values(array_unique(array_map('intval', $linkedCourseIds)));
+    }
+
+    /**
+     * Students may only access/take exams belonging to a course they are actively enrolled in.
+     */
+    protected function userHasExamAccess(User $user, Exam $exam): bool
+    {
+        if ($user->role !== User::ROLE_STUDENT) {
+            return true;
+        }
+
+        $linkedCourseIds = $this->getExamLinkedCourseIds($exam);
+        if (empty($linkedCourseIds)) {
+            return false;
+        }
+
+        return Enrollment::where('user_id', $user->id)
+            ->whereIn('course_id', $linkedCourseIds)
+            ->where('status', Enrollment::STATUS_ACTIVE)
+            ->where(function ($q) {
+                $q->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
+            })
+            ->exists();
+    }
+
+    protected function enrollmentRequiredResponse(): JsonResponse
+    {
+        return response()->json([
+            'message' => 'এই পরীক্ষায় অংশগ্রহণের জন্য আপনাকে সংশ্লিষ্ট কোর্সে এনরোল থাকতে হবে।',
+            'error_code' => 'COURSE_ENROLLMENT_REQUIRED',
+        ], 403);
+    }
     /**
      * Authorize user to evaluate or view all submissions
      */
@@ -393,16 +464,30 @@ class ExamSubmissionController extends Controller
         ExamActivityLog::ensureAntiCheatingSchema();
         $user = $request->user();
 
-        // Enrolled courses of the student
-        $enrolledCourseIds = Enrollment::where('user_id', $user->id)->pluck('course_id')->toArray();
+        // Active, non-expired enrolled courses of the student
+        $enrolledCourseIds = $this->getActiveEnrolledCourseIds($user);
 
-        // Query all published exams
+        if ($user->role === User::ROLE_STUDENT && empty($enrolledCourseIds)) {
+            return response()->json([
+                'exams' => [],
+                'total_available' => 0,
+            ]);
+        }
+
+        // Query published exams scoped strictly to the student's enrolled courses
         $query = Exam::where('status', Exam::STATUS_PUBLISHED)
             ->with([
                 'courses:id,title,slug',
                 'course:id,title,slug',
             ])
             ->withCount('questions');
+
+        if ($user->role === User::ROLE_STUDENT) {
+            $query->where(function ($q) use ($enrolledCourseIds) {
+                $q->whereIn('course_id', $enrolledCourseIds)
+                    ->orWhereHas('courses', fn ($cq) => $cq->whereIn('courses.id', $enrolledCourseIds));
+            });
+        }
 
         if ($request->filled('search')) {
             $search = trim($request->search);
@@ -435,14 +520,12 @@ class ExamSubmissionController extends Controller
             ->keyBy('exam_id');
 
         $formatted = $exams->map(function ($exam) use ($enrolledCourseIds, $submissions, $attemptCounts, $inProgress, $user) {
-            $linkedCourseIds = $exam->courses->pluck('id')->toArray();
-            if ($exam->course_id && !in_array($exam->course_id, $linkedCourseIds)) {
-                $linkedCourseIds[] = $exam->course_id;
-            }
+            $linkedCourseIds = $this->getExamLinkedCourseIds($exam);
 
-            // An exam is accessible if it is open (not linked to any course) OR student is enrolled in at least one linked course OR user is admin/teacher
-            $isOpenToAll = empty($linkedCourseIds);
-            $isEnrolled = $isOpenToAll || !empty(array_intersect($linkedCourseIds, $enrolledCourseIds)) || ($user->role !== User::ROLE_STUDENT);
+            // Strict course-enrollment enforcement: only actively enrolled students (or staff) have access
+            $isOpenToAll = false;
+            $isEnrolled = ($user->role !== User::ROLE_STUDENT)
+                || (! empty($linkedCourseIds) && ! empty(array_intersect($linkedCourseIds, $enrolledCourseIds)));
 
             $submission = $submissions->get($exam->id);
             $activeSubmission = $inProgress->get($exam->id);
@@ -576,9 +659,13 @@ class ExamSubmissionController extends Controller
     {
         $user = $request->user();
 
-        // 1. Fetch all active enrolled courses of the student
+        // 1. Fetch all active, non-expired enrolled courses of the student
         $enrollments = Enrollment::where('user_id', $user->id)
             ->where('status', Enrollment::STATUS_ACTIVE)
+            ->where(function ($q) {
+                $q->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
+            })
             ->with(['course:id,title,slug,thumbnail'])
             ->get();
 
@@ -592,19 +679,23 @@ class ExamSubmissionController extends Controller
             ];
         })->filter()->values();
 
-        // If admin/teacher or user has no enrollments yet, provide published courses so they can preview
-        if ($enrolledCourses->isEmpty()) {
+        // Only admins/teachers preview published courses when they have no personal enrollments
+        if ($enrolledCourses->isEmpty() && $user->role !== User::ROLE_STUDENT) {
             $enrolledCourses = Course::where('status', Course::STATUS_PUBLISHED)
                 ->select('id', 'title', 'slug', 'thumbnail')
                 ->take(10)
                 ->get();
         }
 
-        // 2. Determine selected course
+        // 2. Determine selected course (strictly restrict students to their enrolled courses)
+        $allowedCourseIds = $enrolledCourses->pluck('id')->map(fn ($id) => (int) $id)->all();
         $selectedCourseId = $request->input('course_id');
         if ($selectedCourseId !== 'all') {
             if ($selectedCourseId) {
-                $selectedCourseId = (int) $selectedCourseId;
+                $requestedId = (int) $selectedCourseId;
+                $selectedCourseId = ($user->role !== User::ROLE_STUDENT || in_array($requestedId, $allowedCourseIds, true))
+                    ? $requestedId
+                    : ($allowedCourseIds[0] ?? 'all');
             } else {
                 // Default to the first enrolled course if available
                 $selectedCourseId = $enrolledCourses->first() ? $enrolledCourses->first()['id'] ?? $enrolledCourses->first()->id : 'all';
@@ -744,6 +835,10 @@ class ExamSubmissionController extends Controller
             abort(404, 'Exam not found.');
         }
 
+        if (! $this->userHasExamAccess($user, $exam)) {
+            abort(403, 'এই পরীক্ষার প্রশ্ন ও ফলাফল দেখার জন্য আপনাকে সংশ্লিষ্ট কোর্সে এনরোল থাকতে হবে।');
+        }
+
         // Load all questions of the exam in order
         $questions = ExamQuestion::where('exam_id', $exam->id)
             ->orderBy('order')
@@ -809,20 +904,8 @@ class ExamSubmissionController extends Controller
 
         $user = $request->user();
 
-        // Check enrollment if exam is linked to courses
-        $linkedCourseIds = $exam->courses()->pluck('courses.id')->toArray();
-        if ($exam->course_id && !in_array($exam->course_id, $linkedCourseIds)) {
-            $linkedCourseIds[] = $exam->course_id;
-        }
-
-        if (!empty($linkedCourseIds)) {
-            $isEnrolled = Enrollment::whereIn('course_id', $linkedCourseIds)
-                ->where('user_id', $user->id)
-                ->exists();
-
-            if (!$isEnrolled && $user->role === User::ROLE_STUDENT) {
-                return response()->json(['message' => 'Please enroll in the course to take this exam.'], 403);
-            }
+        if (! $this->userHasExamAccess($user, $exam)) {
+            return $this->enrollmentRequiredResponse();
         }
 
         if ($exam->status !== Exam::STATUS_PUBLISHED) {
@@ -1096,6 +1179,10 @@ class ExamSubmissionController extends Controller
         ExamActivityLog::ensureAntiCheatingSchema();
         $user = $request->user();
 
+        if (! $this->userHasExamAccess($user, $exam)) {
+            return $this->enrollmentRequiredResponse();
+        }
+
         $submission = ExamSubmission::where('exam_id', $exam->id)
             ->where('user_id', $user->id)
             ->where('status', ExamSubmission::STATUS_IN_PROGRESS)
@@ -1220,6 +1307,10 @@ class ExamSubmissionController extends Controller
         ExamActivityLog::ensureAntiCheatingSchema();
         $user = $request->user();
 
+        if (! $this->userHasExamAccess($user, $exam)) {
+            return $this->enrollmentRequiredResponse();
+        }
+
         $validated = $request->validate([
             'event_type' => ['required', 'string', 'in:tab_switch,window_blur,copy_attempt,paste_attempt,context_menu,devtools_shortcut,fullscreen_exit'],
             'details' => ['nullable', 'array'],
@@ -1333,6 +1424,10 @@ class ExamSubmissionController extends Controller
             ExamQuestion::ensureMeritSchema();
             ExamActivityLog::ensureAntiCheatingSchema();
             $user = $request->user();
+
+            if (! $this->userHasExamAccess($user, $exam)) {
+                return $this->enrollmentRequiredResponse();
+            }
 
             $validated = $request->validate([
                 'submission_id' => ['nullable', 'integer'],

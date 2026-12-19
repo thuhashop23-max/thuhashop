@@ -26,9 +26,13 @@ class RoutineController extends Controller
     {
         $user = $request->user();
 
-        // 1. Get enrolled courses of the student
+        // 1. Get active, non-expired enrolled courses of the student
         $enrolledCourseIds = Enrollment::where('user_id', $user->id)
             ->where('status', Enrollment::STATUS_ACTIVE)
+            ->where(function ($q) {
+                $q->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
+            })
             ->pluck('course_id')
             ->toArray();
 

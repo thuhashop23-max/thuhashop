@@ -403,6 +403,11 @@ export const StudentExamRoomPage: React.FC = () => {
                 setVerificationPhone(err.response.data.phone || user?.phone || '');
                 return;
             }
+            if (err.response?.status === 403 && err.response?.data?.error_code === 'COURSE_ENROLLMENT_REQUIRED') {
+                alert(err.response?.data?.message || 'এই পরীক্ষায় অংশগ্রহণের জন্য আপনাকে সংশ্লিষ্ট কোর্সে এনরোল থাকতে হবে।');
+                navigate('/courses');
+                return;
+            }
             alert(err.response?.data?.message || 'Failed to start exam.');
             navigate('/student/my-courses');
         } finally {

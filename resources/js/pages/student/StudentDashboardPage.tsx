@@ -447,20 +447,29 @@ export const StudentDashboardPage: React.FC = () => {
                                             </div>
 
                                             {/* Action Button */}
-                                            <Link
-                                                to={`/exams/${exam.id}/take`}
-                                                className={`px-4 py-1.5 rounded-full font-bold text-xs shrink-0 transition-colors shadow-2xs ${
-                                                    exam.is_live_active
-                                                        ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse'
-                                                        : 'bg-sky-50 hover:bg-sky-600 hover:text-white text-sky-700'
-                                                }`}
-                                            >
-                                                {exam.is_live_active
-                                                    ? 'অংশ নিন'
-                                                    : exam.has_submitted
-                                                        ? (exam.can_retake ? 'পুনরায় দিন' : 'ফলাফল')
-                                                        : 'শুরু'}
-                                            </Link>
+                                            {!exam.is_enrolled ? (
+                                                <Link
+                                                    to={exam.course?.slug ? `/courses/${exam.course.slug}` : exam.courses?.[0]?.slug ? `/courses/${exam.courses[0].slug}` : '/courses'}
+                                                    className="px-3.5 py-1.5 rounded-full font-bold text-xs shrink-0 transition-colors shadow-2xs bg-amber-50 hover:bg-amber-600 hover:text-white text-amber-700"
+                                                >
+                                                    এনরোল করুন
+                                                </Link>
+                                            ) : (
+                                                <Link
+                                                    to={`/exams/${exam.id}/take`}
+                                                    className={`px-4 py-1.5 rounded-full font-bold text-xs shrink-0 transition-colors shadow-2xs ${
+                                                        exam.is_live_active
+                                                            ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse'
+                                                            : 'bg-sky-50 hover:bg-sky-600 hover:text-white text-sky-700'
+                                                    }`}
+                                                >
+                                                    {exam.is_live_active
+                                                        ? 'অংশ নিন'
+                                                        : exam.has_submitted
+                                                            ? (exam.can_retake ? 'পুনরায় দিন' : 'ফলাফল')
+                                                            : 'শুরু'}
+                                                </Link>
+                                            )}
                                         </div>
                                     );
                                 })}

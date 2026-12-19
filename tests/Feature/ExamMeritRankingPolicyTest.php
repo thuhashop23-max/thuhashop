@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\ExamQuestion;
 use App\Models\ExamSubmission;
@@ -18,8 +20,18 @@ class ExamMeritRankingPolicyTest extends TestCase
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'phone' => '01700000001']);
 
+        $course = Course::create([
+            'instructor_id' => $admin->id,
+            'title' => 'Merit Policy Course',
+            'slug' => 'merit-policy-course',
+            'price' => 0,
+            'is_free' => true,
+            'status' => Course::STATUS_PUBLISHED,
+        ]);
+
         $exam = Exam::create([
             'created_by' => $admin->id,
+            'course_id' => $course->id,
             'title' => 'Admission Merit Policy Test Exam',
             'slug' => 'admission-merit-policy-test',
             'total_marks' => 10,
@@ -54,6 +66,14 @@ class ExamMeritRankingPolicyTest extends TestCase
         $s3 = User::factory()->create(['name' => 'Rank3 TieCorrect MoreAdv', 'role' => User::ROLE_STUDENT, 'phone' => '01710000003']);
         $s4 = User::factory()->create(['name' => 'Rank4 TieAdv FasterTime', 'role' => User::ROLE_STUDENT, 'phone' => '01710000004']);
         $s5 = User::factory()->create(['name' => 'Rank5 TieAdv SlowerTime', 'role' => User::ROLE_STUDENT, 'phone' => '01710000005']);
+
+        foreach ([$s1, $s2, $s3, $s4, $s5] as $stu) {
+            Enrollment::create([
+                'user_id' => $stu->id,
+                'course_id' => $course->id,
+                'status' => Enrollment::STATUS_ACTIVE,
+            ]);
+        }
 
         // Helper to submit an exam with controlled started_at duration
         $submitFor = function (User $student, array $answerMap, int $elapsedSeconds) use ($exam, $questions): ExamSubmission {
