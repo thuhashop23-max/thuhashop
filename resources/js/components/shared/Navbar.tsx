@@ -85,6 +85,33 @@ export const Navbar: React.FC = () => {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [userDropdownOpen, setUserDropdownOpen] = useState(false);
     const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+    const dropdownCloseTimerRef = useRef<number | null>(null);
+
+    const handleDropdownEnter = (id: string) => {
+        if (dropdownCloseTimerRef.current !== null) {
+            window.clearTimeout(dropdownCloseTimerRef.current);
+            dropdownCloseTimerRef.current = null;
+        }
+        setOpenDropdownId(id);
+    };
+
+    const handleDropdownLeave = () => {
+        if (dropdownCloseTimerRef.current !== null) {
+            window.clearTimeout(dropdownCloseTimerRef.current);
+        }
+        dropdownCloseTimerRef.current = window.setTimeout(() => {
+            setOpenDropdownId(null);
+            dropdownCloseTimerRef.current = null;
+        }, 200);
+    };
+
+    useEffect(() => {
+        return () => {
+            if (dropdownCloseTimerRef.current !== null) {
+                window.clearTimeout(dropdownCloseTimerRef.current);
+            }
+        };
+    }, []);
     const [searchModalOpen, setSearchModalOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [searchYear, setSearchYear] = useState('');
@@ -368,11 +395,12 @@ export const Navbar: React.FC = () => {
                                 <div
                                     key={item.id}
                                     className="relative"
-                                    onMouseEnter={() => setOpenDropdownId(item.id)}
-                                    onMouseLeave={() => setOpenDropdownId(null)}
+                                    onMouseEnter={() => handleDropdownEnter(item.id)}
+                                    onMouseLeave={handleDropdownLeave}
                                 >
                                     <Link
                                         to={item.url}
+                                        onClick={() => setOpenDropdownId(null)}
                                         className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full font-bold text-xs sm:text-sm transition-colors ${
                                             isOpen || (location.pathname.startsWith(item.url) && item.url !== '/')
                                                 ? 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-slate-800'
@@ -391,36 +419,44 @@ export const Navbar: React.FC = () => {
                                         <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
                                     </Link>
 
-                                    {/* Dropdown Menu */}
+                                    {/* Dropdown Menu with invisible hover bridge (no gap) */}
                                     {isOpen && (
-                                        <div className="absolute left-0 mt-1 min-w-[220px] w-max max-w-xs bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-800 py-2.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                                            {item.children!.map((sub) => {
-                                                const subLabel = getLocalizedText(sub.label, sub.label_en, language) || sub.label;
-                                                return sub.is_external || sub.url.startsWith('http') ? (
-                                                    <a
-                                                        key={sub.id}
-                                                        href={sub.url}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="flex items-center justify-between gap-2.5 px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-sky-50 dark:hover:bg-slate-800 hover:text-sky-600 transition-colors"
-                                                    >
-                                                        <div className="flex items-center gap-2">
+                                        <div
+                                            className="absolute left-0 top-full pt-2 z-50"
+                                            onMouseEnter={() => handleDropdownEnter(item.id)}
+                                            onMouseLeave={handleDropdownLeave}
+                                        >
+                                            <div className="min-w-[230px] w-max max-w-xs bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-800 py-2.5 animate-in fade-in slide-in-from-top-2 duration-150">
+                                                {item.children!.map((sub) => {
+                                                    const subLabel = getLocalizedText(sub.label, sub.label_en, language) || sub.label;
+                                                    return sub.is_external || sub.url.startsWith('http') ? (
+                                                        <a
+                                                            key={sub.id}
+                                                            href={sub.url}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            onClick={() => setOpenDropdownId(null)}
+                                                            className="flex items-center justify-between gap-2.5 px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-sky-50 dark:hover:bg-slate-800 hover:text-sky-600 transition-colors"
+                                                        >
+                                                            <div className="flex items-center gap-2">
+                                                                <Zap className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                                                                <span>{subLabel}</span>
+                                                            </div>
+                                                            <ExternalLink className="w-3 h-3 text-slate-400" />
+                                                        </a>
+                                                    ) : (
+                                                        <Link
+                                                            key={sub.id}
+                                                            to={sub.url}
+                                                            onClick={() => setOpenDropdownId(null)}
+                                                            className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-sky-50 dark:hover:bg-slate-800 hover:text-sky-600 transition-colors"
+                                                        >
                                                             <Zap className="w-3.5 h-3.5 text-sky-500 shrink-0" />
                                                             <span>{subLabel}</span>
-                                                        </div>
-                                                        <ExternalLink className="w-3 h-3 text-slate-400" />
-                                                    </a>
-                                                ) : (
-                                                    <Link
-                                                        key={sub.id}
-                                                        to={sub.url}
-                                                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-sky-50 dark:hover:bg-slate-800 hover:text-sky-600 transition-colors"
-                                                    >
-                                                        <Zap className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-                                                        <span>{subLabel}</span>
-                                                    </Link>
-                                                );
-                                            })}
+                                                        </Link>
+                                                    );
+                                                })}
+                                            </div>
                                         </div>
                                     )}
                                 </div>
