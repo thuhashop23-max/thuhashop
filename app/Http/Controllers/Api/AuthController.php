@@ -210,7 +210,11 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'hsc_batch' => ['required', 'string', Rule::in(User::HSC_BATCHES)],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'hsc_batch.required' => 'অনুগ্রহ করে আপনার HSC ব্যাচ নির্বাচন করুন।',
+            'hsc_batch.in' => "অনুগ্রহ করে HSC'20 থেকে HSC'32 এর মধ্যে সঠিক ব্যাচ নির্বাচন করুন।",
         ]);
 
         if (! $normalizedPhone || ! User::isValidPhoneNumber($normalizedPhone)) {
@@ -244,6 +248,7 @@ class AuthController extends Controller
                         'name' => $validated['name'],
                         'phone' => $normalizedPhone,
                         'email' => $validated['email'],
+                        'hsc_batch' => $validated['hsc_batch'],
                         'password' => $validated['password'],
                         'role' => User::ROLE_STUDENT,
                     ],
@@ -264,6 +269,7 @@ class AuthController extends Controller
             'name' => $validated['name'],
             'phone' => $normalizedPhone,
             'email' => $validated['email'],
+            'hsc_batch' => $validated['hsc_batch'],
             'password' => $validated['password'],
             'role' => User::ROLE_STUDENT,
             'status' => User::STATUS_ACTIVE,
@@ -295,6 +301,9 @@ class AuthController extends Controller
             'phone' => $user->phone,
             'phone_verified_at' => $user->phone_verified_at,
             'registration_number' => $user->registration_number,
+            'hsc_batch' => $user->hsc_batch,
+            'avatar_url' => $user->photo_url,
+            'photo_url' => $user->photo_url,
             'email' => $user->email,
             'guardian_phone' => $user->guardian_phone,
             'guardian_address' => $user->guardian_address,
@@ -556,11 +565,13 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'hsc_batch' => ['nullable', 'string', Rule::in(User::HSC_BATCHES)],
             'guardian_phone' => ['nullable', 'string', 'max:30'],
             'guardian_address' => ['nullable', 'string', 'max:500'],
             't_shirt_size' => ['nullable', 'string', 'in:S,M,L,XL,XXL,3XL'],
             'date_of_birth' => ['nullable', 'date', 'before:today'],
         ], [
+            'hsc_batch.in' => "অনুগ্রহ করে HSC'20 থেকে HSC'32 এর মধ্যে সঠিক ব্যাচ নির্বাচন করুন।",
             't_shirt_size.in' => 'অনুগ্রহ করে সঠিক টি-শার্ট সাইজ নির্বাচন করুন।',
             'date_of_birth.before' => 'জন্ম তারিখ আজকের তারিখের আগে হতে হবে।',
         ]);
@@ -595,6 +606,9 @@ class AuthController extends Controller
         $user->update([
             'name' => $validated['name'],
             'email' => $validated['email'],
+            'hsc_batch' => array_key_exists('hsc_batch', $validated)
+                ? (filled($validated['hsc_batch']) ? $validated['hsc_batch'] : null)
+                : $user->hsc_batch,
             'guardian_phone' => $guardianPhoneToSave,
             'guardian_address' => array_key_exists('guardian_address', $validated)
                 ? (filled($validated['guardian_address']) ? trim((string) $validated['guardian_address']) : null)
@@ -609,6 +623,85 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'প্রোফাইল তথ্য সফলভাবে আপডেট হয়েছে।',
+            'user' => self::formatUserPayload($user->fresh()),
+        ]);
+    }
+
+    /**
+     * USER PROFILE: Upload profile picture (Admin, Teacher, Student)
+     */
+    public function uploadAvatar(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        User::ensureProfileColumnsExist();
+
+        $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
+        ], [
+            'avatar.required' => 'অনুগ্রহ করে একটি ছবি নির্বাচন করুন।',
+            'avatar.image' => 'শুধুমাত্র ইমেজ ফাইল আপলোড করা যাবে।',
+            'avatar.mimes' => 'শুধুমাত্র JPG, PNG বা WEBP ছবি গ্রহণযোগ্য।',
+            'avatar.max' => 'ছবির সাইজ সর্বোচ্চ ২ MB হতে পারবে।',
+        ]);
+
+        $file = $request->file('avatar');
+        $uploadDir = public_path('uploads/avatars');
+        if (! is_dir($uploadDir)) {
+            @mkdir($uploadDir, 0755, true);
+        }
+
+        // Delete previous local avatar file if exists
+        if (! empty($user->avatar_url) && str_starts_with($user->avatar_url, '/uploads/avatars/')) {
+            $oldPath = public_path(ltrim($user->avatar_url, '/'));
+            if (is_file($oldPath)) {
+                @unlink($oldPath);
+            }
+        }
+
+        $extension = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+        $filename = 'user-' . $user->id . '-' . time() . '-' . \Illuminate\Support\Str::random(6) . '.' . $extension;
+        $file->move($uploadDir, $filename);
+
+        $avatarUrl = '/uploads/avatars/' . $filename;
+        $user->avatar_url = $avatarUrl;
+        $user->save();
+
+        // Keep teacher profile photo in sync if user is a teacher with a profile
+        if ($user->role === User::ROLE_TEACHER && $user->teacherProfile) {
+            $user->teacherProfile->update(['photo_url' => $avatarUrl]);
+        }
+
+        return response()->json([
+            'message' => 'প্রোফাইল ছবি সফলভাবে আপলোড হয়েছে।',
+            'avatar_url' => $avatarUrl,
+            'user' => self::formatUserPayload($user->fresh()),
+        ]);
+    }
+
+    /**
+     * USER PROFILE: Remove profile picture
+     */
+    public function deleteAvatar(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        User::ensureProfileColumnsExist();
+
+        if (! empty($user->avatar_url) && str_starts_with($user->avatar_url, '/uploads/avatars/')) {
+            $oldPath = public_path(ltrim($user->avatar_url, '/'));
+            if (is_file($oldPath)) {
+                @unlink($oldPath);
+            }
+        }
+
+        $user->avatar_url = null;
+        $user->save();
+
+        if ($user->role === User::ROLE_TEACHER && $user->teacherProfile) {
+            $user->teacherProfile->update(['photo_url' => null]);
+        }
+
+        return response()->json([
+            'message' => 'প্রোফাইল ছবি মুছে ফেলা হয়েছে।',
             'user' => self::formatUserPayload($user->fresh()),
         ]);
     }

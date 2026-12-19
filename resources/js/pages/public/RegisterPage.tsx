@@ -4,7 +4,9 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSettings } from '../../context/SettingsContext';
 import { apiClient } from '../../api/client';
-import { User, Phone, Mail, Lock, BookOpen, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { User, Phone, Mail, Lock, BookOpen, AlertCircle, ArrowRight, CheckCircle2, GraduationCap } from 'lucide-react';
+
+const HSC_BATCH_OPTIONS = Array.from({ length: 13 }, (_, i) => `HSC'${20 + i}`);
 import { Modal } from '../../components/ui/Modal';
 
 export const RegisterPage: React.FC = () => {
@@ -19,6 +21,7 @@ export const RegisterPage: React.FC = () => {
     const [name, setName] = useState('');
     const [phone, setPhone] = useState('');
     const [email, setEmail] = useState('');
+    const [hscBatch, setHscBatch] = useState('');
     const [password, setPassword] = useState('');
     const [passwordConfirmation, setPasswordConfirmation] = useState('');
     const [loading, setLoading] = useState(false);
@@ -51,6 +54,7 @@ export const RegisterPage: React.FC = () => {
                 name,
                 phone,
                 email,
+                hsc_batch: hscBatch,
                 password,
                 password_confirmation: passwordConfirmation,
             });
@@ -198,6 +202,26 @@ export const RegisterPage: React.FC = () => {
                                 className="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-hidden focus:ring-2 focus:ring-sky-500 focus:bg-white dark:focus:bg-slate-800 transition-all"
                             />
                             <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                            HSC ব্যাচ <span className="text-rose-500">*</span>
+                        </label>
+                        <div className="relative">
+                            <select
+                                required
+                                value={hscBatch}
+                                onChange={(e) => setHscBatch(e.target.value)}
+                                className="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-sky-500 focus:bg-white dark:focus:bg-slate-800 transition-all appearance-none cursor-pointer"
+                            >
+                                <option value="" disabled>আপনার HSC ব্যাচ নির্বাচন করুন</option>
+                                {HSC_BATCH_OPTIONS.map((batch) => (
+                                    <option key={batch} value={batch}>{batch}</option>
+                                ))}
+                            </select>
+                            <GraduationCap className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
                         </div>
                     </div>
 

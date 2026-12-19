@@ -77,6 +77,7 @@ class OtpController extends Controller
                 'phone' => $payload['phone'],
                 'phone_verified_at' => now(),
                 'email' => $payload['email'],
+                'hsc_batch' => $payload['hsc_batch'] ?? null,
                 'password' => $payload['password'],
                 'role' => $payload['role'] ?? User::ROLE_STUDENT,
                 'status' => User::STATUS_ACTIVE,

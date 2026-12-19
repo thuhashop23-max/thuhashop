@@ -44,6 +44,8 @@ export interface User {
     phone: string;
     email: string;
     registration_number?: string | null;
+    hsc_batch?: string | null;
+    avatar_url?: string | null;
     guardian_phone?: string | null;
     guardian_address?: string | null;
     t_shirt_size?: string | null;

@@ -213,6 +213,7 @@ export const AppRoutes: React.FC = () => {
                 <Route path="settings/backup" element={<AdminBackupPage />} />
                 <Route path="media" element={<AdminMediaPage />} />
                 <Route path="trash" element={<AdminTrashPage />} />
+                <Route path="profile" element={<StudentSettingsPage defaultView="profile" />} />
             </Route>
 
             {/* Teacher Dashboard */}
@@ -231,6 +232,7 @@ export const AppRoutes: React.FC = () => {
                 {/* Announcements & Notifications */}
                 <Route path="announcements" element={<Navigate to="/teacher/announcements/notify" replace />} />
                 <Route path="announcements/notify" element={<NotifyStudentPage role="teacher" />} />
+                <Route path="profile" element={<StudentSettingsPage defaultView="profile" />} />
             </Route>
 
             {/* Student Dashboard */}

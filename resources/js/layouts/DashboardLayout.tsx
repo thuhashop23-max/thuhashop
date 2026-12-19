@@ -310,6 +310,7 @@ export const DashboardLayout: React.FC = () => {
                     ]
                 },
                 { title: 'Trash', path: '/admin/trash', icon: Trash2, permission: 'courses.view' },
+                { title: 'My Profile', path: '/admin/profile', icon: Users },
             ];
 
             if (user.role === 'admin') {
@@ -355,6 +356,7 @@ export const DashboardLayout: React.FC = () => {
                     ]
                 },
                 { title: t.sidebar.studentQuestions, path: '/teacher/questions', icon: MessageSquare },
+                { title: 'My Profile', path: '/teacher/profile', icon: Users },
             ];
         }
         // Student
@@ -677,15 +679,27 @@ export const DashboardLayout: React.FC = () => {
                         <ThemeSwitcher variant="compact" className="sm:hidden" />
 
                         {/* Topbar User Avatar */}
-                        <div className="flex items-center gap-3 pl-2 border-l border-slate-200 dark:border-slate-800">
-                            <div className="w-10 h-10 rounded-xl bg-slate-900 dark:bg-slate-800 text-white font-bold flex items-center justify-center text-sm shadow-xs border border-transparent dark:border-slate-700">
-                                {user.name.charAt(0)}
-                            </div>
+                        <Link
+                            to={user.role === 'teacher' ? '/teacher/profile' : '/admin/profile'}
+                            className="flex items-center gap-3 pl-2 border-l border-slate-200 dark:border-slate-800 group cursor-pointer"
+                            title="প্রোফাইল ও ছবি পরিবর্তন"
+                        >
+                            {user.photo_url || user.avatar_url ? (
+                                <img
+                                    src={user.photo_url || user.avatar_url || ''}
+                                    alt={user.name}
+                                    className="w-10 h-10 rounded-xl object-cover shadow-xs border border-slate-200 dark:border-slate-700 group-hover:ring-2 group-hover:ring-sky-500/40 transition-all"
+                                />
+                            ) : (
+                                <div className="w-10 h-10 rounded-xl bg-slate-900 dark:bg-slate-800 text-white font-bold flex items-center justify-center text-sm shadow-xs border border-transparent dark:border-slate-700 group-hover:bg-sky-600 transition-colors">
+                                    {user.name.charAt(0)}
+                                </div>
+                            )}
                             <div className="hidden sm:block text-left">
-                                <div className="text-sm font-bold text-slate-800 dark:text-slate-100 leading-tight">{user.name}</div>
+                                <div className="text-sm font-bold text-slate-800 dark:text-slate-100 leading-tight group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">{user.name}</div>
                                 <div className="text-xs text-slate-500 dark:text-slate-400 capitalize">{user.role}</div>
                             </div>
-                        </div>
+                        </Link>
                     </div>
                 </header>
 

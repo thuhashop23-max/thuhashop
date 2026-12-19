@@ -411,9 +411,17 @@ export const StudentDashboardLayout: React.FC = () => {
                                 className="flex items-center gap-2 truncate hover:opacity-80 transition-opacity group"
                                 title="প্রোফাইল তথ্য ও সেটিংস"
                             >
-                                <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#e81140] to-[#0C0E14] text-white font-bold text-xs flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                                    {user.name.charAt(0).toUpperCase()}
-                                </div>
+                                {user.photo_url || user.avatar_url ? (
+                                    <img
+                                        src={user.photo_url || user.avatar_url || ''}
+                                        alt={user.name}
+                                        className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200 group-hover:scale-105 transition-transform"
+                                    />
+                                ) : (
+                                    <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#e81140] to-[#0C0E14] text-white font-bold text-xs flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                        {user.name.charAt(0).toUpperCase()}
+                                    </div>
+                                )}
                                 <span className="text-xs font-bold text-slate-700 truncate max-w-[120px] group-hover:text-sky-600">
                                     {user.name.split(' ')[0]}
                                 </span>
@@ -570,9 +578,17 @@ export const StudentDashboardLayout: React.FC = () => {
                             className="flex items-center gap-2 group cursor-pointer"
                         >
                             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-[#e81140] via-[#c70d36] to-[#0C0E14] p-0.5 shadow-2xs group-hover:scale-105 transition-transform">
-                                <div className="w-full h-full rounded-full bg-white flex items-center justify-center font-black text-xs sm:text-sm text-[#e81140]">
-                                    {user.name.charAt(0).toUpperCase()}
-                                </div>
+                                {user.photo_url || user.avatar_url ? (
+                                    <img
+                                        src={user.photo_url || user.avatar_url || ''}
+                                        alt={user.name}
+                                        className="w-full h-full rounded-full object-cover bg-white"
+                                    />
+                                ) : (
+                                    <div className="w-full h-full rounded-full bg-white flex items-center justify-center font-black text-xs sm:text-sm text-[#e81140]">
+                                        {user.name.charAt(0).toUpperCase()}
+                                    </div>
+                                )}
                             </div>
                         </Link>
                     </div>

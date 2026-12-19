@@ -17,8 +17,12 @@ import {
     RefreshCw,
     Clock,
     Globe,
-    Shield
+    Shield,
+    Camera,
+    Trash2
 } from 'lucide-react';
+
+const HSC_BATCH_OPTIONS = Array.from({ length: 13 }, (_, i) => `HSC'${20 + i}`);
 
 interface DeviceItem {
     id: number;
@@ -57,6 +61,7 @@ export const StudentSettingsPage: React.FC<StudentSettingsPageProps> = ({ defaul
     // Profile form state
     const [name, setName] = useState(user?.name || '');
     const [email, setEmail] = useState(user?.email || '');
+    const [hscBatch, setHscBatch] = useState(user?.hsc_batch || '');
     const [guardianPhone, setGuardianPhone] = useState(user?.guardian_phone || '');
     const [guardianAddress, setGuardianAddress] = useState(user?.guardian_address || '');
     const [tShirtSize, setTShirtSize] = useState(user?.t_shirt_size || '');
@@ -64,6 +69,7 @@ export const StudentSettingsPage: React.FC<StudentSettingsPageProps> = ({ defaul
     const [profileLoading, setProfileLoading] = useState(false);
     const [profileSuccessMsg, setProfileSuccessMsg] = useState('');
     const [profileErrorMsg, setProfileErrorMsg] = useState('');
+    const [avatarUploading, setAvatarUploading] = useState(false);
 
     // Password form state
     const [currentPassword, setCurrentPassword] = useState('');
@@ -80,6 +86,7 @@ export const StudentSettingsPage: React.FC<StudentSettingsPageProps> = ({ defaul
         if (user) {
             setName(user.name || '');
             setEmail(user.email || '');
+            setHscBatch(user.hsc_batch || '');
             setGuardianPhone(user.guardian_phone || '');
             setGuardianAddress(user.guardian_address || '');
             setTShirtSize(user.t_shirt_size || '');
@@ -154,6 +161,7 @@ export const StudentSettingsPage: React.FC<StudentSettingsPageProps> = ({ defaul
             const payload: Record<string, any> = {
                 name,
                 email,
+                hsc_batch: hscBatch || null,
                 guardian_address: guardianAddress.trim() || null,
                 t_shirt_size: tShirtSize || null,
                 date_of_birth: dateOfBirth || null,
@@ -172,6 +180,50 @@ export const StudentSettingsPage: React.FC<StudentSettingsPageProps> = ({ defaul
             setProfileErrorMsg(msg);
         } finally {
             setProfileLoading(false);
+        }
+    };
+
+    const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        e.target.value = '';
+
+        setAvatarUploading(true);
+        setProfileSuccessMsg('');
+        setProfileErrorMsg('');
+
+        try {
+            const formData = new FormData();
+            formData.append('avatar', file);
+            const { data } = await apiClient.post('/user/avatar', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            if (updateUser && data.user) {
+                updateUser(data.user);
+            }
+            setProfileSuccessMsg(data.message || 'প্রোফাইল ছবি সফলভাবে আপলোড হয়েছে।');
+        } catch (err: any) {
+            setProfileErrorMsg(err.response?.data?.message || 'ছবি আপলোড করা যায়নি। সর্বোচ্চ ২ MB এর JPG/PNG/WEBP ছবি দিন।');
+        } finally {
+            setAvatarUploading(false);
+        }
+    };
+
+    const handleRemoveAvatar = async () => {
+        if (!window.confirm('প্রোফাইল ছবি মুছে ফেলতে চান?')) return;
+        setAvatarUploading(true);
+        setProfileSuccessMsg('');
+        setProfileErrorMsg('');
+        try {
+            const { data } = await apiClient.delete('/user/avatar');
+            if (updateUser && data.user) {
+                updateUser(data.user);
+            }
+            setProfileSuccessMsg(data.message || 'প্রোফাইল ছবি মুছে ফেলা হয়েছে।');
+        } catch (err: any) {
+            setProfileErrorMsg(err.response?.data?.message || 'ছবি মুছে ফেলা যায়নি।');
+        } finally {
+            setAvatarUploading(false);
         }
     };
 
@@ -238,8 +290,31 @@ export const StudentSettingsPage: React.FC<StudentSettingsPageProps> = ({ defaul
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div className="flex items-center gap-4">
-                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 text-white flex items-center justify-center font-black text-2xl shadow-md shadow-sky-500/20">
-                            {user?.name?.charAt(0).toUpperCase() || 'U'}
+                        <div className="relative shrink-0 group">
+                            {user?.photo_url || user?.avatar_url ? (
+                                <img
+                                    src={user.photo_url || user.avatar_url || ''}
+                                    alt={user.name || 'User'}
+                                    className="w-16 h-16 rounded-2xl object-cover shadow-md border border-slate-200"
+                                />
+                            ) : (
+                                <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 text-white flex items-center justify-center font-black text-2xl shadow-md shadow-sky-500/20">
+                                    {user?.name?.charAt(0).toUpperCase() || 'U'}
+                                </div>
+                            )}
+                            <label
+                                className={`absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-slate-900 hover:bg-sky-600 text-white flex items-center justify-center shadow-md border-2 border-white cursor-pointer transition-colors ${avatarUploading ? 'opacity-60 pointer-events-none' : ''}`}
+                                title="প্রোফাইল ছবি পরিবর্তন করুন"
+                            >
+                                <Camera className="w-3.5 h-3.5" />
+                                <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    className="hidden"
+                                    onChange={handleAvatarChange}
+                                    disabled={avatarUploading}
+                                />
+                            </label>
                         </div>
                         <div>
                             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
@@ -251,6 +326,12 @@ export const StudentSettingsPage: React.FC<StudentSettingsPageProps> = ({ defaul
                                 <span>
                                     রেজিস্ট্রেশন নং: <span className="font-extrabold text-indigo-700 font-mono bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-md">{user?.registration_number || 'লোড হচ্ছে...'}</span>
                                 </span>
+                                {user?.hsc_batch && (
+                                    <>
+                                        <span>•</span>
+                                        <span className="font-bold text-sky-700 bg-sky-50 border border-sky-200/80 px-2 py-0.5 rounded-md">{user.hsc_batch}</span>
+                                    </>
+                                )}
                             </div>
                         </div>
                     </div>
@@ -473,6 +554,51 @@ export const StudentSettingsPage: React.FC<StudentSettingsPageProps> = ({ defaul
                     )}
 
                     <form onSubmit={handleUpdateProfile} className="space-y-4 max-w-xl">
+                        {/* Profile Picture Upload Card */}
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                            {user?.photo_url || user?.avatar_url ? (
+                                <img
+                                    src={user.photo_url || user.avatar_url || ''}
+                                    alt={user.name || 'User'}
+                                    className="w-16 h-16 rounded-2xl object-cover border border-slate-200 shrink-0"
+                                />
+                            ) : (
+                                <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 text-white flex items-center justify-center font-black text-2xl shrink-0">
+                                    {user?.name?.charAt(0).toUpperCase() || 'U'}
+                                </div>
+                            )}
+                            <div className="space-y-2 flex-1">
+                                <div>
+                                    <p className="text-xs font-bold text-slate-800">প্রোফাইল ছবি</p>
+                                    <p className="text-[11px] text-slate-500">JPG, PNG বা WEBP ফরম্যাট (সর্বোচ্চ ২ MB)</p>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <label className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer transition-colors ${avatarUploading ? 'opacity-60 pointer-events-none' : ''}`}>
+                                        <Camera className="w-3.5 h-3.5" />
+                                        <span>{avatarUploading ? 'আপলোড হচ্ছে...' : (user?.photo_url || user?.avatar_url ? 'ছবি পরিবর্তন করুন' : 'ছবি আপলোড করুন')}</span>
+                                        <input
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            className="hidden"
+                                            onChange={handleAvatarChange}
+                                            disabled={avatarUploading}
+                                        />
+                                    </label>
+                                    {(user?.photo_url || user?.avatar_url) && (
+                                        <button
+                                            type="button"
+                                            onClick={handleRemoveAvatar}
+                                            disabled={avatarUploading}
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
+                                        >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                            <span>মুছে ফেলুন</span>
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
                         <div>
                             <label className="block text-xs font-bold text-slate-700 mb-1.5">
                                 পূর্ণ নাম
@@ -543,6 +669,22 @@ export const StudentSettingsPage: React.FC<StudentSettingsPageProps> = ({ defaul
                                 className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:outline-hidden transition-all"
                                 placeholder="yourname@gmail.com"
                             />
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                                HSC ব্যাচ
+                            </label>
+                            <select
+                                value={hscBatch}
+                                onChange={(e) => setHscBatch(e.target.value)}
+                                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:outline-hidden transition-all cursor-pointer"
+                            >
+                                <option value="">নির্বাচন করুন</option>
+                                {HSC_BATCH_OPTIONS.map((batch) => (
+                                    <option key={batch} value={batch}>{batch}</option>
+                                ))}
+                            </select>
                         </div>
 
                         {/* Guardian Phone Number (Student can add once; only Admin can change afterwards) */}

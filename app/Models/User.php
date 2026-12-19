@@ -24,11 +24,29 @@ class User extends Authenticatable
     public const STATUS_ACTIVE = 'active';
     public const STATUS_INACTIVE = 'inactive';
 
+    public const HSC_BATCHES = [
+        "HSC'20",
+        "HSC'21",
+        "HSC'22",
+        "HSC'23",
+        "HSC'24",
+        "HSC'25",
+        "HSC'26",
+        "HSC'27",
+        "HSC'28",
+        "HSC'29",
+        "HSC'30",
+        "HSC'31",
+        "HSC'32",
+    ];
+
     protected $fillable = [
         'name',
         'phone',
         'phone_verified_at',
         'registration_number',
+        'hsc_batch',
+        'avatar_url',
         'guardian_phone',
         'guardian_address',
         't_shirt_size',
@@ -109,6 +127,16 @@ class User extends Authenticatable
             if (! Schema::hasColumn('users', 'date_of_birth')) {
                 Schema::table('users', function (Blueprint $table) {
                     $table->date('date_of_birth')->nullable()->after('t_shirt_size');
+                });
+            }
+            if (! Schema::hasColumn('users', 'hsc_batch')) {
+                Schema::table('users', function (Blueprint $table) {
+                    $table->string('hsc_batch', 20)->nullable()->after('registration_number');
+                });
+            }
+            if (! Schema::hasColumn('users', 'avatar_url')) {
+                Schema::table('users', function (Blueprint $table) {
+                    $table->string('avatar_url', 500)->nullable()->after('hsc_batch');
                 });
             }
         } catch (\Throwable $e) {
@@ -325,6 +353,10 @@ class User extends Authenticatable
 
     public function getPhotoUrlAttribute(): ?string
     {
+        if (! empty($this->attributes['avatar_url'] ?? null)) {
+            return $this->attributes['avatar_url'];
+        }
+
         return $this->teacherProfile?->photo_url;
     }
 
