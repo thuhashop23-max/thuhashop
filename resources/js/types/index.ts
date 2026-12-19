@@ -131,6 +131,7 @@ export interface CourseSection {
     description?: string | null;
     sort_order: number;
     lessons: Lesson[];
+    courses?: { id: number; title: string; slug: string; status?: string }[];
 }
 
 export interface LessonAttachment {

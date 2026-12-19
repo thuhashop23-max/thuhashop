@@ -124,6 +124,11 @@ export const AdminCourseBuilderPage: React.FC = () => {
     const [editingSection, setEditingSection] = useState<CourseSection | null>(null);
     const [sectionTitle, setSectionTitle] = useState('');
     const [sectionDesc, setSectionDesc] = useState('');
+    const [savingSection, setSavingSection] = useState(false);
+    const [shareCourseSearch, setShareCourseSearch] = useState('');
+    const [shareSearchResults, setShareSearchResults] = useState<{ id: number; title: string; slug: string; status?: string }[]>([]);
+    const [shareSearchLoading, setShareSearchLoading] = useState(false);
+    const [selectedShareCourses, setSelectedShareCourses] = useState<{ id: number; title: string; slug?: string }[]>([]);
 
     // Lesson modal
     const [lessonModalOpen, setLessonModalOpen] = useState(false);
@@ -145,6 +150,33 @@ export const AdminCourseBuilderPage: React.FC = () => {
         fetchLiveClasses();
         fetchCourseRoutine();
     }, [id]);
+
+    // Search courses for multi-course section sharing whenever Section Modal is open
+    useEffect(() => {
+        if (!sectionModalOpen) return;
+        let cancelled = false;
+        setShareSearchLoading(true);
+        const timer = window.setTimeout(async () => {
+            try {
+                const params = new URLSearchParams();
+                if (shareCourseSearch.trim()) params.set('q', shareCourseSearch.trim());
+                if (id) params.set('exclude_course_id', String(id));
+                const { data } = await apiClient.get(`/builder/courses/search?${params.toString()}`);
+                if (!cancelled) {
+                    setShareSearchResults(data?.courses || []);
+                }
+            } catch {
+                if (!cancelled) setShareSearchResults([]);
+            } finally {
+                if (!cancelled) setShareSearchLoading(false);
+            }
+        }, 200);
+
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+        };
+    }, [sectionModalOpen, shareCourseSearch, id]);
 
     const fetchCourseRoutine = async () => {
         try {
@@ -585,6 +617,8 @@ export const AdminCourseBuilderPage: React.FC = () => {
         setEditingSection(null);
         setSectionTitle('');
         setSectionDesc('');
+        setSelectedShareCourses([]);
+        setShareCourseSearch('');
         setSectionModalOpen(true);
     };
 
@@ -592,35 +626,68 @@ export const AdminCourseBuilderPage: React.FC = () => {
         setEditingSection(section);
         setSectionTitle(section.title);
         setSectionDesc(section.description || '');
+        const currentCourseId = Number(id);
+        setSelectedShareCourses(
+            (section.courses || [])
+                .filter((c) => c.id !== currentCourseId)
+                .map((c) => ({ id: c.id, title: c.title, slug: c.slug }))
+        );
+        setShareCourseSearch('');
         setSectionModalOpen(true);
+    };
+
+    const toggleShareCourse = (target: { id: number; title: string; slug?: string }) => {
+        setSelectedShareCourses((prev) =>
+            prev.some((c) => c.id === target.id)
+                ? prev.filter((c) => c.id !== target.id)
+                : [...prev, target]
+        );
     };
 
     const handleSaveSection = async (e: React.FormEvent) => {
         e.preventDefault();
+        setSavingSection(true);
         try {
+            const currentCourseId = Number(id);
+            const courseIds = Array.from(
+                new Set([
+                    ...(currentCourseId > 0 ? [currentCourseId] : []),
+                    ...selectedShareCourses.map((c) => c.id),
+                ])
+            );
+
             if (editingSection) {
                 await apiClient.put(`/builder/sections/${editingSection.id}`, {
                     title: sectionTitle,
                     description: sectionDesc,
+                    course_ids: courseIds,
+                    context_course_id: currentCourseId > 0 ? currentCourseId : undefined,
                 });
             } else {
                 await apiClient.post(`/builder/${id}/sections`, {
                     title: sectionTitle,
                     description: sectionDesc,
+                    course_ids: courseIds,
                 });
             }
             setSectionModalOpen(false);
             fetchCurriculum();
         } catch (err: any) {
             alert(err.response?.data?.message || 'Failed to save section.');
+        } finally {
+            setSavingSection(false);
         }
     };
 
-    const handleDeleteSection = async (sectionId: number) => {
-        if (!window.confirm('Are you sure you want to delete this section and all lessons inside it?')) return;
+    const handleDeleteSection = async (section: CourseSection) => {
+        const isShared = (section.courses?.length ?? 1) > 1;
+        const msg = isShared
+            ? 'এই সেকশনটি একাধিক কোর্সে যুক্ত আছে। শুধু এই কোর্স থেকে সেকশনটি সরাতে চান? (অন্য কোর্সে এটি অক্ষত থাকবে)'
+            : 'Are you sure you want to delete this section and all lessons inside it?';
+        if (!window.confirm(msg)) return;
         try {
-            await apiClient.delete(`/builder/sections/${sectionId}`);
-            setSections(prev => prev.filter(s => s.id !== sectionId));
+            await apiClient.delete(`/builder/sections/${section.id}?course_id=${id}`);
+            setSections(prev => prev.filter(s => s.id !== section.id));
         } catch {}
     };
 
@@ -1042,7 +1109,18 @@ export const AdminCourseBuilderPage: React.FC = () => {
                                         {String(sIndex + 1).padStart(2, '0')}
                                     </span>
                                     <div>
-                                        <h3 className="text-base font-bold text-slate-900">{section.title}</h3>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <h3 className="text-base font-bold text-slate-900">{section.title}</h3>
+                                            {section.courses && section.courses.length > 1 && (
+                                                <span
+                                                    title={section.courses.map((c) => c.title).join(', ')}
+                                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700 border border-sky-200"
+                                                >
+                                                    <Layers className="w-3 h-3" />
+                                                    {section.courses.length}টি কোর্সে যুক্ত
+                                                </span>
+                                            )}
+                                        </div>
                                         {section.description && (
                                             <p className="text-xs text-slate-500 mt-0.5">{section.description}</p>
                                         )}
@@ -1079,7 +1157,7 @@ export const AdminCourseBuilderPage: React.FC = () => {
 
                                     {/* Delete Section */}
                                     <button
-                                        onClick={() => handleDeleteSection(section.id)}
+                                        onClick={() => handleDeleteSection(section)}
                                         className="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-rose-50"
                                         title="Delete Section"
                                     >
@@ -2874,6 +2952,7 @@ export const AdminCourseBuilderPage: React.FC = () => {
                 isOpen={sectionModalOpen}
                 onClose={() => setSectionModalOpen(false)}
                 title={editingSection ? 'Edit Section' : 'Create New Section'}
+                maxWidth="lg"
             >
                 <form onSubmit={handleSaveSection} className="space-y-4">
                     <div>
@@ -2890,18 +2969,117 @@ export const AdminCourseBuilderPage: React.FC = () => {
                     <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">Short Description (Optional)</label>
                         <textarea
-                            rows={3}
+                            rows={2}
                             value={sectionDesc}
                             onChange={(e) => setSectionDesc(e.target.value)}
                             placeholder="Topics covered in this section..."
                             className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-sky-500"
                         />
                     </div>
+
+                    {/* Multi-course shared section picker */}
+                    <div className="pt-2 border-t border-slate-100 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                            <label className="block text-xs font-bold text-slate-700">
+                                অন্যান্য কোর্সেও এই সেকশন যুক্ত করুন (Optional)
+                            </label>
+                            {selectedShareCourses.length > 0 && (
+                                <span className="text-[11px] font-bold text-sky-600">
+                                    +{selectedShareCourses.length}টি কোর্স নির্বাচিত
+                                </span>
+                            )}
+                        </div>
+                        <p className="text-[11px] text-slate-500 leading-relaxed">
+                            এখান থেকে সার্চ করে অন্য যেসব কোর্স সিলেক্ট করবেন, সেগুলোতেও এই একই সেকশন ও এর সব ক্লাস অটো যুক্ত হয়ে যাবে।
+                        </p>
+
+                        {/* Current + selected courses pills */}
+                        <div className="flex flex-wrap gap-1.5">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                {course?.title || 'বর্তমান কোর্স'}
+                            </span>
+                            {selectedShareCourses.map((c) => (
+                                <span
+                                    key={c.id}
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200"
+                                >
+                                    <span className="truncate max-w-[200px]">{c.title}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => toggleShareCourse(c)}
+                                        className="text-sky-500 hover:text-rose-600 font-black cursor-pointer"
+                                        aria-label={`Remove ${c.title}`}
+                                    >
+                                        ×
+                                    </button>
+                                </span>
+                            ))}
+                        </div>
+
+                        {/* Search input */}
+                        <div className="relative">
+                            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                                type="text"
+                                value={shareCourseSearch}
+                                onChange={(e) => setShareCourseSearch(e.target.value)}
+                                placeholder="অন্য কোর্স খুঁজতে নাম লিখুন..."
+                                className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-sky-500"
+                            />
+                        </div>
+
+                        {/* Search results */}
+                        <div className="max-h-44 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 bg-white">
+                            {shareSearchLoading ? (
+                                <div className="flex items-center justify-center gap-2 py-4 text-xs text-slate-400">
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-600" />
+                                    <span>কোর্স খোঁজা হচ্ছে...</span>
+                                </div>
+                            ) : shareSearchResults.length > 0 ? (
+                                shareSearchResults.map((c) => {
+                                    const isSelected = selectedShareCourses.some((sc) => sc.id === c.id);
+                                    return (
+                                        <button
+                                            key={c.id}
+                                            type="button"
+                                            onClick={() => toggleShareCourse(c)}
+                                            className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors cursor-pointer ${
+                                                isSelected ? 'bg-sky-50/80 text-sky-900' : 'hover:bg-slate-50 text-slate-700'
+                                            }`}
+                                        >
+                                            <div className="min-w-0 flex-1">
+                                                <p className="font-bold truncate">{c.title}</p>
+                                                <p className="text-[10px] text-slate-400 truncate">
+                                                    {c.status === 'published' ? 'Published' : c.status || 'Draft'}
+                                                </p>
+                                            </div>
+                                            <span
+                                                className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                                    isSelected
+                                                        ? 'bg-sky-600 text-white'
+                                                        : 'bg-slate-100 text-slate-600'
+                                                }`}
+                                            >
+                                                {isSelected ? '✓ যুক্ত' : '+ যোগ করুন'}
+                                            </span>
+                                        </button>
+                                    );
+                                })
+                            ) : (
+                                <div className="py-4 text-center text-xs text-slate-400">
+                                    কোনো মিল আছে এমন কোর্স পাওয়া যায়নি
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
                     <button
                         type="submit"
-                        className="w-full py-3 bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm rounded-xl shadow-md"
+                        disabled={savingSection}
+                        className="w-full py-3 bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-bold text-sm rounded-xl shadow-md cursor-pointer"
                     >
-                        Save Section
+                        {savingSection ? 'Saving...' : 'Save Section'}
                     </button>
                 </form>
             </Modal>

@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Course;
+use App\Models\CourseSection;
+use App\Models\Lesson;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class PublicCourseController extends Controller
 {
@@ -74,9 +77,31 @@ class PublicCourseController extends Controller
                 });
             }
 
-            return $query->orderByDesc('created_at')
+            $paginator = $query->orderByDesc('created_at')
                 ->orderByDesc('id')
                 ->paginate($perPage);
+
+            $pageCourseIds = $paginator->getCollection()->pluck('id')->all();
+            if (! empty($pageCourseIds)) {
+                CourseSection::ensurePivotTableExists();
+                $sharedCounts = DB::table('course_section_course as csc')
+                    ->join('lessons as l', 'l.section_id', '=', 'csc.course_section_id')
+                    ->whereIn('csc.course_id', $pageCourseIds)
+                    ->selectRaw('csc.course_id, COUNT(DISTINCT l.id) as cnt')
+                    ->groupBy('csc.course_id')
+                    ->pluck('cnt', 'csc.course_id')
+                    ->all();
+
+                $paginator->getCollection()->transform(function (Course $c) use ($sharedCounts) {
+                    $sharedCnt = (int) ($sharedCounts[$c->id] ?? 0);
+                    if ($sharedCnt > (int) $c->lessons_count) {
+                        $c->lessons_count = $sharedCnt;
+                    }
+                    return $c;
+                });
+            }
+
+            return $paginator;
         };
 
         // Cache non-search catalog pages briefly with O(1) versioned invalidation
@@ -117,6 +142,11 @@ class PublicCourseController extends Controller
             ->withCount(['lessons', 'enrollments'])
             ->published()
             ->firstOrFail();
+
+        $allLessonCount = count($course->allLessonIds());
+        if ($allLessonCount > (int) $course->lessons_count) {
+            $course->lessons_count = $allLessonCount;
+        }
 
         $user = auth('sanctum')->user();
         $isEnrolled = false;

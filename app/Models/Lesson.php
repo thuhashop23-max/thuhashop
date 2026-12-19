@@ -66,4 +66,42 @@ class Lesson extends Model
     {
         return $this->hasMany(LessonProgress::class);
     }
+
+    public function allCourseIds(): array
+    {
+        CourseSection::ensurePivotTableExists();
+
+        $ids = [];
+        if ($this->course_id) {
+            $ids[] = (int) $this->course_id;
+        }
+        if ($this->section_id) {
+            $linkedIds = \Illuminate\Support\Facades\DB::table('course_section_course')
+                ->where('course_section_id', $this->section_id)
+                ->pluck('course_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            $ids = array_merge($ids, $linkedIds);
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    public function isAccessibleInCourse(Course $course): bool
+    {
+        if ((int) $this->course_id === (int) $course->id) {
+            return true;
+        }
+
+        if (! $this->section_id) {
+            return false;
+        }
+
+        CourseSection::ensurePivotTableExists();
+
+        return \Illuminate\Support\Facades\DB::table('course_section_course')
+            ->where('course_id', $course->id)
+            ->where('course_section_id', $this->section_id)
+            ->exists();
+    }
 }

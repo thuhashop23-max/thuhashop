@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonAttachment;
 use Carbon\Carbon;
@@ -23,13 +24,29 @@ class LessonAttachmentController extends Controller
             || $course->isAssignedTeacher($user->id);
     }
 
+    protected function canManageLesson($user, Lesson $lesson): bool
+    {
+        if ($user->isAdmin() || (method_exists($user, 'canAccessAdminDashboard') && $user->canAccessAdminDashboard())) {
+            return true;
+        }
+
+        $courseIds = $lesson->allCourseIds();
+        if (empty($courseIds)) {
+            return false;
+        }
+
+        return Course::whereIn('id', $courseIds)
+            ->get()
+            ->contains(fn (Course $c) => $c->isAssignedTeacher($user->id));
+    }
+
     /**
      * Upload a physical file attachment for a lesson.
      */
     public function upload(Request $request, Lesson $lesson): JsonResponse
     {
         $user = auth()->user();
-        if (! $this->canManageCourse($user, $lesson->course)) {
+        if (! $this->canManageLesson($user, $lesson)) {
             abort(403, 'এই লেসনে ম্যাটেরিয়াল আপলোডের অনুমতি নেই।');
         }
 
@@ -77,7 +94,7 @@ class LessonAttachmentController extends Controller
     public function storeLink(Request $request, Lesson $lesson): JsonResponse
     {
         $user = auth()->user();
-        if (! $this->canManageCourse($user, $lesson->course)) {
+        if (! $this->canManageLesson($user, $lesson)) {
             abort(403, 'এই লেসনে ম্যাটেরিয়াল যুক্ত করার অনুমতি নেই।');
         }
 
@@ -119,8 +136,7 @@ class LessonAttachmentController extends Controller
     public function updateSchedule(Request $request, LessonAttachment $attachment): JsonResponse
     {
         $user = auth()->user();
-        $course = $attachment->lesson->course;
-        if (! $this->canManageCourse($user, $course)) {
+        if (! $this->canManageLesson($user, $attachment->lesson)) {
             abort(403, 'এই ম্যাটেরিয়ালের সিডিউল পরিবর্তনের অনুমতি নেই।');
         }
 
@@ -146,8 +162,7 @@ class LessonAttachmentController extends Controller
     public function delete(LessonAttachment $attachment): JsonResponse
     {
         $user = auth()->user();
-        $course = $attachment->lesson->course;
-        if (! $this->canManageCourse($user, $course)) {
+        if (! $this->canManageLesson($user, $attachment->lesson)) {
             abort(403, 'এই ম্যাটেরিয়াল মুছে ফেলার অনুমতি নেই।');
         }
 
@@ -179,7 +194,8 @@ class LessonAttachmentController extends Controller
         }
 
         $lesson = $attachment->lesson;
-        $course = $lesson->course;
+        $courseIds = $lesson->allCourseIds();
+        $courses = ! empty($courseIds) ? Course::whereIn('id', $courseIds)->get() : collect();
 
         $isAdminOrTeacher = false;
         $canAccess = false;
@@ -187,11 +203,16 @@ class LessonAttachmentController extends Controller
             if ($user->isAdmin() || (method_exists($user, 'canAccessAdminDashboard') && $user->canAccessAdminDashboard())) {
                 $isAdminOrTeacher = true;
                 $canAccess = true;
-            } elseif ($user->isTeacher() && $course->isAssignedTeacher($user->id)) {
+            } elseif ($user->isTeacher() && $courses->contains(fn (Course $c) => $c->isAssignedTeacher($user->id))) {
                 $isAdminOrTeacher = true;
                 $canAccess = true;
-            } elseif ($user->isEnrolledIn($course->id)) {
-                $canAccess = true;
+            } else {
+                foreach ($courseIds as $cid) {
+                    if ($user->isEnrolledIn($cid)) {
+                        $canAccess = true;
+                        break;
+                    }
+                }
             }
         }
         if ($lesson->is_preview) {

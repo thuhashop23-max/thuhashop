@@ -239,7 +239,7 @@ class MigrateLearnDashContent extends Command
                         LessonAttachment::whereIn('lesson_id', $oldLessonIds)->delete();
                     }
                     $course->lessons()->delete();
-                    $course->sections()->delete();
+                    $course->ownedSections()->delete();
                 }
                 [$secCount, $lesCount, $attCount] = $this->importCourseCurriculum($pdo, $postsT, $metaT, $wpCourseId, $meta, $course);
                 $sectionsImported += $secCount;

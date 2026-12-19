@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\CourseSection;
 use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\LessonAttachment;
 use App\Models\LessonProgress;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class EnrollmentController extends Controller
 {
@@ -79,18 +81,86 @@ class EnrollmentController extends Controller
 
         $courseIds = $enrollments->pluck('course_id')->filter()->unique()->values()->all();
 
-        // Bulk preload completed counts, last accessed lessons, and first lessons (eliminates N+1 queries)
+        // Bulk preload lesson memberships (direct + shared sections), completed counts, last accessed, and first lessons
+        $lessonIdsByCourse = [];
         $completedByCourse = [];
         $lastAccessedByCourse = [];
         $firstLessonByCourse = [];
         if (! empty($courseIds)) {
-            $completedByCourse = LessonProgress::where('user_id', $user->id)
+            CourseSection::ensurePivotTableExists();
+
+            $sectionRows = DB::table('course_section_course')
                 ->whereIn('course_id', $courseIds)
-                ->where('is_completed', true)
-                ->selectRaw('course_id, COUNT(*) as cnt')
-                ->groupBy('course_id')
-                ->pluck('cnt', 'course_id')
+                ->orderBy('sort_order')
+                ->orderBy('course_section_id')
+                ->get(['course_id', 'course_section_id']);
+
+            $allSectionIds = $sectionRows->pluck('course_section_id')->unique()->values()->all();
+            $lessonsBySection = ! empty($allSectionIds)
+                ? Lesson::whereIn('section_id', $allSectionIds)
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->get(['id', 'section_id'])
+                    ->groupBy('section_id')
+                : collect();
+
+            foreach ($courseIds as $cid) {
+                $lessonIdsByCourse[$cid] = [];
+            }
+
+            foreach ($sectionRows as $sr) {
+                $cid = (int) $sr->course_id;
+                foreach ($lessonsBySection->get($sr->course_section_id, collect()) as $lRow) {
+                    $lid = (int) $lRow->id;
+                    $lessonIdsByCourse[$cid][$lid] = $lid;
+                    if (! isset($firstLessonByCourse[$cid])) {
+                        $firstLessonByCourse[$cid] = $lid;
+                    }
+                }
+            }
+
+            foreach (
+                Lesson::whereIn('course_id', $courseIds)
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->get(['id', 'course_id']) as $fl
+            ) {
+                $cid = (int) $fl->course_id;
+                $lid = (int) $fl->id;
+                $lessonIdsByCourse[$cid][$lid] = $lid;
+                if (! isset($firstLessonByCourse[$cid])) {
+                    $firstLessonByCourse[$cid] = $lid;
+                }
+            }
+
+            $allRelevantLessonIds = collect($lessonIdsByCourse)
+                ->flatMap(fn ($map) => array_values($map))
+                ->unique()
+                ->values()
                 ->all();
+
+            $completedLessonSet = ! empty($allRelevantLessonIds)
+                ? LessonProgress::where('user_id', $user->id)
+                    ->where('is_completed', true)
+                    ->where(function ($q) use ($courseIds, $allRelevantLessonIds) {
+                        $q->whereIn('course_id', $courseIds)
+                            ->orWhereIn('lesson_id', $allRelevantLessonIds);
+                    })
+                    ->pluck('lesson_id')
+                    ->map(fn ($id) => (int) $id)
+                    ->flip()
+                    ->all()
+                : [];
+
+            foreach ($lessonIdsByCourse as $cid => $lMap) {
+                $cnt = 0;
+                foreach ($lMap as $lid) {
+                    if (isset($completedLessonSet[$lid])) {
+                        $cnt++;
+                    }
+                }
+                $completedByCourse[$cid] = $cnt;
+            }
 
             foreach (
                 LessonProgress::where('user_id', $user->id)
@@ -102,22 +172,13 @@ class EnrollmentController extends Controller
                     $lastAccessedByCourse[$lp->course_id] = $lp->lesson_id;
                 }
             }
-
-            foreach (
-                Lesson::whereIn('course_id', $courseIds)
-                    ->orderBy('sort_order')
-                    ->orderBy('id')
-                    ->get(['id', 'course_id']) as $fl
-            ) {
-                if (! isset($firstLessonByCourse[$fl->course_id])) {
-                    $firstLessonByCourse[$fl->course_id] = $fl->id;
-                }
-            }
         }
 
-        $coursesData = $enrollments->filter(fn ($e) => $e->course !== null)->map(function ($enrollment) use ($user, $completedByCourse, $lastAccessedByCourse, $firstLessonByCourse) {
+        $coursesData = $enrollments->filter(fn ($e) => $e->course !== null)->map(function ($enrollment) use ($user, $lessonIdsByCourse, $completedByCourse, $lastAccessedByCourse, $firstLessonByCourse) {
             $course = $enrollment->course;
-            $totalLessons = $course->lessons_count;
+            $totalLessons = isset($lessonIdsByCourse[$course->id])
+                ? count($lessonIdsByCourse[$course->id])
+                : (int) $course->lessons_count;
 
             $completedCount = (int) ($completedByCourse[$course->id] ?? 0);
             $percentage = $totalLessons > 0 ? (int) round(($completedCount / $totalLessons) * 100) : 0;
@@ -155,6 +216,10 @@ class EnrollmentController extends Controller
     {
         $user = auth()->user();
 
+        if (! $lesson->isAccessibleInCourse($course)) {
+            abort(404, 'এই ক্লাসটি উক্ত কোর্সের অন্তর্ভুক্ত নয়।');
+        }
+
         // Authorization check
         $canAccess = false;
         if ($user->isAdmin() || (method_exists($user, 'canAccessAdminDashboard') && $user->canAccessAdminDashboard())) {
@@ -188,10 +253,19 @@ class EnrollmentController extends Controller
             ->orderBy('sort_order')
             ->get();
 
+        $courseLessonIds = $course->allLessonIds();
         $completedLessonIds = LessonProgress::where('user_id', $user->id)
-            ->where('course_id', $course->id)
             ->where('is_completed', true)
+            ->where(function ($q) use ($course, $courseLessonIds) {
+                $q->where('course_id', $course->id);
+                if (! empty($courseLessonIds)) {
+                    $q->orWhereIn('lesson_id', $courseLessonIds);
+                }
+            })
             ->pluck('lesson_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
             ->toArray();
 
         LessonAttachment::ensureScheduleColumnExists();
@@ -236,23 +310,39 @@ class EnrollmentController extends Controller
     public function toggleProgress(Request $request, Lesson $lesson): JsonResponse
     {
         $user = $request->user();
+        $requestedCourseId = $request->integer('course_id', 0);
+        $targetCourse = $requestedCourseId > 0 ? Course::find($requestedCourseId) : null;
+        if (! $targetCourse || ! $lesson->isAccessibleInCourse($targetCourse)) {
+            $targetCourse = $lesson->course;
+        }
 
         $progress = LessonProgress::firstOrNew([
             'user_id' => $user->id,
             'lesson_id' => $lesson->id,
         ]);
 
-        $progress->course_id = $lesson->course_id;
+        $progress->course_id = $targetCourse ? $targetCourse->id : $lesson->course_id;
         $progress->is_completed = ! $progress->is_completed;
         $progress->completed_at = $progress->is_completed ? now() : null;
         $progress->last_accessed_at = now();
         $progress->save();
 
-        $totalLessons = Lesson::where('course_id', $lesson->course_id)->count();
-        $completedLessons = LessonProgress::where('user_id', $user->id)
-            ->where('course_id', $lesson->course_id)
-            ->where('is_completed', true)
-            ->count();
+        $courseLessonIds = $targetCourse ? $targetCourse->allLessonIds() : [$lesson->id];
+        $totalLessons = count($courseLessonIds);
+        $completedLessons = ! empty($courseLessonIds)
+            ? LessonProgress::where('user_id', $user->id)
+                ->where('is_completed', true)
+                ->where(function ($q) use ($targetCourse, $courseLessonIds) {
+                    if ($targetCourse) {
+                        $q->where('course_id', $targetCourse->id)
+                            ->orWhereIn('lesson_id', $courseLessonIds);
+                    } else {
+                        $q->whereIn('lesson_id', $courseLessonIds);
+                    }
+                })
+                ->distinct('lesson_id')
+                ->count('lesson_id')
+            : 0;
 
         $percentage = $totalLessons > 0 ? (int) round(($completedLessons / $totalLessons) * 100) : 0;
 

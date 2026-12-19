@@ -82,7 +82,9 @@ export const LessonPlayerPage: React.FC = () => {
         if (!lesson) return;
         setTogglingProgress(true);
         try {
-            const { data } = await apiClient.post(`/learning/lessons/${lesson.id}/progress`);
+            const { data } = await apiClient.post(`/learning/lessons/${lesson.id}/progress`, {
+                course_id: Number(courseId),
+            });
             setIsCompleted(data.is_completed);
             if (data.is_completed) {
                 setCompletedLessonIds(prev => [...prev, lesson.id]);

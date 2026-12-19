@@ -123,9 +123,37 @@ class Course extends Model
         return $this->relationLoaded('categories') ? $this->categories->first() : $this->categories()->first();
     }
 
-    public function sections(): HasMany
+    public function sections(): BelongsToMany
+    {
+        CourseSection::ensurePivotTableExists();
+
+        return $this->belongsToMany(CourseSection::class, 'course_section_course', 'course_id', 'course_section_id')
+            ->withPivot('sort_order')
+            ->withTimestamps()
+            ->orderBy('course_section_course.sort_order')
+            ->orderBy('course_sections.id');
+    }
+
+    public function ownedSections(): HasMany
     {
         return $this->hasMany(CourseSection::class)->orderBy('sort_order');
+    }
+
+    public function allLessonIds(): array
+    {
+        CourseSection::ensurePivotTableExists();
+
+        $sectionIds = \Illuminate\Support\Facades\DB::table('course_section_course')
+            ->where('course_id', $this->id)
+            ->pluck('course_section_id')
+            ->all();
+
+        return Lesson::where(function ($q) use ($sectionIds) {
+            $q->where('course_id', $this->id);
+            if (! empty($sectionIds)) {
+                $q->orWhereIn('section_id', $sectionIds);
+            }
+        })->pluck('id')->map(fn ($id) => (int) $id)->unique()->values()->all();
     }
 
     public function lessons(): HasMany

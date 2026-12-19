@@ -230,6 +230,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Course Builder (Accessible to Admin & Assigned Teachers)
     Route::prefix('builder')->middleware('role:teacher,admin')->group(function () {
+        Route::get('courses/search', [CourseBuilderController::class, 'searchCourses']);
         Route::get('{course}/curriculum', [CourseBuilderController::class, 'getCurriculum']);
         Route::post('{course}/sections', [CourseBuilderController::class, 'storeSection']);
         Route::put('sections/{section}', [CourseBuilderController::class, 'updateSection']);
