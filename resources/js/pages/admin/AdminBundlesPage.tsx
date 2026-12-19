@@ -78,13 +78,18 @@ export const AdminBundlesPage: React.FC = () => {
         }
     };
 
-    const handleConvertAll = async () => {
-        if (!confirm('সব বান্ডেলকে আলাদা কোর্সে রূপান্তর/সিঙ্ক করতে চান? চাইল্ড কোর্সের সব সেকশন, লেকচার, ম্যাটেরিয়াল, এক্সাম এবং এনরোলমেন্ট এই কোর্সগুলোতে যুক্ত থাকবে।')) {
+    const handleConvertAll = async (trashAfterConvert = false) => {
+        const confirmMsg = trashAfterConvert
+            ? 'সব বান্ডেলকে আগে আলাদা কোর্সে রূপান্তর করে (সব সেকশন, লেকচার, ম্যাটেরিয়াল, এক্সাম ও এনরোলমেন্টসহ), তারপর রূপান্তর নিশ্চিত হলে বান্ডেলগুলো ট্র্যাশে পাঠানো হবে। এগিয়ে যেতে চান?'
+            : 'সব বান্ডেলকে আলাদা কোর্সে রূপান্তর/সিঙ্ক করতে চান? চাইল্ড কোর্সের সব সেকশন, লেকচার, ম্যাটেরিয়াল, এক্সাম এবং এনরোলমেন্ট এই কোর্সগুলোতে যুক্ত থাকবে।';
+        if (!confirm(confirmMsg)) {
             return;
         }
         setConvertingAll(true);
         try {
-            const { data } = await apiClient.post('/admin/bundles/convert-all');
+            const { data } = await apiClient.post('/admin/bundles/convert-all', {
+                trash_after_convert: trashAfterConvert,
+            });
             alert(data?.message || 'সব বান্ডেল সফলভাবে কোর্সে রূপান্তর করা হয়েছে!');
             fetchBundles();
         } catch (err: any) {
@@ -136,12 +141,21 @@ export const AdminBundlesPage: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2.5">
                     <button
                         type="button"
-                        onClick={handleConvertAll}
+                        onClick={() => handleConvertAll(false)}
                         disabled={convertingAll}
                         className="px-4 py-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-sm rounded-xl shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all cursor-pointer"
                     >
                         {convertingAll ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRightLeft className="w-4 h-4" />}
                         <span>{convertingAll ? 'রূপান্তর হচ্ছে...' : 'সব বান্ডেল কোর্সে নিন'}</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleConvertAll(true)}
+                        disabled={convertingAll}
+                        className="px-4 py-3 bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-bold text-sm rounded-xl shadow-md shadow-rose-600/20 flex items-center gap-2 transition-all cursor-pointer"
+                    >
+                        {convertingAll ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                        <span>রূপান্তর করে ট্র্যাশে পাঠান</span>
                     </button>
                     <Link
                         to="/admin/bundles/create"

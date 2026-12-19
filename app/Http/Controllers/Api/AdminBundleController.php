@@ -266,13 +266,32 @@ class AdminBundleController extends Controller
 
     /**
      * Convert all non-trashed bundles into standalone courses (idempotent).
+     * When `trash_after_convert` is true, each verified converted bundle is safely moved to Trash.
      */
-    public function convertAllToCourses(BundleToCourseConverter $converter): JsonResponse
+    public function convertAllToCourses(Request $request, BundleToCourseConverter $converter): JsonResponse
     {
         $results = $converter->convertAll();
+        $trashedCount = 0;
+
+        if ($request->boolean('trash_after_convert')) {
+            foreach ($results as $r) {
+                if (! empty($r['course_id']) && Course::where('id', $r['course_id'])->exists()) {
+                    $bundle = CourseBundle::find($r['bundle_id']);
+                    if ($bundle) {
+                        $bundle->delete();
+                        $trashedCount++;
+                    }
+                }
+            }
+        }
+
+        $message = $request->boolean('trash_after_convert')
+            ? count($results) . "টি বান্ডেল কোর্সে রূপান্তর করে {$trashedCount}টি বান্ডেল ট্র্যাশে পাঠানো হয়েছে।"
+            : count($results) . 'টি বান্ডেল সফলভাবে কোর্সে রূপান্তর/সিঙ্ক করা হয়েছে।';
 
         return response()->json([
-            'message' => count($results) . 'টি বান্ডেল সফলভাবে কোর্সে রূপান্তর/সিঙ্ক করা হয়েছে।',
+            'message' => $message,
+            'trashed_count' => $trashedCount,
             'results' => $results,
         ]);
     }

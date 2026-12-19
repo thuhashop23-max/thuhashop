@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 
 class ConvertBundlesToCourses extends Command
 {
-    protected $signature = 'bundles:convert-to-courses';
+    protected $signature = 'bundles:convert-to-courses {--trash-converted : Soft-delete each bundle after verifying it was converted to an existing course}';
 
     protected $description = 'Convert all course bundles into standalone courses while linking all child sections, lessons, materials, exams, and preserving enrollments.';
 
@@ -18,6 +18,19 @@ class ConvertBundlesToCourses extends Command
         if (empty($results)) {
             $this->info('No bundles found to convert.');
             return self::SUCCESS;
+        }
+
+        $trashedCount = 0;
+        if ($this->option('trash-converted')) {
+            foreach ($results as $r) {
+                if (! empty($r['course_id']) && \App\Models\Course::where('id', $r['course_id'])->exists()) {
+                    $bundle = \App\Models\CourseBundle::find($r['bundle_id']);
+                    if ($bundle) {
+                        $bundle->delete();
+                        $trashedCount++;
+                    }
+                }
+            }
         }
 
         $this->table(
@@ -35,6 +48,9 @@ class ConvertBundlesToCourses extends Command
         );
 
         $this->info('Converted ' . count($results) . ' bundle(s) successfully.');
+        if ($this->option('trash-converted')) {
+            $this->info('Moved ' . $trashedCount . ' converted bundle(s) to Trash.');
+        }
 
         return self::SUCCESS;
     }
