@@ -11,7 +11,10 @@ import {
     Trash2, 
     BookOpen, 
     Percent,
-    RotateCcw
+    RotateCcw,
+    ArrowRightLeft,
+    Loader2,
+    CheckCircle2
 } from 'lucide-react';
 
 export const AdminBundlesPage: React.FC = () => {
@@ -23,6 +26,8 @@ export const AdminBundlesPage: React.FC = () => {
         return p.get('status') || '';
     });
     const [deletingId, setDeletingId] = useState<number | null>(null);
+    const [convertingAll, setConvertingAll] = useState(false);
+    const [convertingId, setConvertingId] = useState<number | null>(null);
 
     useEffect(() => {
         fetchBundles();
@@ -73,6 +78,35 @@ export const AdminBundlesPage: React.FC = () => {
         }
     };
 
+    const handleConvertAll = async () => {
+        if (!confirm('সব বান্ডেলকে আলাদা কোর্সে রূপান্তর/সিঙ্ক করতে চান? চাইল্ড কোর্সের সব সেকশন, লেকচার, ম্যাটেরিয়াল, এক্সাম এবং এনরোলমেন্ট এই কোর্সগুলোতে যুক্ত থাকবে।')) {
+            return;
+        }
+        setConvertingAll(true);
+        try {
+            const { data } = await apiClient.post('/admin/bundles/convert-all');
+            alert(data?.message || 'সব বান্ডেল সফলভাবে কোর্সে রূপান্তর করা হয়েছে!');
+            fetchBundles();
+        } catch (err: any) {
+            alert(err.response?.data?.message || 'Failed to convert bundles to courses.');
+        } finally {
+            setConvertingAll(false);
+        }
+    };
+
+    const handleConvertSingle = async (bundle: CourseBundle) => {
+        setConvertingId(bundle.id);
+        try {
+            const { data } = await apiClient.post(`/admin/bundles/${bundle.id}/convert-to-course`);
+            alert(data?.message || `"${bundle.title}" কোর্সে রূপান্তর/সিঙ্ক করা হয়েছে!`);
+            fetchBundles();
+        } catch (err: any) {
+            alert(err.response?.data?.message || 'Failed to convert bundle to course.');
+        } finally {
+            setConvertingId(null);
+        }
+    };
+
     const handleForceDelete = async (bundle: CourseBundle) => {
         if (!confirm(`সতর্কতা: আপনি কি নিশ্চিতভাবে বান্ডেল "${bundle.title}" স্থায়ীভাবে মুছে ফেলতে চান? এটি আর কখনোই পুনরুদ্ধার করা যাবে না!`)) {
             return;
@@ -99,13 +133,24 @@ export const AdminBundlesPage: React.FC = () => {
                         Manage all course bundles, promotional package pricing, and bundled courses
                     </p>
                 </div>
-                <Link
-                    to="/admin/bundles/create"
-                    className="px-5 py-3 bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm rounded-xl shadow-md shadow-sky-600/30 flex items-center gap-2 transition-all cursor-pointer"
-                >
-                    <Plus className="w-4 h-4" />
-                    <span>Create New Bundle</span>
-                </Link>
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                        type="button"
+                        onClick={handleConvertAll}
+                        disabled={convertingAll}
+                        className="px-4 py-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-sm rounded-xl shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all cursor-pointer"
+                    >
+                        {convertingAll ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRightLeft className="w-4 h-4" />}
+                        <span>{convertingAll ? 'রূপান্তর হচ্ছে...' : 'সব বান্ডেল কোর্সে নিন'}</span>
+                    </button>
+                    <Link
+                        to="/admin/bundles/create"
+                        className="px-5 py-3 bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm rounded-xl shadow-md shadow-sky-600/30 flex items-center gap-2 transition-all cursor-pointer"
+                    >
+                        <Plus className="w-4 h-4" />
+                        <span>Create New Bundle</span>
+                    </Link>
+                </div>
             </div>
 
             {/* Filter & Search Bar */}
@@ -276,15 +321,27 @@ export const AdminBundlesPage: React.FC = () => {
 
                                             {/* Status */}
                                             <td className="py-4 px-4">
-                                                {bundle.status === 'published' ? (
-                                                    <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800">
-                                                        Published
-                                                    </span>
-                                                ) : (
-                                                    <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-700">
-                                                        Draft
-                                                    </span>
-                                                )}
+                                                <div className="flex flex-col items-start gap-1">
+                                                    {bundle.status === 'published' ? (
+                                                        <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800">
+                                                            Published
+                                                        </span>
+                                                    ) : (
+                                                        <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-700">
+                                                            Draft
+                                                        </span>
+                                                    )}
+                                                    {bundle.converted_course_id && (
+                                                        <Link
+                                                            to={`/admin/courses/${bundle.converted_course_id}/builder`}
+                                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100"
+                                                            title="Open converted course builder"
+                                                        >
+                                                            <CheckCircle2 className="w-3 h-3" />
+                                                            Course #{bundle.converted_course_id}
+                                                        </Link>
+                                                    )}
+                                                </div>
                                             </td>
 
                                             {/* Action */}
@@ -311,6 +368,20 @@ export const AdminBundlesPage: React.FC = () => {
                                                         </>
                                                     ) : (
                                                         <>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleConvertSingle(bundle)}
+                                                                disabled={convertingId === bundle.id}
+                                                                title="এই বান্ডেলটিকে কোর্সে রূপান্তর/সিঙ্ক করুন"
+                                                                className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold rounded-lg flex items-center gap-1 text-xs transition-colors cursor-pointer disabled:opacity-50"
+                                                            >
+                                                                {convertingId === bundle.id ? (
+                                                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                                ) : (
+                                                                    <ArrowRightLeft className="w-3.5 h-3.5" />
+                                                                )}
+                                                                <span>{bundle.converted_course_id ? 'Sync' : 'To Course'}</span>
+                                                            </button>
                                                             <Link
                                                                 to={`/admin/bundles/${bundle.id}/builder`}
                                                                 title="Open Realtime Bundle Builder"

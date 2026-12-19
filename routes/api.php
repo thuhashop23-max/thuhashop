@@ -393,6 +393,8 @@ Route::middleware('auth:sanctum')->group(function () {
         // Course Bundles & Bundle Builder
         Route::get('bundles', [AdminBundleController::class, 'index']);
         Route::post('bundles', [AdminBundleController::class, 'store']);
+        Route::post('bundles/convert-all', [AdminBundleController::class, 'convertAllToCourses']);
+        Route::post('bundles/{bundle}/convert-to-course', [AdminBundleController::class, 'convertToCourse']);
         Route::get('bundles/{bundle}', [AdminBundleController::class, 'show']);
         Route::put('bundles/{bundle}', [AdminBundleController::class, 'update']);
         Route::delete('bundles/{bundle}', [AdminBundleController::class, 'destroy']);

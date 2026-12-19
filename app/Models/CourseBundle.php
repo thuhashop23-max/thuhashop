@@ -21,11 +21,13 @@ class CourseBundle extends Model
         'regular_price',
         'sale_price',
         'status',
+        'converted_course_id',
     ];
 
     protected $casts = [
         'regular_price' => 'decimal:2',
         'sale_price' => 'decimal:2',
+        'converted_course_id' => 'integer',
     ];
 
     protected $appends = [

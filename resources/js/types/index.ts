@@ -635,6 +635,7 @@ export interface CourseBundle {
     regular_price: number | string;
     sale_price: number | string;
     status: 'draft' | 'published';
+    converted_course_id?: number | null;
     courses_count?: number;
     total_regular_value?: number;
     discount_percentage?: number;

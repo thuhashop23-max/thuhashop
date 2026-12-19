@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseBundle;
+use App\Services\BundleToCourseConverter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -13,6 +14,8 @@ class AdminBundleController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        BundleToCourseConverter::ensureConvertedColumnExists();
+
         $query = CourseBundle::with(['courses:id,title,price,sale_price,thumbnail', 'courses.categories:id,name']);
 
         if ($request->filled('search')) {
@@ -259,6 +262,32 @@ class AdminBundleController extends Controller
             ->get();
 
         return response()->json(['bundles' => $bundles]);
+    }
+
+    /**
+     * Convert all non-trashed bundles into standalone courses (idempotent).
+     */
+    public function convertAllToCourses(BundleToCourseConverter $converter): JsonResponse
+    {
+        $results = $converter->convertAll();
+
+        return response()->json([
+            'message' => count($results) . 'টি বান্ডেল সফলভাবে কোর্সে রূপান্তর/সিঙ্ক করা হয়েছে।',
+            'results' => $results,
+        ]);
+    }
+
+    /**
+     * Convert a single bundle into a standalone course (idempotent).
+     */
+    public function convertToCourse(CourseBundle $bundle, BundleToCourseConverter $converter): JsonResponse
+    {
+        $result = $converter->convert($bundle);
+
+        return response()->json([
+            'message' => 'বান্ডেলটি সফলভাবে কোর্সে রূপান্তর/সিঙ্ক করা হয়েছে।',
+            'result' => $result,
+        ]);
     }
 }
 
