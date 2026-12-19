@@ -73,6 +73,7 @@ export interface Course {
     enable_sslcommerz?: boolean;
     status: 'draft' | 'published' | 'archived';
     features?: string[] | null;
+    faqs?: { question: string; answer: string }[] | null;
     fake_enrollment_count?: number;
     class_starts_at?: string | null;
     action_buttons?: {

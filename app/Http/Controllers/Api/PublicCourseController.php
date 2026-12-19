@@ -71,6 +71,8 @@ class PublicCourseController extends Controller
 
     public function show(string $slug): JsonResponse
     {
+        Course::ensureFaqsColumnExists();
+
         $course = Course::where('slug', $slug)
             ->with([
                 'instructors.teacherProfile',

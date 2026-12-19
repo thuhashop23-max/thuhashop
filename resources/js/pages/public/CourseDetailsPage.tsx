@@ -43,6 +43,7 @@ export const CourseDetailsPage: React.FC = () => {
     const [copiedAccessKey, setCopiedAccessKey] = useState(false);
     const [loading, setLoading] = useState(true);
     const [openSectionId, setOpenSectionId] = useState<number | null>(null);
+    const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
     const [enrollingFree, setEnrollingFree] = useState(false);
     const [copiedCoupon, setCopiedCoupon] = useState(false);
     const [showHowToBuyModal, setShowHowToBuyModal] = useState(false);
@@ -119,6 +120,10 @@ export const CourseDetailsPage: React.FC = () => {
         setOpenSectionId((prev) => (prev === id ? null : id));
     };
 
+    const toggleFaq = (idx: number) => {
+        setOpenFaqIndex((prev) => (prev === idx ? null : idx));
+    };
+
     const handleFreeEnroll = async () => {
         if (!user) {
             navigate('/login');
@@ -177,6 +182,9 @@ export const CourseDetailsPage: React.FC = () => {
         course.lessons_count ||
         (course.sections?.reduce((acc, s) => acc + (s.lessons?.length || 0), 0) ?? 0);
     const courseFeatures = course.features && course.features.length > 0 ? course.features : DEFAULT_FEATURES;
+    const courseFaqs = Array.isArray(course.faqs)
+        ? course.faqs.filter((f) => f && f.question?.trim() && f.answer?.trim())
+        : [];
 
     const effectivePrice =
         course.sale_price !== null &&
@@ -293,7 +301,141 @@ export const CourseDetailsPage: React.FC = () => {
                             )}
                         </section>
 
-                        {/* 2. Course Curriculum */}
+                        {/* 2. Mentors */}
+                        <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 space-y-5">
+                            <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
+                                <span className="w-2 h-2 rounded-full bg-[#e81140]" />
+                                <span>মেন্টর সমূহ</span>
+                            </h2>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                {allInstructors.length > 0 ? (
+                                    allInstructors.map((teacher: any) => {
+                                        const rawPhoto =
+                                            teacher.photo_url ||
+                                            teacher.teacher_profile?.photo_url ||
+                                            teacher.teacherProfile?.photo_url ||
+                                            teacher.photo ||
+                                            teacher.avatar;
+                                        const photoSrc = rawPhoto ? getImageUrl(rawPhoto) : '';
+                                        const designation =
+                                            teacher.designation ||
+                                            teacher.teacher_profile?.designation ||
+                                            teacher.teacherProfile?.designation ||
+                                            'অনলাইন শিক্ষক ও মেন্টর';
+                                        const institution =
+                                            teacher.institution ||
+                                            teacher.teacher_profile?.institution ||
+                                            teacher.teacherProfile?.institution;
+
+                                        return (
+                                            <Link
+                                                key={teacher.id}
+                                                to={`/instructors/${teacher.id}`}
+                                                className="group p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-[#e81140]/40 bg-[#f8f9fb] dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800 transition-all flex items-center gap-3.5"
+                                            >
+                                                <div className="w-14 h-14 rounded-2xl overflow-hidden shrink-0 bg-[#0C0E14] text-white flex items-center justify-center font-black text-lg">
+                                                    {photoSrc ? (
+                                                        <img
+                                                            src={photoSrc}
+                                                            alt={teacher.name}
+                                                            className="w-full h-full object-cover object-top"
+                                                            onError={(e) => {
+                                                                (e.currentTarget as HTMLElement).style.display = 'none';
+                                                            }}
+                                                        />
+                                                    ) : (
+                                                        <span>
+                                                            {teacher.name ? teacher.name.charAt(0).toUpperCase() : 'E'}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <h3 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base group-hover:text-[#e81140] transition-colors truncate">
+                                                        {teacher.name}
+                                                    </h3>
+                                                    <p className="text-xs text-[#e81140] font-semibold truncate">
+                                                        {designation}
+                                                    </p>
+                                                    {institution && (
+                                                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                                            {institution}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </Link>
+                                        );
+                                    })
+                                ) : (
+                                    <div className="sm:col-span-2 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#f8f9fb] dark:bg-slate-800/40 flex items-center gap-3.5">
+                                        <div className="w-14 h-14 rounded-2xl bg-[#0C0E14] text-white flex items-center justify-center font-black text-xl shrink-0">
+                                            E
+                                        </div>
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
+                                                EdGenie ফ্যাকাল্টি প্যানেল
+                                            </h4>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                                অভিজ্ঞ একাডেমিক ও অ্যাডমিশন মেন্টর সমূহ
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </section>
+
+                        {/* 3. FAQ */}
+                        {courseFaqs.length > 0 && (
+                            <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 space-y-5">
+                                <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
+                                    <span className="w-2 h-2 rounded-full bg-[#e81140]" />
+                                    <span>FAQ</span>
+                                </h2>
+
+                                <div className="space-y-2.5">
+                                    {courseFaqs.map((faq, idx) => {
+                                        const isOpen = openFaqIndex === idx;
+                                        return (
+                                            <div
+                                                key={idx}
+                                                className={`rounded-2xl border overflow-hidden transition-colors ${
+                                                    isOpen
+                                                        ? 'border-[#e81140]/30'
+                                                        : 'border-slate-200/80 dark:border-slate-800'
+                                                }`}
+                                            >
+                                                <button
+                                                    type="button"
+                                                    onClick={() => toggleFaq(idx)}
+                                                    className={`w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
+                                                        isOpen
+                                                            ? 'bg-[#fff1f4]/60 dark:bg-[#e81140]/10'
+                                                            : 'bg-slate-50/70 dark:bg-slate-800/40 hover:bg-slate-100/70 dark:hover:bg-slate-800/70'
+                                                    }`}
+                                                >
+                                                    <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                                                        {faq.question}
+                                                    </h4>
+                                                    {isOpen ? (
+                                                        <ChevronUp className="w-4 h-4 text-[#e81140] shrink-0" />
+                                                    ) : (
+                                                        <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                                                    )}
+                                                </button>
+
+                                                {isOpen && (
+                                                    <div className="bg-white dark:bg-slate-900 px-4 sm:px-5 py-3.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+                                                        {faq.answer}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </section>
+                        )}
+
+                        {/* 4. Course Curriculum */}
                         <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 space-y-5">
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div>
@@ -404,89 +546,6 @@ export const CourseDetailsPage: React.FC = () => {
                                     <p className="text-sm text-slate-400 text-center py-6">
                                         সিলেবাস শীঘ্রই প্রকাশ করা হবে।
                                     </p>
-                                )}
-                            </div>
-                        </section>
-
-                        {/* 3. Instructors */}
-                        <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 space-y-5">
-                            <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
-                                <span className="w-2 h-2 rounded-full bg-[#e81140]" />
-                                <span>মেন্টরবৃন্দ</span>
-                            </h2>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                {allInstructors.length > 0 ? (
-                                    allInstructors.map((teacher: any) => {
-                                        const rawPhoto =
-                                            teacher.photo_url ||
-                                            teacher.teacher_profile?.photo_url ||
-                                            teacher.teacherProfile?.photo_url ||
-                                            teacher.photo ||
-                                            teacher.avatar;
-                                        const photoSrc = rawPhoto ? getImageUrl(rawPhoto) : '';
-                                        const designation =
-                                            teacher.designation ||
-                                            teacher.teacher_profile?.designation ||
-                                            teacher.teacherProfile?.designation ||
-                                            'অনলাইন শিক্ষক ও মেন্টর';
-                                        const institution =
-                                            teacher.institution ||
-                                            teacher.teacher_profile?.institution ||
-                                            teacher.teacherProfile?.institution;
-
-                                        return (
-                                            <Link
-                                                key={teacher.id}
-                                                to={`/instructors/${teacher.id}`}
-                                                className="group p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-[#e81140]/40 bg-[#f8f9fb] dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800 transition-all flex items-center gap-3.5"
-                                            >
-                                                <div className="w-14 h-14 rounded-2xl overflow-hidden shrink-0 bg-[#0C0E14] text-white flex items-center justify-center font-black text-lg">
-                                                    {photoSrc ? (
-                                                        <img
-                                                            src={photoSrc}
-                                                            alt={teacher.name}
-                                                            className="w-full h-full object-cover object-top"
-                                                            onError={(e) => {
-                                                                (e.currentTarget as HTMLElement).style.display = 'none';
-                                                            }}
-                                                        />
-                                                    ) : (
-                                                        <span>
-                                                            {teacher.name ? teacher.name.charAt(0).toUpperCase() : 'E'}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <h3 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base group-hover:text-[#e81140] transition-colors truncate">
-                                                        {teacher.name}
-                                                    </h3>
-                                                    <p className="text-xs text-[#e81140] font-semibold truncate">
-                                                        {designation}
-                                                    </p>
-                                                    {institution && (
-                                                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                                                            {institution}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            </Link>
-                                        );
-                                    })
-                                ) : (
-                                    <div className="sm:col-span-2 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#f8f9fb] dark:bg-slate-800/40 flex items-center gap-3.5">
-                                        <div className="w-14 h-14 rounded-2xl bg-[#0C0E14] text-white flex items-center justify-center font-black text-xl shrink-0">
-                                            E
-                                        </div>
-                                        <div>
-                                            <h4 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
-                                                EdGenie ফ্যাকাল্টি প্যানেল
-                                            </h4>
-                                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                                অভিজ্ঞ মেডিকেল ও ভার্সিটি মেন্টরবৃন্দ
-                                            </p>
-                                        </div>
-                                    </div>
                                 )}
                             </div>
                         </section>

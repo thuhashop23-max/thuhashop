@@ -43,6 +43,8 @@ class AdminCourseController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        Course::ensureFaqsColumnExists();
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:courses,slug'],
@@ -59,6 +61,9 @@ class AdminCourseController extends Controller
             'instructor_ids.*' => ['exists:users,id'],
             'features' => ['nullable', 'array'],
             'features.*' => ['string', 'max:500'],
+            'faqs' => ['nullable', 'array'],
+            'faqs.*.question' => ['nullable', 'string', 'max:500'],
+            'faqs.*.answer' => ['nullable', 'string', 'max:5000'],
             'fake_enrollment_count' => ['nullable', 'integer', 'min:0'],
             'class_starts_at' => ['nullable', 'string', 'max:100'],
             'action_buttons' => ['nullable', 'array'],
@@ -90,6 +95,7 @@ class AdminCourseController extends Controller
             'thumbnail' => $validated['thumbnail'] ?? null,
             'is_featured' => (bool) ($validated['is_featured'] ?? false),
             'features' => $validated['features'] ?? null,
+            'faqs' => $this->normalizeFaqs($validated['faqs'] ?? null),
             'fake_enrollment_count' => isset($validated['fake_enrollment_count']) ? (int) $validated['fake_enrollment_count'] : 0,
             'class_starts_at' => $validated['class_starts_at'] ?? null,
             'action_buttons' => $validated['action_buttons'] ?? null,
@@ -121,6 +127,8 @@ class AdminCourseController extends Controller
 
     public function show(Course $course): JsonResponse
     {
+        Course::ensureFaqsColumnExists();
+
         return response()->json([
             'course' => $course->load(['instructors.teacherProfile', 'instructor.teacherProfile', 'categories:id,name', 'sections.lessons.attachments']),
         ]);
@@ -128,6 +136,8 @@ class AdminCourseController extends Controller
 
     public function update(Request $request, Course $course): JsonResponse
     {
+        Course::ensureFaqsColumnExists();
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:courses,slug,' . $course->id],
@@ -144,6 +154,9 @@ class AdminCourseController extends Controller
             'instructor_ids.*' => ['exists:users,id'],
             'features' => ['nullable', 'array'],
             'features.*' => ['string', 'max:500'],
+            'faqs' => ['nullable', 'array'],
+            'faqs.*.question' => ['nullable', 'string', 'max:500'],
+            'faqs.*.answer' => ['nullable', 'string', 'max:5000'],
             'fake_enrollment_count' => ['nullable', 'integer', 'min:0'],
             'class_starts_at' => ['nullable', 'string', 'max:100'],
             'action_buttons' => ['nullable', 'array'],
@@ -169,6 +182,7 @@ class AdminCourseController extends Controller
             'thumbnail' => $validated['thumbnail'] ?? $course->thumbnail,
             'is_featured' => (bool) ($validated['is_featured'] ?? false),
             'features' => $validated['features'] ?? null,
+            'faqs' => $this->normalizeFaqs($validated['faqs'] ?? null),
             'fake_enrollment_count' => isset($validated['fake_enrollment_count']) ? (int) $validated['fake_enrollment_count'] : 0,
             'class_starts_at' => $validated['class_starts_at'] ?? null,
             'action_buttons' => $validated['action_buttons'] ?? null,
@@ -198,6 +212,36 @@ class AdminCourseController extends Controller
             'message' => 'কোর্স সফলভাবে আপডেট করা হয়েছে।',
             'course' => $course->fresh(['instructors', 'categories']),
         ]);
+    }
+
+    /**
+     * Filter and trim admin-authored FAQ pairs cleanly.
+     *
+     * @param  array<int, array<string, mixed>>|null  $faqs
+     * @return array<int, array{question: string, answer: string}>|null
+     */
+    protected function normalizeFaqs(?array $faqs): ?array
+    {
+        if (empty($faqs)) {
+            return null;
+        }
+
+        $normalized = [];
+        foreach ($faqs as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $question = trim((string) ($item['question'] ?? ''));
+            $answer = trim((string) ($item['answer'] ?? ''));
+            if ($question !== '' && $answer !== '') {
+                $normalized[] = [
+                    'question' => $question,
+                    'answer' => $answer,
+                ];
+            }
+        }
+
+        return empty($normalized) ? null : $normalized;
     }
 
     public function updateStatus(Request $request, $id): JsonResponse

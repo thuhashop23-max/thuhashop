@@ -26,6 +26,7 @@ class Course extends Model
         'short_description',
         'description',
         'features',
+        'faqs',
         'thumbnail',
         'price',
         'sale_price',
@@ -48,6 +49,7 @@ class Course extends Model
         'price' => 'float',
         'sale_price' => 'float',
         'features' => 'array',
+        'faqs' => 'array',
         'fake_enrollment_count' => 'integer',
         'action_buttons' => 'array',
         'enrolled_action_buttons' => 'array',
@@ -63,6 +65,22 @@ class Course extends Model
         'discount_percent',
         'thumbnail_url',
     ];
+
+    protected static bool $faqsColumnEnsured = false;
+
+    public static function ensureFaqsColumnExists(): void
+    {
+        if (self::$faqsColumnEnsured) {
+            return;
+        }
+        self::$faqsColumnEnsured = true;
+
+        if (Schema::hasTable('courses') && ! Schema::hasColumn('courses', 'faqs')) {
+            Schema::table('courses', function (Blueprint $table) {
+                $table->json('faqs')->nullable()->after('features');
+            });
+        }
+    }
 
     public static function booted(): void
     {

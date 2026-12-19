@@ -28,7 +28,8 @@ import {
     PlayCircle,
     Key,
     KeyRound,
-    MessageCircle
+    MessageCircle,
+    HelpCircle
 } from 'lucide-react';
 
 const DEFAULT_FEATURES = [
@@ -72,6 +73,7 @@ export const AdminCourseEditPage: React.FC = () => {
     // New Course Badges, Features & Action Buttons
     const [features, setFeatures] = useState<string[]>(DEFAULT_FEATURES);
     const [newFeatureText, setNewFeatureText] = useState('');
+    const [faqs, setFaqs] = useState<{ question: string; answer: string }[]>([]);
     const [fakeEnrollmentCount, setFakeEnrollmentCount] = useState<string>('0');
     const [classStartsAt, setClassStartsAt] = useState<string>('');
     const [actionButtons, setActionButtons] = useState<CourseActionButton[]>([
@@ -131,6 +133,21 @@ export const AdminCourseEditPage: React.FC = () => {
         const updated = [...features];
         updated[index] = val;
         setFeatures(updated);
+    };
+
+    /* FAQ handlers */
+    const handleAddFaq = () => {
+        setFaqs([...faqs, { question: '', answer: '' }]);
+    };
+
+    const handleRemoveFaq = (index: number) => {
+        setFaqs(faqs.filter((_, i) => i !== index));
+    };
+
+    const handleFaqChange = (index: number, field: 'question' | 'answer', val: string) => {
+        const updated = [...faqs];
+        updated[index] = { ...updated[index], [field]: val };
+        setFaqs(updated);
     };
 
     /* Action Buttons handlers (Course Outline, etc.) */
@@ -236,6 +253,15 @@ export const AdminCourseEditPage: React.FC = () => {
             if (c.features && Array.isArray(c.features) && c.features.length > 0) {
                 setFeatures(c.features);
             }
+            if (Array.isArray(c.faqs)) {
+                setFaqs(
+                    c.faqs
+                        .filter((f: any) => f && (f.question || f.answer))
+                        .map((f: any) => ({ question: String(f.question || ''), answer: String(f.answer || '') }))
+                );
+            } else {
+                setFaqs([]);
+            }
             setFakeEnrollmentCount(c.fake_enrollment_count ? String(c.fake_enrollment_count) : '0');
             setClassStartsAt(c.class_starts_at || '');
             if (c.action_buttons && Array.isArray(c.action_buttons) && c.action_buttons.length > 0) {
@@ -282,6 +308,9 @@ export const AdminCourseEditPage: React.FC = () => {
                 category_ids: selectedCategoryIds,
                 instructor_ids: selectedTeacherIds,
                 features: features.filter((f) => f.trim().length > 0),
+                faqs: faqs
+                    .map((f) => ({ question: f.question.trim(), answer: f.answer.trim() }))
+                    .filter((f) => f.question.length > 0 && f.answer.length > 0),
                 fake_enrollment_count: parseInt(fakeEnrollmentCount, 10) || 0,
                 class_starts_at: classStartsAt.trim() || null,
                 action_buttons: actionButtons.filter((b) => b.label.trim().length > 0 && b.url.trim().length > 0),
@@ -1056,6 +1085,71 @@ export const AdminCourseEditPage: React.FC = () => {
                                 </button>
                             </div>
                         </div>
+                    </div>
+
+                    {/* Course FAQs */}
+                    <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+                        <div className="flex items-center justify-between gap-3 flex-wrap">
+                            <div className="flex items-center gap-2">
+                                <HelpCircle className="w-5 h-5 text-sky-600" />
+                                <div>
+                                    <h3 className="text-sm font-bold text-slate-800">
+                                        কোর্স FAQ
+                                    </h3>
+                                    <p className="text-[11px] text-slate-500">
+                                        যত খুশি প্রশ্ন ও উত্তর যোগ করুন — কোর্স পেজে মেন্টর সমূহ এবং ক্লাসের তালিকার মাঝে এগুলো দেখাবে।
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleAddFaq}
+                                className="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-lg shadow-xs transition flex items-center gap-1.5 shrink-0 cursor-pointer"
+                            >
+                                <Plus className="w-3.5 h-3.5" />
+                                <span>নতুন FAQ যোগ করুন</span>
+                            </button>
+                        </div>
+
+                        {faqs.length === 0 ? (
+                            <p className="text-xs text-slate-400 py-2">
+                                এখনো কোনো FAQ যোগ করা হয়নি। প্রয়োজন অনুযায়ী উপরে "নতুন FAQ যোগ করুন" বাটনে ক্লিক করে লিখতে পারেন।
+                            </p>
+                        ) : (
+                            <div className="space-y-3">
+                                {faqs.map((faq, idx) => (
+                                    <div key={idx} className="p-4 bg-white border border-slate-200 rounded-xl space-y-2.5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[11px] font-bold text-slate-500">
+                                                প্রশ্ন #{idx + 1}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRemoveFaq(idx)}
+                                                className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition cursor-pointer"
+                                                title="মুছে ফেলুন"
+                                            >
+                                                <Trash2 className="w-3.5 h-3.5" />
+                                            </button>
+                                        </div>
+                                        <input
+                                            type="text"
+                                            value={faq.question}
+                                            onChange={(e) => handleFaqChange(idx, 'question', e.target.value)}
+                                            placeholder="প্রশ্ন লিখুন..."
+                                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
+                                        />
+                                        <textarea
+                                            rows={3}
+                                            value={faq.answer}
+                                            onChange={(e) => handleFaqChange(idx, 'answer', e.target.value)}
+                                            placeholder="উত্তর লিখুন..."
+                                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-sky-500 resize-y"
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     {/* Multi-Teacher Assignment */}
