@@ -203,7 +203,7 @@ class MigrateWordPressUsers extends Command
         }
 
         $year = date('Y');
-        $regPrefix = "ME-{$year}-";
+        $regPrefix = "DG-{$year}-";
         $latestReg = DB::table('users')
             ->where('registration_number', 'like', "{$regPrefix}%")
             ->orderBy('id', 'desc')

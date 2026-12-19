@@ -573,7 +573,7 @@ export const AdminCourseStudentsPage: React.FC = () => {
                                         setStudentSearch(e.target.value);
                                         setCurrentPage(1);
                                     }}
-                                    placeholder="শিক্ষার্থীর নাম, মোবাইল নম্বর, ইমেইল বা ME রোল..."
+                                    placeholder="শিক্ষার্থীর নাম, মোবাইল নম্বর, ইমেইল বা DG রোল..."
                                     className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
                                 />
                                 {studentSearch && (
@@ -766,7 +766,7 @@ export const AdminCourseStudentsPage: React.FC = () => {
                                                     </td>
                                                     <td className="py-3.5 px-4">
                                                         <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                                                            {student.user.registration_number || `ME-2026-${student.user_id}`}
+                                                            {student.user.registration_number || `DG-2026-${student.user_id}`}
                                                         </span>
                                                     </td>
                                                     <td className="py-3.5 px-4">
@@ -1362,7 +1362,7 @@ export const AdminCourseStudentsPage: React.FC = () => {
                                             </div>
                                         )}
                                         <div className="font-mono text-xs text-sky-600 dark:text-sky-400 font-semibold pt-0.5">
-                                            রোল: {revokingTarget.student.user.registration_number || `ME-2026-${revokingTarget.student.user_id}`}
+                                            রোল: {revokingTarget.student.user.registration_number || `DG-2026-${revokingTarget.student.user_id}`}
                                         </div>
                                     </div>
                                 </div>

@@ -235,8 +235,6 @@ export const StudentSettingsPage: React.FC<StudentSettingsPageProps> = ({ defaul
                                 <span>
                                     রেজিস্ট্রেশন নং: <span className="font-extrabold text-indigo-700 font-mono bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-md">{user?.registration_number || 'লোড হচ্ছে...'}</span>
                                 </span>
-                                <span>•</span>
-                                <span>রোল: <span className="text-sky-600 font-bold uppercase">{user?.role || 'student'}</span></span>
                             </div>
                         </div>
                     </div>
