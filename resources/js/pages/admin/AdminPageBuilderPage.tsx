@@ -223,6 +223,51 @@ const WIDGET_CATALOG: WidgetDef[] = [
         iconColor: 'text-rose-400',
     },
     {
+        type: 'home_hero_carousel',
+        name: 'Home Hero Slider',
+        description: 'Full-width homepage banner carousel',
+        category: 'EdGenie LMS',
+        icon: ImageIcon,
+        iconBg: 'bg-rose-500/20',
+        iconColor: 'text-rose-400',
+    },
+    {
+        type: 'home_bento_showcase',
+        name: 'Home Bento Cards',
+        description: 'Medical, Varsity, HSC & Exam hub cards',
+        category: 'EdGenie LMS',
+        icon: Boxes,
+        iconBg: 'bg-sky-500/20',
+        iconColor: 'text-sky-400',
+    },
+    {
+        type: 'home_programs_tabs',
+        name: 'Home Programs Tabs',
+        description: 'Highlight & HSC batch program tabs',
+        category: 'EdGenie LMS',
+        icon: GraduationCap,
+        iconBg: 'bg-amber-500/20',
+        iconColor: 'text-amber-400',
+    },
+    {
+        type: 'home_success_showcase',
+        name: 'Success Showcase',
+        description: 'Testimonial, review & result coverflow',
+        category: 'EdGenie LMS',
+        icon: Star,
+        iconBg: 'bg-emerald-500/20',
+        iconColor: 'text-emerald-400',
+    },
+    {
+        type: 'home_stats_cta',
+        name: 'Home Stats & CTA',
+        description: 'Bottom EdGenie stats & Join Now banner',
+        category: 'EdGenie LMS',
+        icon: Zap,
+        iconBg: 'bg-purple-500/20',
+        iconColor: 'text-purple-400',
+    },
+    {
         type: 'stats_counter',
         name: 'Stats Counter',
         description: 'Animated numbers & metrics',
@@ -596,6 +641,87 @@ export const AdminPageBuilderPage: React.FC = () => {
                         subtitle: 'See how EdGenie helps students excel',
                         videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
                     }
+                };
+                break;
+
+            case 'home_hero_carousel':
+                newBlock = {
+                    id: newBlockId,
+                    type: 'home_hero_carousel',
+                    title: 'Hero Banner Carousel',
+                    settings: {
+                        slides: [
+                            { id: 'slide-1', image: '/storage/home-media/2026/02/banner3.png', alt: 'EdGenie Medical & Varsity Admission Programs', link: '/courses' },
+                            { id: 'slide-2', image: '/storage/home-media/2026/02/banner_1.png', alt: 'EdGenie HSC Academic to Admission Programs', link: '/courses' },
+                            { id: 'slide-3', image: '/storage/home-media/2026/10/WhatsApp-Image-2026-10-10-at-1.51.31-PM.jpeg', alt: 'EdGenie Special Admission Batch', link: '/courses' },
+                        ],
+                    },
+                };
+                break;
+
+            case 'home_bento_showcase':
+                newBlock = {
+                    id: newBlockId,
+                    type: 'home_bento_showcase',
+                    title: 'Bento Wing Showcase',
+                    settings: {
+                        medicalBadge: 'সবচেয়ে জনপ্রিয় • Medical Wing',
+                        medicalTitle: 'মেডিকেল ও প্রি-মেডিকেল অ্যাডমিশন',
+                        medicalDesc: 'Full Course 2026, Pre-Medical 2027, 2nd Timer, GKE ও Comeback ব্যাচ—DMC টপার মেন্টরদের সরাসরি গাইডলাইনে পূর্ণাঙ্গ প্রস্তুতি।',
+                        medicalCta: 'মেডিকেল ব্যাচ দেখুন',
+                        varsityTitle: 'ভার্সিটি ক Master Solving ও প্রশ্নব্যাংক',
+                        varsityDesc: 'অধ্যায়ভিত্তিক বিগত বছরের প্রশ্ন সমাধান ও মডেল টেস্ট ব্যাচ',
+                        varsityLink: '/courses?search=Varsity',
+                        hscTitle: 'HSC একাডেমিক ও মেন্টরশিপ',
+                        hscDesc: 'সাইকেল ব্যাচ, ফাইনাল রিভিশন প্রোগ্রাম (FRP) ও বোর্ড থেকে এডমিশন ফাউন্ডেশন',
+                        examTitle: 'অনলাইন MCQ এক্সাম হাব',
+                        examDesc: '৭৪,৫০০+ প্রশ্ন, তাৎক্ষণিক রেজাল্ট, সঠিক উত্তরের ব্যাখ্যা ও লাইভ মেরিট লিস্ট',
+                        examBadge: '১,৬৮৫+ এক্সাম',
+                        examLink: '/student/exams',
+                    },
+                };
+                break;
+
+            case 'home_programs_tabs':
+                newBlock = {
+                    id: newBlockId,
+                    type: 'home_programs_tabs',
+                    title: 'Tabbed Programs Showcase',
+                    settings: {
+                        badge: 'EdGenie Programs',
+                        headingBefore: 'আমাদের জনপ্রিয়',
+                        headingHighlight: 'প্রোগ্রামসমূহ',
+                        browseBtnText: 'সকল কোর্স ও ব্যাচ দেখুন',
+                        browseBtnLink: '/courses',
+                    },
+                };
+                break;
+
+            case 'home_success_showcase':
+                newBlock = {
+                    id: newBlockId,
+                    type: 'home_success_showcase',
+                    title: 'সাফল্যের সংক্ষিপ্ত চিত্র',
+                    settings: {},
+                };
+                break;
+
+            case 'home_stats_cta':
+                newBlock = {
+                    id: newBlockId,
+                    type: 'home_stats_cta',
+                    title: 'EdGenie Stats & Join Now',
+                    settings: {
+                        badge: 'EdGenie - HSC Academic, Medical and admission platform',
+                        title: 'স্বপ্নের মেডিকেল ও ভার্সিটি প্রস্তুতি শুরু হোক আজই',
+                        stat1: '১১,০০০+ শিক্ষার্থী',
+                        stat2: '৩,৩০০+ রেকর্ডেড ও লাইভ লেকচার',
+                        stat3: '১,৬৮৫+ মডেল টেস্ট ও ৭৪,০০০+ MCQ',
+                        primaryBtnText: 'Join Now',
+                        primaryBtnLink: '/login',
+                        secondaryBtnText: 'কোর্সগুলো দেখুন',
+                        secondaryBtnLink: '/courses',
+                    },
                 };
                 break;
 
@@ -2268,6 +2394,161 @@ export const AdminPageBuilderPage: React.FC = () => {
                                                                 ))}
                                                             </div>
                                                         </div>
+                                                    </div>
+                                                )}
+
+                                                {/* --- LIVE HOME SECTION WIDGETS --- */}
+                                                {selectedBlock.type === 'home_hero_carousel' && (
+                                                    <div className="space-y-3 text-xs">
+                                                        <div className="flex items-center justify-between">
+                                                            <span className="font-bold text-slate-300">Banner Slides</span>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    const slides = selectedBlock.settings.slides || [];
+                                                                    handleUpdateSelectedSettings('slides', [
+                                                                        ...slides,
+                                                                        { id: `slide-${Date.now()}`, image: '', alt: 'Banner', link: '/courses' }
+                                                                    ]);
+                                                                }}
+                                                                className="px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-500 text-white font-bold text-[10px]"
+                                                            >
+                                                                + Add Slide
+                                                            </button>
+                                                        </div>
+                                                        {(selectedBlock.settings.slides || []).map((slide: any, sIdx: number) => (
+                                                            <div key={slide.id || sIdx} className="p-2.5 bg-slate-900/70 border border-slate-700/70 rounded-xl space-y-2">
+                                                                <div className="flex items-center justify-between">
+                                                                    <span className="text-[10px] font-bold text-sky-400">Slide {sIdx + 1}</span>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => {
+                                                                            const slides = [...(selectedBlock.settings.slides || [])];
+                                                                            slides.splice(sIdx, 1);
+                                                                            handleUpdateSelectedSettings('slides', slides);
+                                                                        }}
+                                                                        className="text-[10px] text-rose-400 hover:text-rose-300"
+                                                                    >
+                                                                        Remove
+                                                                    </button>
+                                                                </div>
+                                                                <input
+                                                                    type="text"
+                                                                    placeholder="Image URL"
+                                                                    value={slide.image || ''}
+                                                                    onChange={(e) => {
+                                                                        const slides = [...(selectedBlock.settings.slides || [])];
+                                                                        slides[sIdx] = { ...slide, image: e.target.value };
+                                                                        handleUpdateSelectedSettings('slides', slides);
+                                                                    }}
+                                                                    className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-[11px] text-white"
+                                                                />
+                                                                <input
+                                                                    type="text"
+                                                                    placeholder="Link (e.g. /courses)"
+                                                                    value={slide.link || ''}
+                                                                    onChange={(e) => {
+                                                                        const slides = [...(selectedBlock.settings.slides || [])];
+                                                                        slides[sIdx] = { ...slide, link: e.target.value };
+                                                                        handleUpdateSelectedSettings('slides', slides);
+                                                                    }}
+                                                                    className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-[11px] text-white"
+                                                                />
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+
+                                                {selectedBlock.type === 'home_bento_showcase' && (
+                                                    <div className="space-y-3 text-xs">
+                                                        {[
+                                                            ['medicalBadge', 'Medical Badge'],
+                                                            ['medicalTitle', 'Medical Title'],
+                                                            ['medicalDesc', 'Medical Description'],
+                                                            ['medicalCta', 'Medical Button'],
+                                                            ['varsityTitle', 'Varsity Title'],
+                                                            ['varsityDesc', 'Varsity Description'],
+                                                            ['varsityLink', 'Varsity Link'],
+                                                            ['hscTitle', 'HSC Title'],
+                                                            ['hscDesc', 'HSC Description'],
+                                                            ['examBadge', 'Exam Badge'],
+                                                            ['examTitle', 'Exam Hub Title'],
+                                                            ['examDesc', 'Exam Hub Description'],
+                                                            ['examLink', 'Exam Hub Link'],
+                                                        ].map(([key, label]) => (
+                                                            <div key={key}>
+                                                                <label className="block text-[10px] font-bold text-slate-400 mb-1">{label}</label>
+                                                                <input
+                                                                    type="text"
+                                                                    value={selectedBlock.settings[key] || ''}
+                                                                    onChange={(e) => handleUpdateSelectedSettings(key, e.target.value)}
+                                                                    className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-[11px] text-white"
+                                                                />
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+
+                                                {selectedBlock.type === 'home_programs_tabs' && (
+                                                    <div className="space-y-3 text-xs">
+                                                        {[
+                                                            ['badge', 'Badge Text'],
+                                                            ['headingBefore', 'Heading (Part 1)'],
+                                                            ['headingHighlight', 'Heading Highlight'],
+                                                            ['browseBtnText', 'Browse Button Text'],
+                                                            ['browseBtnLink', 'Browse Button Link'],
+                                                        ].map(([key, label]) => (
+                                                            <div key={key}>
+                                                                <label className="block text-[10px] font-bold text-slate-400 mb-1">{label}</label>
+                                                                <input
+                                                                    type="text"
+                                                                    value={selectedBlock.settings[key] || ''}
+                                                                    onChange={(e) => handleUpdateSelectedSettings(key, e.target.value)}
+                                                                    className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-[11px] text-white"
+                                                                />
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+
+                                                {selectedBlock.type === 'home_success_showcase' && (
+                                                    <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-700/70 space-y-2 text-xs text-slate-300">
+                                                        <p className="font-semibold">সাফল্যের সংক্ষিপ্ত চিত্র (Testimonial, Review & Result)</p>
+                                                        <p className="text-[11px] text-slate-400">
+                                                            এই সেকশনের সব আইটেম ব্যাকএন্ড থেকে ম্যানেজ করতে নিচের লিংকে যান:
+                                                        </p>
+                                                        <Link
+                                                            to="/admin/success-showcase"
+                                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold"
+                                                        >
+                                                            Manage Success Showcase →
+                                                        </Link>
+                                                    </div>
+                                                )}
+
+                                                {selectedBlock.type === 'home_stats_cta' && (
+                                                    <div className="space-y-3 text-xs">
+                                                        {[
+                                                            ['badge', 'Top Badge'],
+                                                            ['title', 'Heading'],
+                                                            ['stat1', 'Stat 1'],
+                                                            ['stat2', 'Stat 2'],
+                                                            ['stat3', 'Stat 3'],
+                                                            ['primaryBtnText', 'Primary Button Text'],
+                                                            ['primaryBtnLink', 'Primary Button Link'],
+                                                            ['secondaryBtnText', 'Secondary Button Text'],
+                                                            ['secondaryBtnLink', 'Secondary Button Link'],
+                                                        ].map(([key, label]) => (
+                                                            <div key={key}>
+                                                                <label className="block text-[10px] font-bold text-slate-400 mb-1">{label}</label>
+                                                                <input
+                                                                    type="text"
+                                                                    value={selectedBlock.settings[key] || ''}
+                                                                    onChange={(e) => handleUpdateSelectedSettings(key, e.target.value)}
+                                                                    className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-[11px] text-white"
+                                                                />
+                                                            </div>
+                                                        ))}
                                                     </div>
                                                 )}
 

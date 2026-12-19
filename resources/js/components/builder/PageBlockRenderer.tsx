@@ -5,6 +5,13 @@ import { apiClient, formatBDT, getImageUrl } from '../../api/client';
 import { useLanguage } from '../../context/LanguageContext';
 import { getLocalizedText } from '../../utils/localization';
 import { PlyrVideoPlayer } from '../shared/PlyrVideoPlayer';
+import {
+    HomeHeroCarouselSection,
+    HomeBentoShowcaseSection,
+    HomeProgramsTabsSection,
+    HomeSuccessShowcaseBlock,
+    HomeStatsCtaSection,
+} from '../home/HomeSections';
 import { 
     BookOpen, 
     CheckCircle2, 
@@ -55,6 +62,16 @@ export const PageBlockRenderer: React.FC<PageBlockRendererProps> = ({
 
     const renderInner = () => {
         switch (block.type) {
+            case 'home_hero_carousel':
+                return <HomeHeroCarouselSection settings={block.settings} />;
+            case 'home_bento_showcase':
+                return <HomeBentoShowcaseSection settings={block.settings} />;
+            case 'home_programs_tabs':
+                return <HomeProgramsTabsSection settings={block.settings} />;
+            case 'home_success_showcase':
+                return <HomeSuccessShowcaseBlock />;
+            case 'home_stats_cta':
+                return <HomeStatsCtaSection settings={block.settings} />;
             case 'top_announcement':
                 return <TopAnnouncementBlock block={block} isBuilder={isBuilder} />;
             case 'hero':

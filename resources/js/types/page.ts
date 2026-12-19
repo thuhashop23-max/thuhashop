@@ -1,4 +1,9 @@
 export type BlockType = 
+    | 'home_hero_carousel'
+    | 'home_bento_showcase'
+    | 'home_programs_tabs'
+    | 'home_success_showcase'
+    | 'home_stats_cta'
     | 'hero' 
     | 'top_announcement'
     | 'heading'
