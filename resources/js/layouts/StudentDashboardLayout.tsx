@@ -58,7 +58,7 @@ export const StudentDashboardLayout: React.FC = () => {
 
     const headerSettings = settings?.header_settings;
     const logoUrl = headerSettings?.logo_url ?? settings?.logo_url;
-    const supportPhone = settings?.support_phone || '01305726485';
+    const supportPhone = settings?.support_phone || settings?.contact_phone || '01643211561';
 
     useEffect(() => {
         if (!user) return;
