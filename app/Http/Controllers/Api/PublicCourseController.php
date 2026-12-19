@@ -125,6 +125,8 @@ class PublicCourseController extends Controller
     {
         Course::ensureFaqsColumnExists();
 
+        $user = auth('sanctum')->user();
+
         $course = Course::where('slug', $slug)
             ->with([
                 'instructors.teacherProfile',
@@ -140,20 +142,32 @@ class PublicCourseController extends Controller
                 },
             ])
             ->withCount(['lessons', 'enrollments'])
-            ->published()
             ->firstOrFail();
+
+        $isEnrolled = false;
+        $accessKey = null;
+
+        if ($user && $user->isEnrolledIn($course->id)) {
+            $isEnrolled = true;
+        }
+
+        // Draft/archived courses are strictly hidden from public; only enrolled students, admins, and assigned teachers can view them
+        if ($course->status !== Course::STATUS_PUBLISHED) {
+            $canViewUnpublished = $isEnrolled
+                || ($user && ($user->isAdmin() || (method_exists($user, 'canAccessAdminDashboard') && $user->canAccessAdminDashboard())))
+                || ($user && $user->isTeacher() && $course->isAssignedTeacher($user->id));
+
+            if (! $canViewUnpublished) {
+                abort(404, 'কোর্সটি বর্তমানে পাওয়া যাচ্ছে না।');
+            }
+        }
 
         $allLessonCount = count($course->allLessonIds());
         if ($allLessonCount > (int) $course->lessons_count) {
             $course->lessons_count = $allLessonCount;
         }
 
-        $user = auth('sanctum')->user();
-        $isEnrolled = false;
-        $accessKey = null;
-
-        if ($user && $user->isEnrolledIn($course->id)) {
-            $isEnrolled = true;
+        if ($isEnrolled) {
             $enrollment = $user->enrollments()
                 ->where('course_id', $course->id)
                 ->where('status', \App\Models\Enrollment::STATUS_ACTIVE)
