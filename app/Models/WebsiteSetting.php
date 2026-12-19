@@ -53,14 +53,14 @@ class WebsiteSetting extends Model
             'ios_in_app_checkout' => false,
             'min_android_version' => '1.0.0',
             'latest_android_version' => '1.0.0',
-            'android_store_url' => 'https://main.thuhashop.com',
+            'android_store_url' => 'https://thuhashop.com',
             'min_ios_version' => '1.0.0',
             'latest_ios_version' => '1.0.0',
-            'ios_store_url' => 'https://main.thuhashop.com',
+            'ios_store_url' => 'https://thuhashop.com',
             'maintenance_mode' => false,
             'maintenance_message' => 'অ্যাপটি বর্তমানে আপডেট হচ্ছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
             'support_whatsapp' => '',
-            'website_url' => 'https://main.thuhashop.com',
+            'website_url' => 'https://thuhashop.com',
         ];
     }
 

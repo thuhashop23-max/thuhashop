@@ -611,7 +611,7 @@ export const AdminAutoSmsPushPage: React.FC = () => {
             .replace(/{order_id}/g, 'ORD-10293')
             .replace(/{amount}/g, '৳2,500.00')
             .replace(/{site_name}/g, 'EdGenie')
-            .replace(/{login_url}/g, 'https://main.thuhashop.com/login');
+            .replace(/{login_url}/g, 'https://thuhashop.com/login');
     };
 
     if (loading) {
