@@ -315,6 +315,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // Course Management
         Route::get('courses', [AdminCourseController::class, 'index']);
         Route::post('courses', [AdminCourseController::class, 'store']);
+        Route::post('courses/bulk-action', [AdminCourseController::class, 'bulkAction']);
         Route::get('courses/{course}', [AdminCourseController::class, 'show']);
         Route::put('courses/{course}', [AdminCourseController::class, 'update']);
         Route::patch('courses/{id}/status', [AdminCourseController::class, 'updateStatus']);

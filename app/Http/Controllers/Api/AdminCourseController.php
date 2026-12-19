@@ -326,6 +326,75 @@ class AdminCourseController extends Controller
         ]);
     }
 
+    public function bulkAction(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'course_ids' => ['required', 'array', 'min:1'],
+            'course_ids.*' => ['integer'],
+            'action' => ['required', 'in:published,draft,archived,trashed,restore,force_delete'],
+        ]);
+
+        $ids = array_values(array_unique(array_map('intval', $validated['course_ids'])));
+        $action = $validated['action'];
+        $affected = 0;
+
+        if ($action === 'trashed') {
+            $courses = Course::whereIn('id', $ids)->get();
+            foreach ($courses as $course) {
+                $course->delete();
+                $affected++;
+            }
+            $message = "{$affected}টি কোর্স ট্র্যাশে সরানো হয়েছে।";
+        } elseif ($action === 'restore') {
+            $courses = Course::onlyTrashed()->whereIn('id', $ids)->get();
+            foreach ($courses as $course) {
+                $course->restore();
+                $affected++;
+            }
+            $message = "{$affected}টি কোর্স পুনরুদ্ধার করা হয়েছে।";
+        } elseif ($action === 'force_delete') {
+            $courses = Course::onlyTrashed()->whereIn('id', $ids)->get();
+            foreach ($courses as $course) {
+                $course->instructors()->detach();
+                $course->categories()->detach();
+                if (method_exists($course, 'bundles')) {
+                    $course->bundles()->detach();
+                }
+                $course->forceDelete();
+                $affected++;
+            }
+            $message = "{$affected}টি কোর্স স্থায়ীভাবে মুছে ফেলা হয়েছে।";
+        } else {
+            $courses = Course::withTrashed()->whereIn('id', $ids)->get();
+            foreach ($courses as $course) {
+                if ($course->trashed()) {
+                    $course->restore();
+                }
+                $course->update(['status' => $action]);
+                $affected++;
+            }
+            $label = match ($action) {
+                'published' => 'Published',
+                'draft' => 'Draft',
+                'archived' => 'Archived',
+                default => $action,
+            };
+            $message = "{$affected}টি কোর্সের স্ট্যাটাস '{$label}' করা হয়েছে।";
+        }
+
+        AuditLog::log('course_bulk_' . $action, 'Course', 0, null, [
+            'course_ids' => $ids,
+            'affected_count' => $affected,
+            'action' => $action,
+        ]);
+
+        return response()->json([
+            'message' => $message,
+            'affected_count' => $affected,
+            'action' => $action,
+        ]);
+    }
+
     public function teachersList(): JsonResponse
     {
         $teachers = User::where('role', User::ROLE_TEACHER)

@@ -25,12 +25,15 @@ export const AdminCoursesPage: React.FC = () => {
     const [lastPage, setLastPage] = useState(1);
     const [totalCourses, setTotalCourses] = useState(0);
     const [updatingStatusId, setUpdatingStatusId] = useState<number | null>(null);
+    const [selectedIds, setSelectedIds] = useState<number[]>([]);
+    const [bulkActionLoading, setBulkActionLoading] = useState(false);
     const [statusFilter, setStatusFilter] = useState(() => {
         const p = new URLSearchParams(window.location.search);
         return p.get('status') || '';
     });
 
     const loadMoreRef = useRef<HTMLDivElement | null>(null);
+    const selectAllRef = useRef<HTMLInputElement | null>(null);
     const loadingMoreRef = useRef(false);
     const requestSeqRef = useRef(0);
 
@@ -95,10 +98,61 @@ export const AdminCoursesPage: React.FC = () => {
 
     useEffect(() => {
         setCourses([]);
+        setSelectedIds([]);
         setCurrentPage(1);
         setLastPage(1);
         fetchCoursesPage(1, false);
     }, [fetchCoursesPage]);
+
+    const visibleIds = courses.map(c => c.id);
+    const allVisibleSelected = visibleIds.length > 0 && visibleIds.every(id => selectedIds.includes(id));
+    const someVisibleSelected = visibleIds.some(id => selectedIds.includes(id));
+
+    useEffect(() => {
+        if (selectAllRef.current) {
+            selectAllRef.current.indeterminate = someVisibleSelected && !allVisibleSelected;
+        }
+    }, [someVisibleSelected, allVisibleSelected]);
+
+    const toggleSelectAllVisible = () => {
+        if (allVisibleSelected) {
+            setSelectedIds(prev => prev.filter(id => !visibleIds.includes(id)));
+        } else {
+            setSelectedIds(prev => Array.from(new Set([...prev, ...visibleIds])));
+        }
+    };
+
+    const toggleSelectCourse = (courseId: number) => {
+        setSelectedIds(prev =>
+            prev.includes(courseId) ? prev.filter(id => id !== courseId) : [...prev, courseId]
+        );
+    };
+
+    const handleBulkAction = async (action: 'published' | 'draft' | 'archived' | 'trashed' | 'restore' | 'force_delete') => {
+        if (selectedIds.length === 0) return;
+
+        const count = selectedIds.length;
+        if (action === 'trashed') {
+            if (!window.confirm(`নির্বাচিত ${count}টি কোর্স ট্র্যাশে সরাতে চান?`)) return;
+        } else if (action === 'force_delete') {
+            if (!window.confirm(`সতর্কতা: নির্বাচিত ${count}টি কোর্স স্থায়ীভাবে মুছে ফেলতে চান? এটি আর পুনরুদ্ধার করা যাবে না!`)) return;
+        }
+
+        setBulkActionLoading(true);
+        try {
+            const { data } = await apiClient.post('/admin/courses/bulk-action', {
+                course_ids: selectedIds,
+                action,
+            });
+            alert(data?.message || `${count}টি কোর্স আপডেট হয়েছে।`);
+            setSelectedIds([]);
+            fetchCoursesPage(1, false);
+        } catch (err: any) {
+            alert(err.response?.data?.message || 'Bulk action failed.');
+        } finally {
+            setBulkActionLoading(false);
+        }
+    };
 
     const hasMore = currentPage < lastPage;
     useEffect(() => {
@@ -248,13 +302,100 @@ export const AdminCoursesPage: React.FC = () => {
                 </div>
             )}
 
+            {/* Bulk Action Bar */}
+            {selectedIds.length > 0 && (
+                <div className="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 text-xs sm:text-sm font-bold text-sky-900">
+                        <span>{selectedIds.length}টি কোর্স নির্বাচিত</span>
+                        <button
+                            type="button"
+                            onClick={() => setSelectedIds([])}
+                            className="text-xs font-semibold text-sky-600 hover:text-sky-800 underline cursor-pointer"
+                        >
+                            Clear
+                        </button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {statusFilter === 'trashed' ? (
+                            <>
+                                <button
+                                    type="button"
+                                    disabled={bulkActionLoading}
+                                    onClick={() => handleBulkAction('restore')}
+                                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                                >
+                                    <RotateCcw className="w-3.5 h-3.5" />
+                                    <span>পুনরুদ্ধার</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={bulkActionLoading}
+                                    onClick={() => handleBulkAction('force_delete')}
+                                    className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                                >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <span>স্থায়ী মুছুন</span>
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <button
+                                    type="button"
+                                    disabled={bulkActionLoading}
+                                    onClick={() => handleBulkAction('published')}
+                                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                                >
+                                    Publish
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={bulkActionLoading}
+                                    onClick={() => handleBulkAction('draft')}
+                                    className="px-3 py-1.5 rounded-xl bg-slate-600 hover:bg-slate-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                                >
+                                    Draft
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={bulkActionLoading}
+                                    onClick={() => handleBulkAction('archived')}
+                                    className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                                >
+                                    Archive
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={bulkActionLoading}
+                                    onClick={() => handleBulkAction('trashed')}
+                                    className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                                >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <span>Trash</span>
+                                </button>
+                            </>
+                        )}
+                        {bulkActionLoading && <Loader2 className="w-4 h-4 animate-spin text-sky-600" />}
+                    </div>
+                </div>
+            )}
+
             {/* Table */}
             <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                         <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100">
                             <tr>
-                                <th className="py-4 px-6">Course</th>
+                                <th className="py-4 pl-5 pr-2 w-10">
+                                    <input
+                                        ref={selectAllRef}
+                                        type="checkbox"
+                                        checked={allVisibleSelected}
+                                        onChange={toggleSelectAllVisible}
+                                        aria-label="Select all courses"
+                                        className="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer"
+                                    />
+                                </th>
+                                <th className="py-4 px-4">Course</th>
                                 <th className="py-4 px-4">Instructors</th>
                                 <th className="py-4 px-4">Price</th>
                                 <th className="py-4 px-4">Lessons & Enrolled</th>
@@ -265,21 +406,32 @@ export const AdminCoursesPage: React.FC = () => {
                         <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
                             {loading ? (
                                 <tr>
-                                    <td colSpan={6} className="py-12 text-center text-slate-400">
+                                    <td colSpan={7} className="py-12 text-center text-slate-400">
                                         Loading courses...
                                     </td>
                                 </tr>
                             ) : courses.length === 0 ? (
                                 <tr>
-                                    <td colSpan={6} className="py-12 text-center text-slate-400">
+                                    <td colSpan={7} className="py-12 text-center text-slate-400">
                                         No courses found.
                                     </td>
                                 </tr>
                             ) : (
-                                courses.map((course) => (
-                                    <tr key={course.id} className="hover:bg-slate-50/60 transition-colors">
+                                courses.map((course) => {
+                                    const isSelected = selectedIds.includes(course.id);
+                                    return (
+                                    <tr key={course.id} className={`transition-colors ${isSelected ? 'bg-sky-50/70' : 'hover:bg-slate-50/60'}`}>
+                                        <td className="py-4 pl-5 pr-2 w-10">
+                                            <input
+                                                type="checkbox"
+                                                checked={isSelected}
+                                                onChange={() => toggleSelectCourse(course.id)}
+                                                aria-label={`Select ${course.title}`}
+                                                className="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer"
+                                            />
+                                        </td>
                                         {/* Course Info */}
-                                        <td className="py-4 px-6">
+                                        <td className="py-4 px-4">
                                             <div className="flex items-center gap-3">
                                                 <a
                                                     href={`/courses/${course.slug}`}
@@ -419,7 +571,8 @@ export const AdminCoursesPage: React.FC = () => {
                                             </div>
                                         </td>
                                     </tr>
-                                ))
+                                    );
+                                })
                             )}
                         </tbody>
                     </table>
