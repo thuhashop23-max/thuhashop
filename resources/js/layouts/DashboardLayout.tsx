@@ -212,6 +212,7 @@ export const DashboardLayout: React.FC = () => {
                         { title: t.sidebar.appearanceGeneral || 'General', path: '/admin/appearance/general', permission: 'appearance.manage' },
                         { title: t.sidebar.headerBuilder, path: '/admin/appearance/header', permission: 'appearance.manage' },
                         { title: t.sidebar.footerBuilder, path: '/admin/appearance/footer', permission: 'appearance.manage' },
+                        { title: 'Success Showcase', path: '/admin/appearance/showcase', permission: 'appearance.manage' },
                     ]
                 },
                 { title: t.sidebar.orders, path: '/admin/orders', icon: ShoppingCart, permission: 'orders.view' },

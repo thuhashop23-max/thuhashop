@@ -42,6 +42,7 @@ use App\Http\Controllers\Api\BkashController;
 use App\Http\Controllers\Api\AdminRoleController;
 use App\Http\Controllers\Api\AdminManualEnrollmentController;
 use App\Http\Controllers\Api\MobileAppController;
+use App\Http\Controllers\Api\SuccessShowcaseController;
 use App\Models\Course;
 use App\Models\LessonComment;
 use Illuminate\Http\Request;
@@ -72,6 +73,7 @@ Route::middleware('throttle:api-public')->group(function () {
     Route::get('teachers/featured', [TeacherPublicController::class, 'getFeaturedTeachers']);
     Route::get('teachers/{id}', [TeacherPublicController::class, 'getTeacherProfile']);
     Route::get('instructors/{id}', [TeacherPublicController::class, 'getTeacherProfile']);
+    Route::get('success-showcase', [SuccessShowcaseController::class, 'index']);
 });
 
 // SSLCommerz Public Redirect Callbacks & IPN
@@ -424,6 +426,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('website-settings/plyr', [WebsiteSettingsController::class, 'updatePlyrSettings']);
         Route::put('website-settings/mobile-app', [MobileAppController::class, 'updateMobileSettings']);
         Route::post('mobile/push-broadcast', [MobileAppController::class, 'sendPushBroadcast']);
+
+        // Success Showcase (Testimonial, Review, Result)
+        Route::get('success-showcase', [SuccessShowcaseController::class, 'adminIndex']);
+        Route::post('success-showcase', [SuccessShowcaseController::class, 'store']);
+        Route::put('success-showcase/{item}', [SuccessShowcaseController::class, 'update']);
+        Route::delete('success-showcase/{item}', [SuccessShowcaseController::class, 'destroy']);
 
         // Website & Database Backup + Scheduled Google Drive Auto-Backup (WPvivid-style)
         Route::prefix('backups')->group(function () {

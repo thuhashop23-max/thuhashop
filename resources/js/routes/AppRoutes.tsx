@@ -52,6 +52,7 @@ const AdminPageBuilderPage = lazyNamed(() => import('../pages/admin/AdminPageBui
 const AdminHeaderBuilderPage = lazyNamed(() => import('../pages/admin/AdminHeaderBuilderPage'), 'AdminHeaderBuilderPage');
 const AdminFooterBuilderPage = lazyNamed(() => import('../pages/admin/AdminFooterBuilderPage'), 'AdminFooterBuilderPage');
 const AdminAppearanceGeneralPage = lazyNamed(() => import('../pages/admin/AdminAppearanceGeneralPage'), 'AdminAppearanceGeneralPage');
+const AdminSuccessShowcasePage = lazyNamed(() => import('../pages/admin/AdminSuccessShowcasePage'), 'AdminSuccessShowcasePage');
 const AdminManualPaymentPage = lazyNamed(() => import('../pages/admin/AdminManualPaymentPage'), 'AdminManualPaymentPage');
 const AdminBkashPage = lazyNamed(() => import('../pages/admin/AdminBkashPage'), 'AdminBkashPage');
 const AdminSslcommerzPage = lazyNamed(() => import('../pages/admin/AdminSslcommerzPage'), 'AdminSslcommerzPage');
@@ -165,6 +166,7 @@ export const AppRoutes: React.FC = () => {
                 <Route path="appearance/general" element={<AdminAppearanceGeneralPage />} />
                 <Route path="appearance/header" element={<AdminHeaderBuilderPage />} />
                 <Route path="appearance/footer" element={<AdminFooterBuilderPage />} />
+                <Route path="appearance/showcase" element={<AdminSuccessShowcasePage />} />
                 {/* User & Role Management */}
                 <Route path="users" element={<AdminUsersPage />} />
                 <Route path="users/create" element={<AdminUserCreatePage />} />

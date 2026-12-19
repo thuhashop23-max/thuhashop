@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { apiClient, formatBDT } from '../../api/client';
 import { Course } from '../../types';
+import { SuccessShowcaseSection } from '../../components/home/SuccessShowcaseSection';
 import {
     ArrowRight,
     Award,
@@ -293,65 +294,6 @@ const PROGRAM_TABS_DATA: Record<BatchTabKey, ProgramCardDef[]> = {
         },
     ],
 };
-
-const DMC_TOPPERS = [
-    {
-        name: 'তাহসিন তাহ',
-        college: 'Dhaka Medical College',
-        merit: 'Merit Position - 23',
-        session: 'Session : 2025-26',
-        image: '/storage/home-media/2026/01/614948397_1193905102890057_7597575098728067428_n.jpg',
-    },
-    {
-        name: 'নওশিন জাহান',
-        college: 'Dhaka Medical College',
-        merit: 'Merit Position - 27',
-        session: 'Session : 2025-26',
-        image: '/storage/home-media/2026/01/613537609_1193905152890052_6601593178459891654_n.jpg',
-    },
-    {
-        name: 'নিশাত তাসনিম মাইশা',
-        college: 'Dhaka Medical College',
-        merit: 'Merit Position - 28',
-        session: 'Session : 2025-26',
-        image: '/storage/home-media/2026/01/614532807_1193905099556724_6986124548256865007_n.jpg',
-    },
-    {
-        name: 'আনিকা বুশরা',
-        college: 'Dhaka Medical College',
-        merit: 'Merit Position - 30',
-        session: 'Session : 2025-26',
-        image: '/storage/home-media/2026/01/612615150_1193905189556715_2335872542468934930_n.jpg',
-    },
-    {
-        name: 'ইত্তেসাম আজাদ উৎস',
-        college: 'Dhaka Medical College',
-        merit: 'Merit Position - 37',
-        session: 'Session : 2025-26',
-        image: '/storage/home-media/2026/01/613150831_1193905162890051_8683833089673600858_n1.jpg',
-    },
-    {
-        name: 'সানজিদা কাওসার',
-        college: 'Dhaka Medical College',
-        merit: 'Merit Position - 42',
-        session: 'Session : 2025-26',
-        image: '/storage/home-media/2026/01/612535513_1193905196223381_7589993871173636954_n2.jpg',
-    },
-    {
-        name: 'নাফসান',
-        college: 'Dhaka Medical College',
-        merit: 'Merit Position - 58',
-        session: 'Session : 2025-26',
-        image: '/storage/home-media/2026/01/1.jpg',
-    },
-    {
-        name: 'Rayeem',
-        college: 'Dhaka Medical College',
-        merit: 'Merit Position - 59',
-        session: 'Session : 2025-26',
-        image: '/storage/home-media/2026/01/2.jpg',
-    },
-];
 
 export const HomePage: React.FC = () => {
     const location = useLocation();
@@ -779,68 +721,8 @@ export const HomePage: React.FC = () => {
                 </div>
             </section>
 
-            {/* Section 4: সাফল্যের সংক্ষিপ্ত চিত্র (DMC Merit Toppers Showcase - ThuhaShop Style) */}
-            <section className="mt-16 sm:mt-24 py-14 sm:py-20 bg-[#F8FAFC] dark:bg-slate-900/50 border-y border-slate-200/70 dark:border-slate-800">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="text-center mb-12">
-                        <Link
-                            to="/success-stories"
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#e81140]/10 hover:bg-[#e81140]/20 text-[#e81140] text-xs font-bold mb-3 transition-colors"
-                        >
-                            <Award className="w-3.5 h-3.5" />
-                            <span>এক নজরে সকল শিক্ষার্থী</span>
-                        </Link>
-                        <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                            সাফল্যের সংক্ষিপ্ত চিত্র
-                        </h2>
-                        <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400">
-                            মেডিকেল ভর্তি পরীক্ষায় (Session: 2025-26) EdGenie-র শিক্ষার্থীদের গর্বিত অর্জন
-                        </p>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-                        {DMC_TOPPERS.map((topper) => (
-                            <div
-                                key={topper.name}
-                                className="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-xl hover:border-[#e81140]/40 transition-all duration-300 flex flex-col text-center"
-                            >
-                                <div className="relative aspect-square overflow-hidden bg-slate-100 dark:bg-slate-800">
-                                    <img
-                                        src={topper.image}
-                                        alt={topper.name}
-                                        loading="lazy"
-                                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
-                                    />
-                                    <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-3 py-1 rounded-full bg-[#e81140] text-white text-[11px] font-bold shadow-md">
-                                        {topper.merit}
-                                    </span>
-                                </div>
-                                <div className="p-4 flex-1 flex flex-col justify-center">
-                                    <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                                        {topper.name}
-                                    </h3>
-                                    <p className="text-xs sm:text-sm font-semibold text-[#e81140] mt-0.5">
-                                        {topper.college}
-                                    </p>
-                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                                        {topper.session}
-                                    </p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    <div className="mt-10 text-center">
-                        <Link
-                            to="/success-stories"
-                            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-[#e81140] hover:bg-[#c80d36] text-white font-bold text-sm shadow-lg shadow-[#e81140]/25 transition-all"
-                        >
-                            <span>এক নজরে সকল শিক্ষার্থী</span>
-                            <ChevronRight className="w-4 h-4" />
-                        </Link>
-                    </div>
-                </div>
-            </section>
+            {/* Section 4: সাফল্যের সংক্ষিপ্ত চিত্র (Testimonial, Review & Result Coverflow) */}
+            <SuccessShowcaseSection />
 
             {/* Section 5: EdGenie Stats & Join Now Strip */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-18">

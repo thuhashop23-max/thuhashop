@@ -13,6 +13,21 @@ export interface Role {
     updated_at?: string;
 }
 
+export interface SuccessShowcaseItem {
+    id: number;
+    category: 'testimonial' | 'review' | 'result';
+    title: string;
+    subtitle?: string | null;
+    badge?: string | null;
+    image_url?: string | null;
+    video_url?: string | null;
+    quote?: string | null;
+    sort_order: number;
+    is_active: boolean;
+    created_at?: string;
+    updated_at?: string;
+}
+
 export interface PermissionCatalogModule {
     module: string;
     name: string;
@@ -517,6 +532,21 @@ export interface ExamQuestion {
     updated_at?: string;
 }
 
+export interface SuccessShowcaseItem {
+    id: number;
+    category: 'testimonial' | 'review' | 'result';
+    title: string;
+    subtitle?: string | null;
+    badge?: string | null;
+    image_url?: string | null;
+    video_url?: string | null;
+    quote?: string | null;
+    sort_order: number;
+    is_active: boolean;
+    created_at?: string;
+    updated_at?: string;
+}
+
 export interface ExamSubmissionAnswer {
     id: number;
     submission_id: number;
@@ -612,10 +642,40 @@ export interface CourseBundle {
     updated_at?: string;
 }
 
+export interface SuccessShowcaseItem {
+    id: number;
+    category: 'testimonial' | 'review' | 'result';
+    title: string;
+    subtitle?: string | null;
+    badge?: string | null;
+    image_url?: string | null;
+    video_url?: string | null;
+    quote?: string | null;
+    sort_order: number;
+    is_active: boolean;
+    created_at?: string;
+    updated_at?: string;
+}
+
 export interface CoursePurchaseSmsSetting {
     id: number;
     enabled: boolean;
     general_template: string;
+    created_at?: string;
+    updated_at?: string;
+}
+
+export interface SuccessShowcaseItem {
+    id: number;
+    category: 'testimonial' | 'review' | 'result';
+    title: string;
+    subtitle?: string | null;
+    badge?: string | null;
+    image_url?: string | null;
+    video_url?: string | null;
+    quote?: string | null;
+    sort_order: number;
+    is_active: boolean;
     created_at?: string;
     updated_at?: string;
 }
@@ -640,6 +700,21 @@ export interface CourseSmsTemplate {
         sale_price: number | string;
         slug: string;
     };
+    created_at?: string;
+    updated_at?: string;
+}
+
+export interface SuccessShowcaseItem {
+    id: number;
+    category: 'testimonial' | 'review' | 'result';
+    title: string;
+    subtitle?: string | null;
+    badge?: string | null;
+    image_url?: string | null;
+    video_url?: string | null;
+    quote?: string | null;
+    sort_order: number;
+    is_active: boolean;
     created_at?: string;
     updated_at?: string;
 }
