@@ -80,7 +80,7 @@ class User extends Authenticatable
     public static function generateUniqueRegistrationNumber(): string
     {
         $year = date('Y');
-        $prefix = "DG-{$year}-";
+        $prefix = "EG-{$year}-";
 
         // Find the latest user with this prefix
         $latest = static::where('registration_number', 'like', "{$prefix}%")

@@ -688,7 +688,7 @@ export const StudentExamRoomPage: React.FC = () => {
                         </div>
                         <div className="mt-3 grid grid-cols-4 gap-2 text-xs border border-slate-300 rounded-lg p-2.5 bg-slate-50">
                             <div><span className="text-slate-500 block text-[11px]">শিক্ষার্থী:</span><strong className="text-slate-900">{user?.name}</strong></div>
-                            <div><span className="text-slate-500 block text-[11px]">রোল নম্বর:</span><strong className="text-slate-900 font-mono">{user?.registration_number || `DG-2026-${user?.id}`}</strong></div>
+                            <div><span className="text-slate-500 block text-[11px]">রোল নম্বর:</span><strong className="text-slate-900 font-mono">{user?.registration_number || `EG-2026-${user?.id}`}</strong></div>
                             <div><span className="text-slate-500 block text-[11px]">প্রাপ্ত নম্বর:</span><strong className="text-emerald-700">{resultData.obtained_marks} / {resultData.total_marks} ({percentage}%)</strong></div>
                             <div><span className="text-slate-500 block text-[11px]">মেরিট পজিশন:</span><strong className="text-amber-700 font-bold">#{resultData.merit_position}</strong></div>
                         </div>
