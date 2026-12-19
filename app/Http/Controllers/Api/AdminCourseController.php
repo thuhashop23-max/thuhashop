@@ -115,6 +115,9 @@ class AdminCourseController extends Controller
         if (! empty($validated['instructor_ids'])) {
             $course->instructors()->sync($validated['instructor_ids']);
             $course->update(['instructor_id' => $validated['instructor_ids'][0]]);
+        } elseif ($request->user()) {
+            $course->instructors()->sync([$request->user()->id]);
+            $course->update(['instructor_id' => $request->user()->id]);
         }
 
         AuditLog::log('course_created', 'Course', $course->id, null, $course->toArray());
@@ -397,9 +400,11 @@ class AdminCourseController extends Controller
 
     public function teachersList(): JsonResponse
     {
-        $teachers = User::where('role', User::ROLE_TEACHER)
+        $teachers = User::whereIn('role', [User::ROLE_TEACHER, User::ROLE_ADMIN])
             ->where('status', User::STATUS_ACTIVE)
-            ->select('id', 'name', 'phone', 'email')
+            ->select('id', 'name', 'phone', 'email', 'role')
+            ->orderByRaw("CASE WHEN role = 'teacher' THEN 0 ELSE 1 END")
+            ->orderBy('name')
             ->get();
 
         return response()->json($teachers);

@@ -1167,10 +1167,10 @@ export const AdminCourseEditPage: React.FC = () => {
                         )}
                     </div>
 
-                    {/* Multi-Teacher Assignment */}
+                    {/* Multi-Teacher / Admin Assignment */}
                     <div className="space-y-2">
                         <label className="block text-xs font-bold text-slate-700">
-                            Assign Instructors (Select one or more teachers) *
+                            Assign Instructors (Select teachers or admins)
                         </label>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-48 overflow-y-auto p-3 bg-slate-50 rounded-2xl border border-slate-200">
                             {allTeachers.map((teacher) => {
@@ -1185,7 +1185,14 @@ export const AdminCourseEditPage: React.FC = () => {
                                             }`}
                                     >
                                         <div className="text-xs truncate mr-2">
-                                            <div>{teacher.name}</div>
+                                            <div className="flex items-center gap-1.5">
+                                                <span className="truncate">{teacher.name}</span>
+                                                {teacher.role === 'admin' && (
+                                                    <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[9px] font-bold uppercase shrink-0">
+                                                        Admin
+                                                    </span>
+                                                )}
+                                            </div>
                                             <div className="text-[10px] text-slate-400 font-mono">{teacher.phone}</div>
                                         </div>
                                         {isSelected && <CheckCircle2 className="w-4 h-4 text-sky-600 shrink-0" />}
