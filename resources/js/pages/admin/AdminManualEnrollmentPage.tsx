@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { apiClient } from '../../api/client';
 import {
     BookOpen,
@@ -98,11 +98,25 @@ export const AdminManualEnrollmentPage: React.FC = () => {
     const [targetSearch, setTargetSearch] = useState('');
 
     // Student Search & Add
-    const [addMode, setAddMode] = useState<'search' | 'bulk'>('search');
+    const [addMode, setAddMode] = useState<'search' | 'bulk' | 'from_course'>('search');
     const [userSearchQuery, setUserSearchQuery] = useState('');
     const [searchingUsers, setSearchingUsers] = useState(false);
     const [userSearchResults, setUserSearchResults] = useState<UserCandidate[]>([]);
     const searchTimeoutRef = useRef<any>(null);
+
+    // Copy all students from another course/bundle
+    const [sourceSearch, setSourceSearch] = useState('');
+    const [sourceTypeFilter, setSourceTypeFilter] = useState<'all' | 'course' | 'bundle'>('all');
+    const [selectedSource, setSelectedSource] = useState<TargetOption | null>(null);
+    const [loadingSourcePreview, setLoadingSourcePreview] = useState(false);
+    const [sourcePreview, setSourcePreview] = useState<{
+        source_total: number;
+        already_enrolled_count: number;
+        new_to_enroll_count: number;
+    } | null>(null);
+    const [sourceSendSms, setSourceSendSms] = useState(false);
+    const [sourceNotes, setSourceNotes] = useState('');
+    const [enrollingFromSource, setEnrollingFromSource] = useState(false);
 
     // Bulk phone numbers
     const [bulkPhonesInput, setBulkPhonesInput] = useState('');
@@ -203,6 +217,92 @@ export const AdminManualEnrollmentPage: React.FC = () => {
 
     const coursesCount = useMemo(() => targets.filter((t) => t.type === 'course').length, [targets]);
     const bundlesCount = useMemo(() => targets.filter((t) => t.type === 'bundle').length, [targets]);
+
+    const filteredSourceTargets = useMemo(() => {
+        return targets.filter((t) => {
+            if (selectedTarget && t.id === selectedTarget.id && t.type === selectedTarget.type) {
+                return false;
+            }
+            if (sourceTypeFilter !== 'all' && t.type !== sourceTypeFilter) {
+                return false;
+            }
+            const q = sourceSearch.trim().toLowerCase();
+            if (!q) return true;
+            return (
+                t.title.toLowerCase().includes(q) ||
+                (t.category?.name ? t.category.name.toLowerCase().includes(q) : false) ||
+                t.slug.toLowerCase().includes(q)
+            );
+        });
+    }, [targets, selectedTarget, sourceTypeFilter, sourceSearch]);
+
+    const handleSelectSource = async (source: TargetOption) => {
+        if (!selectedTarget) return;
+        setSelectedSource(source);
+        setSourcePreview(null);
+        setLoadingSourcePreview(true);
+        try {
+            const { data } = await apiClient.get('/admin/manual-enrollment/source-preview', {
+                params: {
+                    source_type: source.type,
+                    source_id: source.id,
+                    target_type: selectedTarget.type,
+                    target_id: selectedTarget.id,
+                }
+            });
+            setSourcePreview({
+                source_total: data.source_total || 0,
+                already_enrolled_count: data.already_enrolled_count || 0,
+                new_to_enroll_count: data.new_to_enroll_count || 0,
+            });
+        } catch (err: any) {
+            alert(err.response?.data?.message || 'সোর্স কোর্সের শিক্ষার্থীর তথ্য লোড করা যায়নি।');
+        } finally {
+            setLoadingSourcePreview(false);
+        }
+    };
+
+    const handleEnrollFromSource = async () => {
+        if (!selectedTarget || !selectedSource || !sourcePreview) return;
+        if (sourcePreview.new_to_enroll_count === 0) {
+            alert('এই সোর্সের সকল শিক্ষার্থী ইতিমধ্যে টার্গেটে এনরোল্ড রয়েছেন।');
+            return;
+        }
+
+        const sourceLabel = selectedSource.type === 'bundle' ? 'বান্ডেল' : 'কোর্স';
+        const targetLabel = selectedTarget.type === 'bundle' ? 'বান্ডেল' : 'কোর্স';
+        let msg = `আপনি কি "${selectedSource.title}" ${sourceLabel}-এর নতুন ${sourcePreview.new_to_enroll_count} জন শিক্ষার্থীকে "${selectedTarget.title}" ${targetLabel}-এ এনরোল করাতে চান?`;
+        if (sourcePreview.already_enrolled_count > 0) {
+            msg += `\n(${sourcePreview.already_enrolled_count} জন ইতিমধ্যে এনরোল্ড থাকায় স্কিপ করা হবে)`;
+        }
+        if (sourceSendSms) {
+            msg += `\n\n⚠️ সতর্কতা: ${sourcePreview.new_to_enroll_count} জনকে SMS পাঠানো হবে!`;
+        }
+        if (!window.confirm(msg)) return;
+
+        setEnrollingFromSource(true);
+        try {
+            const { data } = await apiClient.post('/admin/manual-enrollment/enroll-from-source', {
+                source_type: selectedSource.type,
+                source_id: selectedSource.id,
+                target_type: selectedTarget.type,
+                target_id: selectedTarget.id,
+                send_sms: sourceSendSms,
+                notes: sourceNotes.trim() || undefined,
+            });
+            setEnrollResult(data);
+            setSelectedSource(null);
+            setSourcePreview(null);
+            setSourceSearch('');
+            setSourceNotes('');
+            setSourceSendSms(false);
+            fetchTargets();
+        } catch (err: any) {
+            alert(err.response?.data?.message || 'বাল্ক এনরোলমেন্ট সম্পন্ন করতে সমস্যা হয়েছে।');
+        } finally {
+            setEnrollingFromSource(false);
+        }
+    };
 
     // Live search users
     const handleUserSearchChange = (query: string) => {
@@ -843,6 +943,18 @@ export const AdminManualEnrollmentPage: React.FC = () => {
                                             <Phone className="w-3.5 h-3.5" />
                                             <span>একাধিক নম্বর (Bulk)</span>
                                         </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setAddMode('from_course')}
+                                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                                                addMode === 'from_course'
+                                                    ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-2xs'
+                                                    : 'text-slate-500 hover:text-slate-900'
+                                            }`}
+                                        >
+                                            <Layers className="w-3.5 h-3.5" />
+                                            <span>অন্য কোর্স থেকে</span>
+                                        </button>
                                     </div>
                                 </div>
 
@@ -975,9 +1087,185 @@ export const AdminManualEnrollmentPage: React.FC = () => {
                                         )}
                                     </div>
                                 )}
+
+                                {/* MODE 3: ENROLL ALL STUDENTS FROM ANOTHER COURSE OR BUNDLE */}
+                                {addMode === 'from_course' && (
+                                    <div className="space-y-4">
+                                        <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 text-xs text-emerald-900 dark:text-emerald-200">
+                                            নিচ থেকে যেকোনো একটি <strong>সোর্স কোর্স বা বান্ডেল</strong> নির্বাচন করুন—তার সকল অ্যাক্টিভ শিক্ষার্থীকে এক ক্লিকে <strong>&quot;{selectedTarget.title}&quot;</strong>-এ এনরোল করানো যাবে। (যারা আগে থেকেই এনরোল্ড আছেন, তাদের অটোমেটিক স্কিপ করা হবে।)
+                                        </div>
+
+                                        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                                            <div className="relative flex-1">
+                                                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                                                <input
+                                                    type="text"
+                                                    value={sourceSearch}
+                                                    onChange={(e) => setSourceSearch(e.target.value)}
+                                                    placeholder="কোন কোর্সের সব শিক্ষার্থী আনবেন? সার্চ করুন..."
+                                                    className="w-full pl-9 pr-8 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-emerald-500"
+                                                />
+                                                {sourceSearch && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSourceSearch('')}
+                                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                                    >
+                                                        <X className="w-3.5 h-3.5" />
+                                                    </button>
+                                                )}
+                                            </div>
+
+                                            <div className="flex items-center gap-1.5">
+                                                {(['all', 'course', 'bundle'] as const).map((t) => (
+                                                    <button
+                                                        key={t}
+                                                        type="button"
+                                                        onClick={() => setSourceTypeFilter(t)}
+                                                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                                                            sourceTypeFilter === t
+                                                                ? 'bg-emerald-600 text-white'
+                                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                                                        }`}
+                                                    >
+                                                        {t === 'all' ? 'সব' : t === 'course' ? 'কোর্স' : 'বান্ডেল'}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-72 overflow-y-auto pr-1">
+                                            {filteredSourceTargets.map((item) => {
+                                                const isChosen = selectedSource?.id === item.id && selectedSource?.type === item.type;
+                                                return (
+                                                    <button
+                                                        key={`src-${item.type}-${item.id}`}
+                                                        type="button"
+                                                        onClick={() => handleSelectSource(item)}
+                                                        className={`text-left p-3 rounded-2xl border transition cursor-pointer flex items-start justify-between gap-2 ${
+                                                            isChosen
+                                                                ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 ring-2 ring-emerald-500/20'
+                                                                : 'bg-slate-50/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-emerald-300'
+                                                        }`}
+                                                    >
+                                                        <div className="min-w-0 flex-1 space-y-1">
+                                                            <div className="flex items-center gap-1.5">
+                                                                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                                                    item.type === 'bundle'
+                                                                        ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/60 dark:text-purple-300'
+                                                                        : 'bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300'
+                                                                }`}>
+                                                                    {item.type === 'bundle' ? 'বান্ডেল' : 'কোর্স'}
+                                                                </span>
+                                                                <span className="text-[10px] text-slate-500 font-semibold flex items-center gap-1">
+                                                                    <Users className="w-3 h-3" />
+                                                                    {item.enrollments_count || 0} জন
+                                                                </span>
+                                                            </div>
+                                                            <div className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2 leading-tight">
+                                                                {item.title}
+                                                            </div>
+                                                        </div>
+                                                        <div className={`w-5 h-5 rounded-full shrink-0 flex items-center justify-center ${
+                                                            isChosen ? 'bg-emerald-600 text-white' : 'border border-slate-300 dark:border-slate-600'
+                                                        }`}>
+                                                            {isChosen && <Check className="w-3 h-3" />}
+                                                        </div>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+
+                                        {selectedSource && (
+                                            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-4">
+                                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                                    <div>
+                                                        <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">নির্বাচিত সোর্স</div>
+                                                        <div className="text-sm font-black text-slate-900 dark:text-white">{selectedSource.title}</div>
+                                                    </div>
+                                                    {loadingSourcePreview && (
+                                                        <div className="flex items-center gap-2 text-xs text-slate-500">
+                                                            <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
+                                                            <span>হিসাব করা হচ্ছে...</span>
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {sourcePreview && (
+                                                    <>
+                                                        <div className="grid grid-cols-3 gap-3 text-center">
+                                                            <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                                                <div className="text-[11px] text-slate-500">মোট সোর্স শিক্ষার্থী</div>
+                                                                <div className="text-xl font-black text-slate-900 dark:text-white">{sourcePreview.source_total}</div>
+                                                            </div>
+                                                            <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/60">
+                                                                <div className="text-[11px] text-amber-600">ইতিমধ্যে এনরোল্ড (স্কিপ)</div>
+                                                                <div className="text-xl font-black text-amber-600">{sourcePreview.already_enrolled_count}</div>
+                                                            </div>
+                                                            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60">
+                                                                <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-bold">নতুন এনরোল হবেন</div>
+                                                                <div className="text-xl font-black text-emerald-600 dark:text-emerald-400">{sourcePreview.new_to_enroll_count}</div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 cursor-pointer">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={sourceSendSms}
+                                                                    onChange={(e) => setSourceSendSms(e.target.checked)}
+                                                                    className="w-4 h-4 mt-0.5 text-emerald-600 rounded cursor-pointer"
+                                                                />
+                                                                <span className="text-xs">
+                                                                    <span className="font-bold text-slate-800 dark:text-slate-200 block">SMS পাঠান (ঐচ্ছিক)</span>
+                                                                    <span className="text-[11px] text-slate-500">ডিফল্ট বন্ধ রাখা হয়েছে যাতে ভুল করে বেশি SMS খরচ না হয়।</span>
+                                                                </span>
+                                                            </label>
+
+                                                            <div>
+                                                                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                                                                    অ্যাডমিন নোট (ঐচ্ছিক)
+                                                                </label>
+                                                                <input
+                                                                    type="text"
+                                                                    value={sourceNotes}
+                                                                    onChange={(e) => setSourceNotes(e.target.value)}
+                                                                    placeholder="যেমন: ব্যাচ ট্রান্সফার / বোনাস কোর্স..."
+                                                                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
+                                                                />
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="flex justify-end">
+                                                            <button
+                                                                type="button"
+                                                                disabled={enrollingFromSource || sourcePreview.new_to_enroll_count === 0}
+                                                                onClick={handleEnrollFromSource}
+                                                                className="inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-emerald-600/20 transition disabled:opacity-50 cursor-pointer"
+                                                            >
+                                                                {enrollingFromSource ? (
+                                                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                                                ) : (
+                                                                    <UserCheck className="w-4 h-4" />
+                                                                )}
+                                                                <span>
+                                                                    {enrollingFromSource
+                                                                        ? 'এনরোল করা হচ্ছে...'
+                                                                        : `${sourcePreview.new_to_enroll_count} জন শিক্ষার্থীকে এনরোল করুন`}
+                                                                </span>
+                                                            </button>
+                                                        </div>
+                                                    </>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
 
                             {/* QUEUED STUDENTS LIST TABLE */}
+                            {addMode !== 'from_course' && (
+                            <>
                             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 shadow-xs">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
                                     <div className="flex items-center gap-2.5">
@@ -1144,6 +1432,8 @@ export const AdminManualEnrollmentPage: React.FC = () => {
                                         </button>
                                     </div>
                                 </div>
+                            )}
+                            </>
                             )}
                         </div>
                     )}

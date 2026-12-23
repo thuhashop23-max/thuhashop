@@ -338,6 +338,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('courses', [AdminManualEnrollmentController::class, 'courses']);
             Route::get('search-users', [AdminManualEnrollmentController::class, 'searchUsers']);
             Route::post('lookup-phones', [AdminManualEnrollmentController::class, 'lookupPhones']);
+            Route::get('source-preview', [AdminManualEnrollmentController::class, 'sourcePreview']);
+            Route::post('enroll-from-source', [AdminManualEnrollmentController::class, 'enrollFromSource']);
             Route::post('enroll', [AdminManualEnrollmentController::class, 'enroll']);
             Route::get('history', [AdminManualEnrollmentController::class, 'history']);
             Route::get('targets/{type}/{id}/students', [AdminManualEnrollmentController::class, 'getTargetStudents']);

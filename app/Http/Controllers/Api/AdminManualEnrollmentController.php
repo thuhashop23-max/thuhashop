@@ -519,6 +519,319 @@ class AdminManualEnrollmentController extends Controller
     }
 
     /**
+     * Preview how many active students from a source course/bundle will be enrolled into a target course/bundle.
+     */
+    public function sourcePreview(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'source_type' => ['required', 'string', 'in:course,bundle'],
+            'source_id' => ['required', 'integer'],
+            'target_type' => ['required', 'string', 'in:course,bundle'],
+            'target_id' => ['required', 'integer'],
+        ]);
+
+        $sourceType = $validated['source_type'];
+        $sourceId = (int) $validated['source_id'];
+        $targetType = $validated['target_type'];
+        $targetId = (int) $validated['target_id'];
+
+        if ($sourceType === $targetType && $sourceId === $targetId) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'একই কোর্স বা বান্ডেল সোর্স ও টার্গেট হিসেবে নির্বাচন করা যাবে না।',
+            ], 422);
+        }
+
+        $sourceUserIds = $this->getActiveStudentIdsForTarget($sourceType, $sourceId);
+        $sourceTotal = count($sourceUserIds);
+
+        if ($sourceTotal === 0) {
+            return response()->json([
+                'status' => 'success',
+                'source_total' => 0,
+                'already_enrolled_count' => 0,
+                'new_to_enroll_count' => 0,
+            ]);
+        }
+
+        $alreadyEnrolledIds = $this->getActiveStudentIdsForTarget($targetType, $targetId);
+        $alreadySet = array_flip($alreadyEnrolledIds);
+
+        $alreadyCount = 0;
+        foreach ($sourceUserIds as $uid) {
+            if (isset($alreadySet[$uid])) {
+                $alreadyCount++;
+            }
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'source_total' => $sourceTotal,
+            'already_enrolled_count' => $alreadyCount,
+            'new_to_enroll_count' => max(0, $sourceTotal - $alreadyCount),
+        ]);
+    }
+
+    /**
+     * Bulk enroll ALL active students from one course/bundle into another course/bundle.
+     */
+    public function enrollFromSource(Request $request): JsonResponse
+    {
+        @set_time_limit(0);
+
+        $validated = $request->validate([
+            'source_type' => ['required', 'string', 'in:course,bundle'],
+            'source_id' => ['required', 'integer'],
+            'target_type' => ['required', 'string', 'in:course,bundle'],
+            'target_id' => ['required', 'integer'],
+            'send_sms' => ['nullable', 'boolean'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $sourceType = $validated['source_type'];
+        $sourceId = (int) $validated['source_id'];
+        $targetType = $validated['target_type'];
+        $targetId = (int) $validated['target_id'];
+        $sendSms = $request->boolean('send_sms', false);
+
+        if ($sourceType === $targetType && $sourceId === $targetId) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'একই কোর্স বা বান্ডেল সোর্স ও টার্গেট হিসেবে নির্বাচন করা যাবে না।',
+            ], 422);
+        }
+
+        $sourceModel = $sourceType === 'bundle'
+            ? CourseBundle::findOrFail($sourceId)
+            : Course::findOrFail($sourceId);
+        $sourceTitle = $sourceModel->title;
+
+        $targetBundle = null;
+        $targetCourse = null;
+        if ($targetType === 'bundle') {
+            $targetBundle = CourseBundle::with('courses')->findOrFail($targetId);
+            $targetTitle = $targetBundle->title;
+        } else {
+            $targetCourse = Course::findOrFail($targetId);
+            $targetTitle = $targetCourse->title;
+        }
+
+        $sourceUserIds = $this->getActiveStudentIdsForTarget($sourceType, $sourceId);
+        if (empty($sourceUserIds)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'নির্বাচিত সোর্স কোর্স/বান্ডেলে কোনো অ্যাক্টিভ শিক্ষার্থী পাওয়া যায়নি।',
+            ], 422);
+        }
+
+        $alreadyEnrolledIds = $this->getActiveStudentIdsForTarget($targetType, $targetId);
+        $alreadySet = array_flip($alreadyEnrolledIds);
+
+        $pendingUserIds = [];
+        $alreadyEnrolledCount = 0;
+        foreach ($sourceUserIds as $uid) {
+            if (isset($alreadySet[$uid])) {
+                $alreadyEnrolledCount++;
+            } else {
+                $pendingUserIds[] = $uid;
+            }
+        }
+
+        if (empty($pendingUserIds)) {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'সোর্স কোর্স/বান্ডেলের সকল শিক্ষার্থী ইতিমধ্যে "' . $targetTitle . '"-এ এনরোল্ড রয়েছেন।',
+                'target' => ['id' => $targetId, 'type' => $targetType, 'title' => $targetTitle],
+                'source' => ['id' => $sourceId, 'type' => $sourceType, 'title' => $sourceTitle],
+                'enrolled_count' => 0,
+                'already_enrolled_count' => $alreadyEnrolledCount,
+                'failed_count' => 0,
+                'enrolled' => [],
+                'already_enrolled' => [],
+                'failed' => [],
+            ]);
+        }
+
+        $baseNotes = trim((string) ($validated['notes'] ?? ''));
+        $adminNote = ($baseNotes !== '' ? $baseNotes . ' | ' : '')
+            . 'Bulk enrolled from ' . $sourceType . ': ' . $sourceTitle . ' (Admin #' . auth()->id() . ')';
+
+        $enrolledCount = 0;
+        $enrolledPreview = [];
+        $failed = [];
+        $smsService = $sendSms ? app(CoursePurchaseSmsService::class) : null;
+        $now = now();
+        $datePrefix = 'MAN-' . $now->format('ymd') . '-';
+
+        foreach (array_chunk($pendingUserIds, 100) as $chunkIds) {
+            $users = User::whereIn('id', $chunkIds)->get()->keyBy('id');
+
+            DB::transaction(function () use (
+                $chunkIds,
+                $users,
+                $targetType,
+                $targetBundle,
+                $targetCourse,
+                $adminNote,
+                $datePrefix,
+                $now,
+                $smsService,
+                &$enrolledCount,
+                &$enrolledPreview,
+                &$failed
+            ): void {
+                foreach ($chunkIds as $userId) {
+                    $user = $users->get($userId);
+                    if (! $user) {
+                        $failed[] = ['user_id' => $userId, 'reason' => 'User not found'];
+                        continue;
+                    }
+
+                    try {
+                        $orderNumber = $datePrefix . strtoupper(Str::random(6));
+
+                        if ($targetType === 'bundle' && $targetBundle) {
+                            $order = Order::create([
+                                'order_number' => $orderNumber,
+                                'user_id' => $user->id,
+                                'course_id' => null,
+                                'bundle_id' => $targetBundle->id,
+                                'original_price' => $targetBundle->regular_price ?? 0,
+                                'discount_amount' => 0,
+                                'final_amount' => $targetBundle->sale_price ?? $targetBundle->regular_price ?? 0,
+                                'payment_status' => Order::PAYMENT_PAID,
+                                'order_status' => Order::ORDER_COMPLETED,
+                                'payment_method' => 'manual_admin',
+                                'notes' => $adminNote,
+                            ]);
+
+                            foreach ($targetBundle->courses as $bundleCourse) {
+                                Enrollment::updateOrCreate(
+                                    [
+                                        'user_id' => $user->id,
+                                        'course_id' => $bundleCourse->id,
+                                    ],
+                                    [
+                                        'order_id' => $order->id,
+                                        'status' => Enrollment::STATUS_ACTIVE,
+                                        'enrolled_at' => $now,
+                                    ]
+                                );
+                            }
+                        } elseif ($targetCourse) {
+                            $order = Order::create([
+                                'order_number' => $orderNumber,
+                                'user_id' => $user->id,
+                                'course_id' => $targetCourse->id,
+                                'bundle_id' => null,
+                                'original_price' => $targetCourse->price ?? 0,
+                                'discount_amount' => 0,
+                                'final_amount' => $targetCourse->sale_price ?? $targetCourse->price ?? 0,
+                                'payment_status' => Order::PAYMENT_PAID,
+                                'order_status' => Order::ORDER_COMPLETED,
+                                'payment_method' => 'manual_admin',
+                                'notes' => $adminNote,
+                            ]);
+
+                            Enrollment::updateOrCreate(
+                                [
+                                    'user_id' => $user->id,
+                                    'course_id' => $targetCourse->id,
+                                ],
+                                [
+                                    'order_id' => $order->id,
+                                    'status' => Enrollment::STATUS_ACTIVE,
+                                    'enrolled_at' => $now,
+                                ]
+                            );
+                        } else {
+                            continue;
+                        }
+
+                        if ($smsService) {
+                            try {
+                                $smsService->sendPurchaseSms($order);
+                            } catch (\Throwable $e) {
+                                Log::warning('Bulk course-transfer SMS error: ' . $e->getMessage());
+                            }
+                        }
+
+                        $enrolledCount++;
+                        if (count($enrolledPreview) < 100) {
+                            $enrolledPreview[] = [
+                                'id' => $user->id,
+                                'name' => $user->name,
+                                'phone' => $user->phone,
+                                'email' => $user->email,
+                                'order_number' => $order->order_number,
+                            ];
+                        }
+                    } catch (\Throwable $e) {
+                        $failed[] = [
+                            'user_id' => $userId,
+                            'reason' => $e->getMessage(),
+                        ];
+                    }
+                }
+            });
+        }
+
+        AuditLog::log('manual_bulk_enroll_from_source', $targetType === 'bundle' ? 'CourseBundle' : 'Course', $targetId, null, [
+            'admin_id' => auth()->id(),
+            'source_type' => $sourceType,
+            'source_id' => $sourceId,
+            'source_title' => $sourceTitle,
+            'target_type' => $targetType,
+            'target_id' => $targetId,
+            'target_title' => $targetTitle,
+            'enrolled_count' => $enrolledCount,
+            'already_enrolled_count' => $alreadyEnrolledCount,
+            'failed_count' => count($failed),
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "{$enrolledCount} জন শিক্ষার্থী সফলভাবে \"{$sourceTitle}\" থেকে \"{$targetTitle}\"-এ এনরোল সম্পন্ন হয়েছে।",
+            'target' => ['id' => $targetId, 'type' => $targetType, 'title' => $targetTitle],
+            'source' => ['id' => $sourceId, 'type' => $sourceType, 'title' => $sourceTitle],
+            'enrolled_count' => $enrolledCount,
+            'already_enrolled_count' => $alreadyEnrolledCount,
+            'failed_count' => count($failed),
+            'enrolled' => $enrolledPreview,
+            'already_enrolled' => [],
+            'failed' => array_slice($failed, 0, 50),
+        ]);
+    }
+
+    /**
+     * Get distinct active student user IDs for a course or bundle.
+     *
+     * @return array<int, int>
+     */
+    protected function getActiveStudentIdsForTarget(string $type, int $id): array
+    {
+        if ($type === 'bundle') {
+            return Order::where('bundle_id', $id)
+                ->where('payment_status', Order::PAYMENT_PAID)
+                ->whereHas('user')
+                ->distinct()
+                ->pluck('user_id')
+                ->map(fn ($uid) => (int) $uid)
+                ->values()
+                ->all();
+        }
+
+        return Enrollment::where('course_id', $id)
+            ->where('status', Enrollment::STATUS_ACTIVE)
+            ->whereHas('user')
+            ->distinct()
+            ->pluck('user_id')
+            ->map(fn ($uid) => (int) $uid)
+            ->values()
+            ->all();
+    }
+
+    /**
      * Get recent manual enrollments history.
      */
     public function history(Request $request): JsonResponse
